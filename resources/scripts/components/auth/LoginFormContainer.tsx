@@ -30,7 +30,11 @@ const Card = styled.div`
 export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => (
     <Shell>
         <div css={tw`text-center mb-8`}>
-            <div css={tw`inline-flex items-center justify-center w-12 h-12 rounded-xl bg-purple-600 text-white font-bold text-xl mb-3`}>N</div>
+            {document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content ? (
+                <img src={document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content} alt="" style={{width:64,height:64,objectFit:'contain',display:'inline-block',marginBottom:12}} />
+            ) : (
+                <div css={tw`inline-flex items-center justify-center w-12 h-12 rounded-xl bg-purple-600 text-white font-bold text-xl mb-3`}>N</div>
+            )}
             <h1 css={tw`text-3xl text-white font-bold`}>Nodexa</h1>
             <p css={tw`text-neutral-400 text-sm mt-2`}>Din cloud. Dine servere. Ét kontrolpanel.</p>
         </div>
