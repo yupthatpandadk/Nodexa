@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.30",
+  "latest": "1.7.31",
   "releases": [
+    {
+      "version": "1.7.31",
+      "date": "2026-11-29",
+      "type": "feature",
+      "title": "Nyt Client Area i Nodexa",
+      "changes": [
+        "Opdateret kundeoversigt med mørkeblåt design, mobilmenu og genveje til VPS, fakturaer, tickets og profil.",
+        "Kontooversigten viser aktive services, ubetalte og forfaldne fakturaer, åbne tickets og Wallet-kredit.",
+        "Gameservere, VPS’er og CFX EUP vises i en liste- eller kortvisning, og kunden kan åbne seneste tickets, fakturaer, ordrer og driftsmeldinger fra oversigten."
+      ]
+    },
     {
       "version": "1.7.30",
       "date": "2026-11-12",
