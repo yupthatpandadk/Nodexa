@@ -27,6 +27,15 @@ const IconDescription = styled.p<{ $alarm: boolean }>`
     ${(props) => (props.$alarm ? tw`text-white` : tw`text-neutral-400`)};
 `;
 
+// Twin.macro's legacy utility set does not include Tailwind 3's built-in line clamp.
+const ServerDescription = styled.p`
+    ${tw`text-sm text-neutral-400 break-words`};
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+`;
+
 const StatusIndicatorBox = styled(GreyRowBox)<{ $status: ServerPowerState | undefined }>`
     ${tw`grid grid-cols-12 gap-4 relative`};
     border-radius: 13px; border: 1px solid var(--nodexa-panel-border, #263244); background: var(--nodexa-panel-card, #111927);
@@ -102,7 +111,7 @@ export default ({ server, className }: { server: Server; className?: string }) =
                 <div>
                     <p css={tw`text-base sm:text-lg font-semibold break-words`}>{server.name}</p>
                     {!!server.description && (
-                        <p css={tw`text-sm text-neutral-400 break-words line-clamp-2`}>{server.description}</p>
+                        <ServerDescription>{server.description}</ServerDescription>
                     )}
                 </div>
             </div>
