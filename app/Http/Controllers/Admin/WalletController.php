@@ -25,16 +25,31 @@ class WalletController extends Controller
 
     public function index(): View
     {
+        $transactions = DB::table('nodexa_wallet_transactions as t')
+            ->leftJoin('users as u', 'u.id', '=', 't.user_id')
+            ->leftJoin('nodexa_cart_checkouts as c', function ($join) {
+                $join->on('c.id', '=', 't.reference_id')
+                    ->on('c.user_id', '=', 't.user_id')
+                    ->where('t.reference_type', '=', 'cart_checkout');
+            })
+            ->select(['t.*', 'u.email', 'c.id as checkout_id', 'c.number as checkout_number'])
+            ->orderByDesc('t.id')->limit(100)->get();
+
+        $vpsItems = DB::table('nodexa_cart_checkout_items')
+            ->whereIn('checkout_id', $transactions->pluck('checkout_id')->filter()->unique()->values()->all())
+            ->where('type', 'flax_vps')
+            ->orderBy('id')
+            ->get(['checkout_id', 'reference_id'])
+            ->groupBy('checkout_id');
+
         return view('admin.wallet.index', [
             'walletAllowsVps' => $this->walletPolicy->allowsVps(),
             'wallets' => DB::table('nodexa_wallets as w')
                 ->leftJoin('users as u', 'u.id', '=', 'w.user_id')
                 ->select(['w.*', 'u.email', 'u.username'])
                 ->orderByDesc('w.updated_at')->limit(100)->get(),
-            'transactions' => DB::table('nodexa_wallet_transactions as t')
-                ->leftJoin('users as u', 'u.id', '=', 't.user_id')
-                ->select(['t.*', 'u.email'])
-                ->orderByDesc('t.id')->limit(100)->get(),
+            'transactions' => $transactions,
+            'vpsItems' => $vpsItems,
         ]);
     }
 
