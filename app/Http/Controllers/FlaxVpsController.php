@@ -331,7 +331,7 @@ class FlaxVpsController extends Controller
 
         if (!empty($owned->credential_reset_pending_at)) {
             return back()->withErrors([
-                'vps' => 'En nulstilling afventer stadig. Hent koden, kontrollér login på VPS'en, og bekræft derefter login. Kontakt support, hvis koden ikke virker.',
+                'vps' => 'En nulstilling afventer stadig. Hent koden, kontrollér login på VPS-serveren, og bekræft derefter login. Kontakt support, hvis koden ikke virker.',
             ]);
         }
 
@@ -580,7 +580,7 @@ class FlaxVpsController extends Controller
                 'password' => $remote,
                 'source' => 'provider',
                 'message' => $decision === 'cooldown'
-                    ? 'Ny adgangskode hentet. Kontrollér login på VPS'en og bekræft det i panelet, før du nulstiller igen.'
+                    ? 'Ny adgangskode hentet. Kontrollér login på VPS-serveren og bekræft det i panelet, før du nulstiller igen.'
                     : 'Senest gemte VPS-password blev hentet automatisk.',
             ])->header('Cache-Control', 'private, no-store, max-age=0')
                 ->header('Pragma', 'no-cache')
