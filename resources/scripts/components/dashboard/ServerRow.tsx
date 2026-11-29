@@ -1,58 +1,182 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faEthernet, faHdd, faMemory, faMicrochip, faServer } from '@fortawesome/free-solid-svg-icons';
+import { faArrowRight, faServer } from '@fortawesome/free-solid-svg-icons';
 import { Link } from 'react-router-dom';
 import { Server } from '@/api/server/getServer';
-import getServerResourceUsage, { ServerPowerState, ServerStats } from '@/api/server/getServerResourceUsage';
+import getServerResourceUsage, { ServerStats } from '@/api/server/getServerResourceUsage';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
-import tw from 'twin.macro';
-import GreyRowBox from '@/components/elements/GreyRowBox';
-import Spinner from '@/components/elements/Spinner';
 import styled from 'styled-components/macro';
-import isEqual from 'react-fast-compare';
 
-// Determines if the current value is in an alarm threshold so we can show it in red rather
-// than the more faded default style.
-const isAlarmState = (current: number, limit: number): boolean => limit > 0 && current / (limit * 1024 * 1024) >= 0.9;
+/*
+ * Nodexa V3 server card. Live usage is polled every 30 seconds, exactly as
+ * before; only the presentation changed.
+ */
 
-const Icon = memo(
-    styled(FontAwesomeIcon)<{ $alarm: boolean }>`
-        ${(props) => (props.$alarm ? tw`text-red-400` : tw`text-neutral-500`)};
-    `,
-    isEqual
-);
-
-const IconDescription = styled.p<{ $alarm: boolean }>`
-    ${tw`text-sm ml-2`};
-    ${(props) => (props.$alarm ? tw`text-white` : tw`text-neutral-400`)};
+const Card = styled(Link)`
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 18px;
+    border-radius: 16px;
+    border: 1px solid var(--nodexa-panel-border, #23232a);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--nodexa-panel-card, #111114) 90%, white 3%), var(--nodexa-panel-card, #111114));
+    color: #fafafa;
+    text-decoration: none;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+    &:hover {
+        border-color: color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 55%, transparent);
+        transform: translateY(-1px);
+    }
+    &:hover .open {
+        color: var(--nodexa-panel-accent, #f97316);
+    }
 `;
 
-const StatusIndicatorBox = styled(GreyRowBox)<{ $status: ServerPowerState | undefined }>`
-    ${tw`grid grid-cols-12 gap-4 relative`};
-    border-radius: 13px; border: 1px solid var(--nodexa-panel-border, #263244); background: var(--nodexa-panel-card, #111927);
-    transition: transform .15s ease, border-color .15s ease, background .15s ease;
-    &:hover { transform: translateY(-1px); border-color: var(--nodexa-user-accent,#4f8cff); background: var(--nodexa-panel-surface, #151f2f); }
+const Head = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+`;
 
-    & .icon { background:var(--nodexa-panel-surface, #6b7280); color:var(--nodexa-panel-accent, #e5e7eb); }
+const Badge = styled.span`
+    width: 42px;
+    height: 42px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 11px;
+    color: var(--nodexa-panel-accent, #f97316);
+    background: color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 16%, var(--nodexa-panel-card, #111114));
+`;
 
-    & .status-bar {
-        ${tw`w-1 bg-red-500 absolute right-0 z-20 rounded-full m-1 opacity-50 transition-all duration-150`};
-        height: calc(100% - 0.5rem);
-
-        ${({ $status }) =>
-            !$status || $status === 'offline'
-                ? tw`bg-red-500`
-                : $status === 'running'
-                ? tw`bg-green-500`
-                : tw`bg-yellow-500`};
+const Title = styled.div`
+    flex: 1;
+    min-width: 0;
+    & strong {
+        display: block;
+        font-size: 16px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
     }
-
-    &:hover .status-bar {
-        ${tw`opacity-75`};
+    & small {
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        margin-top: 2px;
+        font-size: 12px;
+        color: #a1a1aa;
     }
+`;
+
+const Pill = styled.span<{ $tone: 'good' | 'warn' | 'bad' | 'idle' }>`
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: ${({ $tone }) => ({ good: '#4ade80', warn: '#facc15', bad: '#f87171', idle: '#a1a1aa' }[$tone])};
+    background: ${({ $tone }) =>
+        ({
+            good: 'rgba(74,222,128,.12)',
+            warn: 'rgba(250,204,21,.12)',
+            bad: 'rgba(248,113,113,.12)',
+            idle: 'rgba(161,161,170,.12)',
+        }[$tone])};
+    &::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+`;
+
+const Address = styled.div`
+    padding: 9px 11px;
+    border-radius: 10px;
+    background: var(--nodexa-panel-bg, #09090b);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px;
+    color: #d4d4d8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+`;
+
+const Meters = styled.div`
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+`;
+
+const Meter = styled.div<{ $pct: number; $alarm: boolean }>`
+    & .row {
+        display: flex;
+        gap: 6px;
+        font-size: 11px;
+        color: #a1a1aa;
+    }
+    & .row b {
+        margin-left: auto;
+        color: ${({ $alarm }) => ($alarm ? '#f87171' : '#e4e4e7')};
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    & .track {
+        height: 5px;
+        margin-top: 6px;
+        border-radius: 3px;
+        background: #23232a;
+        overflow: hidden;
+    }
+    & .fill {
+        height: 5px;
+        width: ${({ $pct }) => Math.max(0, Math.min(100, $pct))}%;
+        border-radius: 3px;
+        background: ${({ $alarm }) => ($alarm ? '#f87171' : 'var(--nodexa-panel-accent, #f97316)')};
+        transition: width 0.3s ease;
+    }
+`;
+
+const Foot = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--nodexa-panel-border, #23232a);
+    font-size: 12px;
+    color: #a1a1aa;
+    & .open {
+        margin-left: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #e4e4e7;
+        transition: color 0.15s ease;
+    }
+`;
+
+const Note = styled.p`
+    margin: 0;
+    font-size: 13px;
+    color: #a1a1aa;
 `;
 
 type Timer = ReturnType<typeof setInterval>;
+
+const pct = (used: number, limitMb: number) => (limitMb > 0 ? (used / mbToBytes(limitMb)) * 100 : 0);
 
 export default ({ server, className }: { server: Server; className?: string }) => {
     const interval = useRef<Timer>(null) as React.MutableRefObject<Timer>;
@@ -69,8 +193,7 @@ export default ({ server, className }: { server: Server; className?: string }) =
     }, [stats?.isSuspended, server.status]);
 
     useEffect(() => {
-        // Don't waste a HTTP request if there is nothing important to show to the user because
-        // the server is suspended.
+        // Don't waste a HTTP request if there is nothing important to show.
         if (isSuspended || server.isNodeUnderMaintenance) return;
 
         getStats().then(() => {
@@ -82,106 +205,115 @@ export default ({ server, className }: { server: Server; className?: string }) =
         };
     }, [isSuspended, server.isNodeUnderMaintenance]);
 
-    const alarms = { cpu: false, memory: false, disk: false };
-    if (stats) {
-        alarms.cpu = server.limits.cpu === 0 ? false : stats.cpuUsagePercent >= server.limits.cpu * 0.9;
-        alarms.memory = isAlarmState(stats.memoryUsageInBytes, server.limits.memory);
-        alarms.disk = server.limits.disk === 0 ? false : isAlarmState(stats.diskUsageInBytes, server.limits.disk);
+    const address = server.allocations
+        .filter((alloc) => alloc.isDefault)
+        .map((a) => `${a.alias || ip(a.ip)}:${a.port}`)[0];
+
+    let tone: 'good' | 'warn' | 'bad' | 'idle' = 'idle';
+    let label = 'Henter…';
+    if (isSuspended) {
+        tone = 'bad';
+        label = 'Suspenderet';
+    } else if (server.isNodeUnderMaintenance) {
+        tone = 'warn';
+        label = 'Vedligehold';
+    } else if (server.isTransferring) {
+        tone = 'warn';
+        label = 'Flyttes';
+    } else if (server.status === 'installing') {
+        tone = 'warn';
+        label = 'Installeres';
+    } else if (server.status === 'restoring_backup') {
+        tone = 'warn';
+        label = 'Gendanner backup';
+    } else if (server.status === 'install_failed' || server.status === 'reinstall_failed') {
+        tone = 'bad';
+        label = 'Installation fejlede';
+    } else if (stats) {
+        switch (stats.status) {
+            case 'running':
+                tone = 'good';
+                label = 'Online';
+                break;
+            case 'starting':
+                tone = 'warn';
+                label = 'Starter';
+                break;
+            case 'stopping':
+                tone = 'warn';
+                label = 'Stopper';
+                break;
+            default:
+                tone = 'idle';
+                label = 'Stoppet';
+        }
     }
 
-    const diskLimit = server.limits.disk !== 0 ? bytesToString(mbToBytes(server.limits.disk)) : 'Unlimited';
-    const memoryLimit = server.limits.memory !== 0 ? bytesToString(mbToBytes(server.limits.memory)) : 'Unlimited';
-    const cpuLimit = server.limits.cpu !== 0 ? server.limits.cpu + ' %' : 'Unlimited';
+    const memoryLimit = server.limits.memory !== 0 ? bytesToString(mbToBytes(server.limits.memory)) : '∞';
+    const diskLimit = server.limits.disk !== 0 ? bytesToString(mbToBytes(server.limits.disk)) : '∞';
+    const showMeters = !!stats && !isSuspended && !server.isNodeUnderMaintenance;
+
+    const cpuPct = server.limits.cpu > 0 && stats ? (stats.cpuUsagePercent / server.limits.cpu) * 100 : stats?.cpuUsagePercent || 0;
+    const memPct = stats ? pct(stats.memoryUsageInBytes, server.limits.memory) : 0;
+    const diskPct = stats ? pct(stats.diskUsageInBytes, server.limits.disk) : 0;
 
     return (
-        <StatusIndicatorBox as={Link} to={`/server/${server.id}`} className={className} $status={stats?.status}>
-            <div css={tw`flex items-center col-span-12 sm:col-span-5 lg:col-span-6`}>
-                <div className={'icon mr-4'}>
+        <Card to={`/server/${server.id}`} className={className}>
+            <Head>
+                <Badge>
                     <FontAwesomeIcon icon={faServer} />
-                </div>
-                <div>
-                    <p css={tw`text-base sm:text-lg font-semibold break-words`}>{server.name}</p>
-                    {!!server.description && (
-                        <p css={tw`text-sm text-neutral-400 break-words line-clamp-2`}>{server.description}</p>
-                    )}
-                </div>
-            </div>
-            <div css={tw`flex-1 ml-4 lg:block lg:col-span-2 hidden`}>
-                <div css={tw`flex justify-center`}>
-                    <FontAwesomeIcon icon={faEthernet} css={tw`text-neutral-500`} />
-                    <p css={tw`text-sm text-neutral-400 ml-2`}>
-                        {server.allocations
-                            .filter((alloc) => alloc.isDefault)
-                            .map((allocation) => (
-                                <React.Fragment key={allocation.ip + allocation.port.toString()}>
-                                    {allocation.alias || ip(allocation.ip)}:{allocation.port}
-                                </React.Fragment>
-                            ))}
-                    </p>
-                </div>
-            </div>
-            <div css={tw`hidden col-span-7 lg:col-span-4 sm:flex items-baseline justify-center`}>
-                {!stats || isSuspended || server.isNodeUnderMaintenance ? (
-                    isSuspended ? (
-                        <div css={tw`flex-1 text-center`}>
-                            <span css={tw`bg-red-500 rounded px-2 py-1 text-red-100 text-xs`}>
-                                {server.status === 'suspended' ? 'Suspended' : 'Connection Error'}
-                            </span>
+                </Badge>
+                <Title>
+                    <strong>{server.name}</strong>
+                    <small>{server.description || `Node ${server.node}`}</small>
+                </Title>
+                <Pill $tone={tone}>{label}</Pill>
+            </Head>
+            {address && <Address title={address}>{address}</Address>}
+            {showMeters ? (
+                <Meters>
+                    <Meter $pct={cpuPct} $alarm={server.limits.cpu > 0 && cpuPct >= 90}>
+                        <div className={'row'}>
+                            CPU <b>{stats!.cpuUsagePercent.toFixed(0)} %</b>
                         </div>
-                    ) : server.isNodeUnderMaintenance ? (
-                        <div css={tw`flex-1 text-center`}>
-                            <span css={tw`bg-yellow-500 rounded px-2 py-1 text-yellow-100 text-xs`}>
-                                Under Maintenance
-                            </span>
+                        <div className={'track'}>
+                            <div className={'fill'} />
                         </div>
-                    ) : server.isTransferring || server.status ? (
-                        <div css={tw`flex-1 text-center`}>
-                            <span css={tw`bg-neutral-500 rounded px-2 py-1 text-neutral-100 text-xs`}>
-                                {server.isTransferring
-                                    ? 'Transferring'
-                                    : server.status === 'installing'
-                                    ? 'Installing'
-                                    : server.status === 'restoring_backup'
-                                    ? 'Restoring Backup'
-                                    : 'Unavailable'}
-                            </span>
+                    </Meter>
+                    <Meter $pct={memPct} $alarm={memPct >= 90}>
+                        <div className={'row'}>
+                            RAM <b>{bytesToString(stats!.memoryUsageInBytes)}</b>
                         </div>
-                    ) : (
-                        <Spinner size={'small'} />
-                    )
-                ) : (
-                    <React.Fragment>
-                        <div css={tw`flex-1 ml-4 sm:block hidden`}>
-                            <div css={tw`flex justify-center`}>
-                                <Icon icon={faMicrochip} $alarm={alarms.cpu} />
-                                <IconDescription $alarm={alarms.cpu}>
-                                    {stats.cpuUsagePercent.toFixed(2)} %
-                                </IconDescription>
-                            </div>
-                            <p css={tw`text-xs text-neutral-600 text-center mt-1`}>of {cpuLimit}</p>
+                        <div className={'track'}>
+                            <div className={'fill'} />
                         </div>
-                        <div css={tw`flex-1 ml-4 sm:block hidden`}>
-                            <div css={tw`flex justify-center`}>
-                                <Icon icon={faMemory} $alarm={alarms.memory} />
-                                <IconDescription $alarm={alarms.memory}>
-                                    {bytesToString(stats.memoryUsageInBytes)}
-                                </IconDescription>
-                            </div>
-                            <p css={tw`text-xs text-neutral-600 text-center mt-1`}>of {memoryLimit}</p>
+                    </Meter>
+                    <Meter $pct={diskPct} $alarm={diskPct >= 90}>
+                        <div className={'row'}>
+                            Disk <b>{bytesToString(stats!.diskUsageInBytes)}</b>
                         </div>
-                        <div css={tw`flex-1 ml-4 sm:block hidden`}>
-                            <div css={tw`flex justify-center`}>
-                                <Icon icon={faHdd} $alarm={alarms.disk} />
-                                <IconDescription $alarm={alarms.disk}>
-                                    {bytesToString(stats.diskUsageInBytes)}
-                                </IconDescription>
-                            </div>
-                            <p css={tw`text-xs text-neutral-600 text-center mt-1`}>of {diskLimit}</p>
+                        <div className={'track'}>
+                            <div className={'fill'} />
                         </div>
-                    </React.Fragment>
-                )}
-            </div>
-            <div className={'status-bar'} />
-        </StatusIndicatorBox>
+                    </Meter>
+                </Meters>
+            ) : (
+                <Note>
+                    {isSuspended
+                        ? 'Serveren er suspenderet. Kontakt support eller betal en åben faktura.'
+                        : server.isNodeUnderMaintenance
+                        ? 'Noden er under vedligehold.'
+                        : 'Henter forbrug…'}
+                </Note>
+            )}
+            <Foot>
+                <span>
+                    {memoryLimit} RAM · {diskLimit} disk
+                </span>
+                <span className={'open'}>
+                    Åbn <FontAwesomeIcon icon={faArrowRight} />
+                </span>
+            </Foot>
+        </Card>
     );
 };

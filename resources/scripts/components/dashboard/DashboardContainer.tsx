@@ -8,7 +8,6 @@ import useFlash from '@/plugins/useFlash';
 import { useStoreState } from 'easy-peasy';
 import { usePersistedState } from '@/plugins/usePersistedState';
 import Switch from '@/components/elements/Switch';
-import tw from 'twin.macro';
 import useSWR from 'swr';
 import { PaginatedResult } from '@/api/http';
 import Pagination from '@/components/elements/Pagination';
@@ -16,49 +15,109 @@ import { useLocation } from 'react-router-dom';
 import styled from 'styled-components/macro';
 
 const DashboardShell = styled.div`
-    display: grid; gap: 16px;
-    --nodexa-accent: var(--nodexa-user-accent, #4f8cff);
+    display: grid;
+    gap: 20px;
 `;
-const Hero = styled.section`
-    position: relative; overflow: hidden; min-height: 138px; display:flex; align-items:center;
-    background: linear-gradient(115deg, var(--nodexa-panel-card, #111827) 0%, var(--nodexa-panel-surface, #0d1422) 58%, var(--nodexa-panel-bg, #0b111d) 100%);
-    border: 1px solid var(--nodexa-panel-border, #263244);
-    border-radius: 16px; padding: 24px;
-    box-shadow: 0 14px 38px rgba(0,0,0,.22);
-    &:after { content:''; position:absolute; right:-60px; top:-100px; width:260px; height:260px; border-radius:999px; border:1px solid rgba(255,255,255,.035); box-shadow:0 0 0 44px rgba(255,255,255,.012); }
-    @media(max-width:640px){ min-height:0; padding:20px; }
+const Head = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    & h1 {
+        margin: 0;
+        font-size: clamp(24px, 3vw, 30px);
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: #fafafa;
+    }
+    & p {
+        margin: 6px 0 0;
+        font-size: 14px;
+        color: #a1a1aa;
+    }
 `;
-const Eyebrow = styled.div`
-    display:inline-flex; align-items:center; gap:7px; color:var(--nodexa-accent); font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
-    &:before { content:''; width:7px; height:7px; border-radius:999px; background:var(--nodexa-accent); box-shadow:0 0 0 4px rgba(139,92,246,.10); }
+const OrderLink = styled.a`
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 10px;
+    background: var(--nodexa-panel-accent, #f97316);
+    color: #1c0a00;
+    font-weight: 700;
+    font-size: 14px;
+    text-decoration: none;
+    &:hover {
+        filter: brightness(1.08);
+    }
 `;
 const Stats = styled.div`
-    display:grid; grid-template-columns:repeat(2,minmax(108px,1fr)); gap:10px;
-    @media(max-width:640px){ width:100%; margin-top:18px; }
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
 `;
 const StatCard = styled.div`
-    padding:12px 14px; border-radius:10px; background:var(--nodexa-panel-card,#121a28); border:1px solid var(--nodexa-panel-border,#263244);
+    padding: 18px 20px;
+    border-radius: 16px;
+    border: 1px solid var(--nodexa-panel-border, #23232a);
+    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 13%, transparent), transparent 55%),
+        var(--nodexa-panel-card, #111114);
+    & span {
+        display: block;
+        font-size: 13px;
+        color: #d4d4d8;
+    }
+    & strong {
+        display: block;
+        margin-top: 8px;
+        font-size: 26px;
+        font-weight: 700;
+        color: #fafafa;
+    }
 `;
-const Section = styled.section`
-    background:transparent; border:0; border-radius:0; padding:0;
-    box-shadow:none; @media(max-width:640px){ padding:0; }
+const Toolbar = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    & h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: #fafafa;
+    }
 `;
-const SectionHeader = styled.div`
-    display:flex; align-items:center; justify-content:space-between; gap:16px; padding:1px 0 10px; border-bottom:0; margin-bottom:4px;
-`;
-const CountBadge = styled.span`
-    white-space:nowrap; font-size:11px; font-weight:600; color:#a3a3a3; padding:6px 9px; border-radius:8px; background:var(--nodexa-panel-card,rgba(255,255,255,.035)); border:1px solid var(--nodexa-panel-border,rgba(255,255,255,.055));
+const Grid = styled.div`
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 14px;
 `;
 const EmptyState = styled.div`
-    min-height:190px; display:flex; align-items:center; justify-content:center; text-align:center; padding:28px 20px; border-radius:14px;
-    background:var(--nodexa-panel-card,#0d1420); border:1px solid var(--nodexa-panel-border,#263244);
+    padding: 44px 20px;
+    border-radius: 16px;
+    border: 1px dashed #3f3f46;
+    text-align: center;
+    & h2 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        color: #fafafa;
+    }
+    & p {
+        margin: 0 auto;
+        max-width: 420px;
+        font-size: 14px;
+        color: #a1a1aa;
+    }
 `;
-const EmptyIcon = styled.div`
-    width:48px;height:48px;margin:0 auto 14px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;color:#fff;
-    background:linear-gradient(135deg,var(--nodexa-accent),color-mix(in srgb,var(--nodexa-accent) 68%,white)); box-shadow:0 9px 24px rgba(99,102,241,.20);
-`;
-const AdminFilter = styled.div`
-    display:flex; justify-content:flex-end; align-items:center; min-height:28px;
+const AdminFilter = styled.label`
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #a1a1aa;
 `;
 
 export default () => {
@@ -103,66 +162,65 @@ export default () => {
     return (
         <PageContentBlock title={'Mine servere'} showFlashKey={'dashboard'}>
             <DashboardShell>
-                <Hero>
-                    <div css={tw`relative z-10 w-full flex items-center justify-between flex-wrap`}>
-                        <div css={tw`max-w-xl`}>
-                            <Eyebrow>{document.documentElement.getAttribute('data-nodexa-theme') === 'christmas' ? '❄ Nodexa Control · Jul' : 'Nodexa Control'}</Eyebrow>
-                            <h1 css={tw`text-2xl sm:text-3xl font-bold tracking-tight text-white mt-3 mb-2`}>Godt at se dig.</h1>
-                            <p css={tw`text-sm text-neutral-400 leading-relaxed m-0`}>Administrér dine game servers, ressourcer og drift fra ét samlet kontrolpanel.</p>
-                        </div>
-                        <Stats>
-                            <StatCard>
-                                <div css={tw`text-xs text-neutral-500 mb-1`}>Serveroversigt</div>
-                                <div css={tw`text-xl text-white font-semibold`}>{servers ? servers.pagination.total : '—'}</div>
-                            </StatCard>
-                            <StatCard>
-                                <div css={tw`text-xs text-neutral-500 mb-1`}>Platform</div>
-                                <div css={tw`text-sm text-green-300 font-semibold`}>● Online</div>
-                            </StatCard>
-                        </Stats>
+                <Head>
+                    <div>
+                        <h1>Mine servere</h1>
+                        <p>Konsol, filer, backups og indstillinger for alle dine servere.</p>
                     </div>
-                </Hero>
+                    <OrderLink href={'/hosting'}>Bestil ny server</OrderLink>
+                </Head>
 
-                {rootAdmin && (
-                    <AdminFilter>
-                        <p css={tw`text-xs text-neutral-500 mr-2 m-0`}>{showOnlyAdmin ? 'Viser alle servere' : 'Kun dine servere'}</p>
-                        <Switch name={'show_all_servers'} defaultChecked={showOnlyAdmin} onChange={() => setShowOnlyAdmin((s) => !s)} />
-                    </AdminFilter>
-                )}
+                <Stats>
+                    <StatCard>
+                        <span>{showOnlyAdmin && rootAdmin ? 'Servere på platformen' : 'Dine servere'}</span>
+                        <strong>{servers ? servers.pagination.total : '—'}</strong>
+                    </StatCard>
+                    <StatCard>
+                        <span>Viser side</span>
+                        <strong>
+                            {servers ? `${servers.pagination.currentPage} af ${Math.max(1, servers.pagination.totalPages)}` : '—'}
+                        </strong>
+                    </StatCard>
+                    <StatCard>
+                        <span>Konto</span>
+                        <strong style={{ fontSize: 18, marginTop: 14 }}>{rootAdmin ? 'Administrator' : 'Kunde'}</strong>
+                    </StatCard>
+                </Stats>
 
-                <Section>
-                    <SectionHeader>
-                        <div>
-                            <h2 css={tw`text-base font-semibold text-white m-0`}>Alle servere</h2>
-                            <p css={tw`text-xs text-neutral-500 mt-1 m-0`}>Live adgang til konsol, filer, databaser, backups og serverindstillinger.</p>
-                        </div>
-                        {servers && <CountBadge>{servers.pagination.total} {servers.pagination.total === 1 ? 'server' : 'servere'}</CountBadge>}
-                    </SectionHeader>
-
-                    {!servers ? (
-                        <Spinner centered size={'large'} />
-                    ) : (
-                        <Pagination data={servers} onPageSelect={setPage}>
-                            {({ items }) =>
-                                items.length > 0 ? (
-                                    items.map((server, index) => (
-                                        <ServerRow key={server.uuid} server={server} css={index > 0 ? tw`mt-2` : undefined} />
-                                    ))
-                                ) : (
-                                    <EmptyState>
-                                        <div>
-                                            <EmptyIcon>N</EmptyIcon>
-                                            <h2 css={tw`text-lg font-semibold text-white mb-2`}>{showOnlyAdmin ? 'Ingen andre servere' : 'Ingen servere endnu'}</h2>
-                                            <p css={tw`text-sm text-neutral-500 max-w-md m-0 leading-relaxed`}>
-                                                {showOnlyAdmin ? 'Der er ingen andre servere at vise.' : 'Når din første server bliver oprettet, vises den her med status og ressourceforbrug.'}
-                                            </p>
-                                        </div>
-                                    </EmptyState>
-                                )
-                            }
-                        </Pagination>
+                <Toolbar>
+                    <h2>{showOnlyAdmin && rootAdmin ? 'Alle servere på platformen' : 'Alle dine servere'}</h2>
+                    {rootAdmin && (
+                        <AdminFilter>
+                            {showOnlyAdmin ? 'Viser alle servere' : 'Kun dine servere'}
+                            <Switch name={'show_all_servers'} defaultChecked={showOnlyAdmin} onChange={() => setShowOnlyAdmin((s) => !s)} />
+                        </AdminFilter>
                     )}
-                </Section>
+                </Toolbar>
+
+                {!servers ? (
+                    <Spinner centered size={'large'} />
+                ) : (
+                    <Pagination data={servers} onPageSelect={setPage}>
+                        {({ items }) =>
+                            items.length > 0 ? (
+                                <Grid>
+                                    {items.map((server) => (
+                                        <ServerRow key={server.uuid} server={server} />
+                                    ))}
+                                </Grid>
+                            ) : (
+                                <EmptyState>
+                                    <h2>{showOnlyAdmin ? 'Ingen andre servere' : 'Ingen servere endnu'}</h2>
+                                    <p>
+                                        {showOnlyAdmin
+                                            ? 'Der er ingen andre servere at vise.'
+                                            : 'Når din første server er oprettet, vises den her med status og forbrug.'}
+                                    </p>
+                                </EmptyState>
+                            )
+                        }
+                    </Pagination>
+                )}
             </DashboardShell>
         </PageContentBlock>
     );
