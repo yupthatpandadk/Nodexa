@@ -2,13 +2,17 @@
 
 namespace Pterodactyl\Http\Controllers;
 
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Pterodactyl\Models\StoreProduct;
+use Pterodactyl\Models\Server;
 use Pterodactyl\Models\StoreOrder;
+use Pterodactyl\Models\StoreProduct;
+use Pterodactyl\Models\SupportTicket;
 use Pterodactyl\Services\Nodexa\GlobalStoreSaleService;
-use Pterodactyl\Services\Nodexa\OrderRemovalService;
 use Pterodactyl\Services\Nodexa\MinecraftOrderOptionsService;
+use Pterodactyl\Services\Nodexa\OrderRemovalService;
+use Pterodactyl\Services\Nodexa\WalletService;
 
 class StorefrontController extends Controller
 {
@@ -36,11 +40,11 @@ class StorefrontController extends Controller
     public function about() { return view('store.about'); }
     public function support() { return view('store.support'); }
 
-    public function dashboard(Request $request)
+    public function dashboard(Request $request, WalletService $wallet)
     {
         $user = $request->user();
 
-        $orders = StoreOrder::with(['product','server'])
+        $orders = StoreOrder::with('product')
             ->where('user_id', $user->id)
             ->where('hidden_from_client', false)
             ->latest()
@@ -49,8 +53,8 @@ class StorefrontController extends Controller
         // The Client Area must reflect the actual servers the user can access in
         // Nodexa, not only servers that happened to be created through the
         // Storefront order flow. This also includes servers assigned as subuser.
-        $activeServers = $user->accessibleServers()
-            ->with(['node', 'allocation'])
+        $servers = $user->accessibleServers()
+            ->with('node')
             ->orderByDesc('servers.created_at')
             ->get();
 
@@ -62,8 +66,7 @@ class StorefrontController extends Controller
             ->where('eup.user_id', $user->id)
             ->whereIn('eup.status', ['awaiting_payment', 'active', 'suspended'])
             ->select([
-                'eup.*',
-                'sub.status as subscription_status',
+                'eup.id', 'eup.status', 'eup.description',
                 'sub.next_invoice_at',
             ])
             ->orderByDesc('eup.created_at')
@@ -73,36 +76,49 @@ class StorefrontController extends Controller
             ->leftJoin('nodexa_flax_products as product', 'product.id', '=', 'vps.product_id')
             ->leftJoin('nodexa_subscriptions as sub', 'sub.id', '=', 'vps.subscription_id')
             ->where('vps.user_id', $user->id)
-            ->whereIn('vps.status', ['awaiting_payment', 'provisioning', 'provisioning_failed', 'active', 'suspended'])
+            ->whereIn('vps.status', ['awaiting_payment', 'provisioning', 'provisioning_failed', 'active', 'suspended', 'terminated'])
             ->select([
-                'vps.*',
+                'vps.id', 'vps.hostname', 'vps.status',
                 'product.name as product_name',
-                'product.monthly_price',
-                'product.currency',
                 'sub.next_invoice_at',
             ])
             ->orderByDesc('vps.created_at')
             ->get();
 
-        $activeServiceCount = $activeServers->count()
+        $activeServiceCount = $servers->whereInStrict('status', [null, Server::STATUS_RESTORING_BACKUP])->count()
             + $eupServices->where('status', 'active')->count()
             + $flaxServices->where('status', 'active')->count();
 
-        $pendingServiceCount = $orders->where('status', 'awaiting_payment')->count()
-            + $eupServices->where('status', 'awaiting_payment')->count()
-            + $flaxServices->whereIn('status', ['awaiting_payment', 'provisioning', 'provisioning_failed'])->count();
+        $unpaidInvoices = $this->visibleInvoices($user->id)->whereIn('status', ['unpaid', 'overdue']);
+        $invoiceTotals = (clone $unpaidInvoices)
+            ->selectRaw('currency, COUNT(*) AS invoice_count, SUM(total) AS amount')
+            ->groupBy('currency')
+            ->orderBy('currency')
+            ->get();
 
-        $totalOrderCount = $orders->count() + $eupServices->count() + $flaxServices->count();
+        $tickets = SupportTicket::query()->where('user_id', $user->id)->whereNull('merged_into_id');
+        $incidents = DB::table('nodexa_incidents')
+            ->where('published', true)
+            ->orderByRaw('CASE WHEN resolved_at IS NULL THEN 0 ELSE 1 END')
+            ->orderByRaw('COALESCE(resolved_at, started_at, created_at) DESC')
+            ->orderByDesc('id')
+            ->limit(3)
+            ->get(['id', 'title', 'status', 'started_at', 'created_at', 'resolved_at']);
+
         return view('store.client.index', [
-            'orders' => $orders,
-            'activeServers' => $activeServers,
+            'orders' => $orders->take(4),
+            'servers' => $servers->take(3),
             'serverOrders' => $orders->whereNotNull('server_id')->keyBy('server_id'),
-            'pendingOrders' => $orders->where('status', 'awaiting_payment'),
-            'eupServices' => $eupServices,
-            'flaxServices' => $flaxServices,
+            'eupServices' => $eupServices->take(3),
+            'vpsServices' => $flaxServices->take(3),
             'activeServiceCount' => $activeServiceCount,
-            'pendingServiceCount' => $pendingServiceCount,
-            'totalOrderCount' => $totalOrderCount,
+            'unpaidInvoices' => $unpaidInvoices->orderByDesc('id')->limit(4)->get(['id', 'number', 'status', 'total', 'currency', 'due_at']),
+            'unpaidInvoiceCount' => $invoiceTotals->sum('invoice_count'),
+            'invoiceTotals' => $invoiceTotals,
+            'openTicketCount' => (clone $tickets)->where('status', '!=', 'closed')->count(),
+            'recentTickets' => $tickets->orderByDesc('last_reply_at')->orderByDesc('id')->limit(4)->get(['id', 'ticket_number', 'subject', 'status', 'last_reply_at']),
+            'walletBalanceCents' => $wallet->balanceCents($user->id),
+            'incidents' => $incidents,
             'user' => $user,
         ]);
     }
@@ -143,11 +159,7 @@ class StorefrontController extends Controller
             ->latest()
             ->get();
 
-        $invoices = DB::table('nodexa_invoices')
-            ->where('user_id', $request->user()->id)
-            ->where(function ($query) {
-                $query->whereNull('hidden_from_client')->orWhere('hidden_from_client', false);
-            })
+        $invoices = $this->visibleInvoices($request->user()->id)
             ->orderByDesc('id')
             ->get();
 
@@ -188,6 +200,15 @@ class StorefrontController extends Controller
         }
 
         return view('store.client.billing', compact('orders', 'invoices', 'subscriptions', 'cartCheckouts', 'subscriptionLabels'));
+    }
+
+    private function visibleInvoices(int $userId): Builder
+    {
+        return DB::table('nodexa_invoices')
+            ->where('user_id', $userId)
+            ->where(function (Builder $query) {
+                $query->whereNull('hidden_from_client')->orWhere('hidden_from_client', false);
+            });
     }
 
     public function clientProfile(Request $request)

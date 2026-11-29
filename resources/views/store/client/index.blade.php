@@ -1,74 +1,344 @@
-@extends('store.layout') @section('title','Client Area') @section('content')
-<section style="padding:42px 0 80px"><div class="container"><div class="clientTop"><div><div class="eyebrow">Nodexa Client Area</div><h1>Velkommen, {{$user->name_first}}.</h1><p class="muted">Administrér dine services, ordrer og konto fra ét sted.</p></div><a class="btn primary" href="{{route('store.hosting')}}">＋ Bestil server</a></div>
-<div class="clientLayout"><aside class="clientNav card"><div class="account"><div class="avatar">{{strtoupper(substr($user->name_first ?: $user->username,0,1))}}</div><div><b>{{$user->name}}</b><small>{{$user->email}}</small></div></div><a class="active" href="{{route('store.client')}}">⌂ Oversigt</a><a href="{{route('store.client.servers')}}">▣ Mine servere</a><a href="{{route('store.client.vps')}}">☁ Mine VPS’er</a><a href="{{route('store.client.eup-keys')}}">⌘ CFX EUP Keys</a><a href="{{route('store.client.billing')}}">▤ Billing & ordrer</a><a href="{{route('store.client.hub')}}">◆ Services Hub</a><a href="{{route('store.client.profile')}}">◎ Min profil</a><a href="{{route('store.client.tickets')}}">? Support Tickets</a><div class="navDivider"></div><a href="{{rtrim(config('app.url'), '/')}}/panel">↗ Control Panel</a></aside>
-<main><div class="quickActions"><a href="{{route('store.client.servers')}}"><i>▣</i><span><b>Servere</b><small>Administrér game servers</small></span><strong>→</strong></a><a href="{{route('store.client.vps')}}"><i>☁</i><span><b>VPS</b><small>Nodexa VPS-servere</small></span><strong>→</strong></a><a href="{{route('store.client.eup-keys')}}"><i>⌘</i><span><b>EUP Keys</b><small>CFX EUP services</small></span><strong>→</strong></a><a href="{{route('store.client.billing')}}"><i>▤</i><span><b>Billing</b><small>Ordrer & betaling</small></span><strong>→</strong></a><a href="{{route('store.client.tickets')}}"><i>?</i><span><b>Support</b><small>Tickets & hjælp</small></span><strong>→</strong></a><a href="{{route('store.client.hub')}}"><i>◆</i><span><b>Services Hub</b><small>Backup, API, teams & mere</small></span><strong>→</strong></a></div><div class="clientStats"><div class="stat"><span>AKTIVE SERVICES</span><strong>{{$activeServiceCount}}</strong><small>Game servers, VPS og EUP</small></div><div class="stat"><span>ORDRER</span><strong>{{$totalOrderCount}}</strong><small>Samlet ordrehistorik</small></div><div class="stat"><span>AFVENTER</span><strong>{{$pendingServiceCount}}</strong><small>Kræver næste trin</small></div></div>
-<div class="clientBlock" id="client-services"><div class="blockHead servicesBlockHead"><div><div class="sectionNo">SERVICES</div><h2>Mine services</h2></div><div class="servicesHeadActions">
-@if(!$activeServers->isEmpty() || !$eupServices->isEmpty() || !$flaxServices->isEmpty())
-<div class="servicesViewToggle" role="group" aria-label="Visning af mine services">
-<button type="button" class="servicesViewButton is-active" data-services-view="list" aria-pressed="true" title="Listevisning" aria-label="Vis services som liste"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01" stroke-width="2.8"/></svg><span>Liste</span></button>
-<button type="button" class="servicesViewButton" data-services-view="grid" aria-pressed="false" title="Gridvisning" aria-label="Vis services som grid"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Grid</span></button>
-</div>
-@endif
-</div></div>
-@if($activeServers->isEmpty() && $eupServices->isEmpty() && $flaxServices->isEmpty())
-<div class="empty"><div class="icon">▣</div><h3>Ingen aktive services</h3><p>Dine game servers, VPS’er og CFX EUP-services vises automatisk her.</p><a class="btn primary" href="{{route('store.hosting')}}">Bestil din første server →</a></div>
-@else
-<div class="servicesCollection" id="clientServicesCollection" data-view="list">
-@foreach($activeServers->take(3) as $server)
-@php($serverOrder = $serverOrders->get($server->id))
-<div class="serviceRow"><div class="serviceIcon">▣</div><div class="serviceInfo"><b>{{$server->name}}</b><span>{{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($serverOrder?->product?->name, 'Nodexa Server') }}@if($server->node) · {{$server->node->name}}@endif</span></div><span class="serviceState good">● {{strtoupper($server->status ?: 'ACTIVE')}}</span><a class="btn" href="{{rtrim(config('app.url'), '/')}}/server/{{$server->uuidShort}}">Administrér →</a></div>
-@endforeach
-@foreach($flaxServices->take(3) as $vps)
-<div class="serviceRow vpsRow"><div class="serviceIcon vpsIcon">☁</div><div class="serviceInfo"><b><a class="vpsDashboardName" href="{{route('store.client.vps.show',$vps->id)}}">{{$vps->hostname}}</a></b><span>{{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($vps->product_name, 'Nodexa VPS') }} · Nodexa VPS · {{number_format((float)$vps->monthly_price,2,',','.')}} {{$vps->currency}}/md @if($vps->next_invoice_at)· Næste faktura {{\Carbon\Carbon::parse($vps->next_invoice_at)->format('d.m.Y')}}@endif</span></div><span class="serviceState {{$vps->status==='active'?'good':($vps->status==='suspended'?'bad':'warn')}}">● {{strtoupper(str_replace('_',' ',$vps->status))}}</span><a class="btn" href="{{route('store.client.vps.show',$vps->id)}}">Kontrolpanel →</a></div>
-@endforeach
-@foreach($eupServices->take(3) as $eup)
-@php($eupStatus = $eup->status)
-<div class="serviceRow eupRow"><div class="serviceIcon eupIcon">⌘</div><div class="serviceInfo"><b>{{$eup->description ?: 'CFX EUP Key'}}</b><span>CFX EUP · {{number_format((float)$eup->monthly_price,2,',','.')}} {{$eup->currency}}/md @if($eup->next_invoice_at)· Næste faktura {{\Carbon\Carbon::parse($eup->next_invoice_at)->format('d.m.Y')}}@endif</span></div><span class="serviceState {{$eupStatus==='active'?'good':($eupStatus==='suspended'?'bad':'warn')}}">● {{strtoupper(str_replace('_',' ',$eupStatus))}}</span><a class="btn" href="{{route('store.client.eup-keys')}}">Se EUP key →</a></div>
-@endforeach
-</div>
-@endif
-</div>
-<div class="clientBlock"><div class="blockHead"><div><div class="sectionNo">BILLING</div><h2>Seneste ordrer</h2></div><a href="{{route('store.client.billing')}}">Se billing →</a></div>
-@if($orders->isEmpty() && $eupServices->isEmpty() && $flaxServices->isEmpty())
-<div class="notice">Ingen ordrer på kontoen endnu.</div>
-@else
-@foreach($orders->take(4) as $o)<div class="orderRow"><div><b>#{{$o->id}} · {{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($o->product?->name, 'Serverprodukt') }}</b><span>{{$o->server_name}}</span></div><div class="orderRight"><span class="statusBadge">{{str_replace('_',' ',$o->status)}}</span><strong>{{number_format($o->amount,2,',','.')}} {{$o->currency}}</strong>@if($o->status==='awaiting_payment')<a class="btn" href="{{route('store.checkout',$o)}}">Checkout</a>@endif</div></div>@endforeach
-@foreach($flaxServices->take(4) as $vps)<div class="orderRow"><div><b>VPS #{{$vps->id}} · {{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($vps->product_name, 'Nodexa VPS') }}</b><span>{{$vps->hostname}} · Nodexa VPS</span></div><div class="orderRight"><span class="statusBadge">{{str_replace('_',' ',$vps->status)}}</span><strong>{{number_format((float)$vps->monthly_price,2,',','.')}} {{$vps->currency}}/md</strong><a class="btn" href="{{route('store.client.vps.show',$vps->id)}}">Se VPS</a></div></div>@endforeach
-@foreach($eupServices->take(4) as $eup)<div class="orderRow"><div><b>EUP #{{$eup->id}} · {{$eup->description ?: 'CFX EUP Key'}}</b><span>Månedlig CFX EUP service</span></div><div class="orderRight"><span class="statusBadge">{{str_replace('_',' ',$eup->status)}}</span><strong>{{number_format((float)$eup->monthly_price,2,',','.')}} {{$eup->currency}}/md</strong><a class="btn" href="{{route('store.client.eup-keys')}}">Se service</a></div></div>@endforeach
-@endif
-</div></main></div></div></section>
-<script>
-(function () {
-    const collection = document.getElementById('clientServicesCollection');
-    const controls = document.querySelectorAll('#client-services [data-services-view]');
-    if (!collection || controls.length !== 2) return;
+@php
+    $name = $user->name_first ?: $user->username;
+    $date = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMM YYYY');
+    $money = fn ($value, $currency = 'DKK') => number_format((float) $value, 2, ',', '.') . ($currency === 'DKK' ? ' kr.' : ' ' . $currency);
+    $serviceStatuses = [
+        'active' => 'Aktiv', 'suspended' => 'Suspenderet', 'terminated' => 'Afsluttet',
+        'awaiting_payment' => 'Afventer betaling', 'provisioning' => 'Klargøres',
+        'provisioning_failed' => 'Klargøring fejlede', 'installing' => 'Installeres',
+        'install_failed' => 'Installation fejlede', 'reinstall_failed' => 'Geninstallation fejlede',
+        'restoring_backup' => 'Gendanner backup',
+    ];
+    $ticketStatuses = [
+        'open' => 'Åben', 'customer_reply' => 'Kundesvar', 'waiting_customer' => 'Afventer dig',
+        'answered' => 'Besvaret', 'closed' => 'Lukket',
+    ];
+    $incidentStatuses = [
+        'investigating' => 'Undersøges', 'identified' => 'Identificeret',
+        'monitoring' => 'Overvåges', 'resolved' => 'Løst',
+    ];
+    $orderStatuses = [
+        'awaiting_payment' => 'Afventer betaling', 'paid' => 'Betalt', 'completed' => 'Gennemført',
+        'provisioned' => 'Leveret', 'failed' => 'Fejlet', 'cancelled' => 'Annulleret',
+        'refunded' => 'Refunderet', 'wallet_credited' => 'Krediteret',
+    ];
+    $navigation = [
+        'Services' => [
+            ['server', 'Mine servere', route('store.client.servers')],
+            ['cloud', 'Mine VPS’er', route('store.client.vps')],
+            ['key', 'CFX EUP Keys', route('store.client.eup-keys')],
+        ],
+        'Konto' => [
+            ['invoice', 'Fakturaer og ordrer', route('store.client.billing')],
+            ['wallet', 'Wallet og betalinger', route('store.client.wallet')],
+            ['support', 'Support', route('store.client.tickets')],
+            ['profile', 'Profil og sikkerhed', route('store.client.profile')],
+        ],
+        'Værktøjer' => [
+            ['hub', 'Services Hub', route('store.client.hub')],
+            ['panel', 'Serverpanel', rtrim(config('app.url'), '/') . '/panel'],
+        ],
+    ];
+    $shortcuts = [
+        ['cloud', 'Bestil VPS', route('store.vps')],
+        ['invoice', 'Se fakturaer', route('store.client.billing') . '#fakturaer'],
+        ['support', 'Opret ticket', route('store.client.tickets.create')],
+        ['profile', 'Min profil', route('store.client.profile')],
+    ];
+    $metrics = [
+        ['server', 'Aktive services', $activeServiceCount, '#client-services'],
+        ['invoice', 'Ubetalte fakturaer', $unpaidInvoiceCount, '#client-invoices'],
+        ['support', 'Åbne tickets', $openTicketCount, '#client-tickets'],
+        ['wallet', 'Wallet-kredit', $money($walletBalanceCents / 100), route('store.client.wallet')],
+    ];
+    $hasServices = $servers->isNotEmpty() || $vpsServices->isNotEmpty() || $eupServices->isNotEmpty();
+@endphp
+<!doctype html>
+<html lang="da">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#0a1020">
+    <title>Client Area — Nodexa</title>
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=1">
+</head>
+<body class="nd-dashboard">
+    <a class="nd-skip" href="#client-main">Gå til indhold</a>
+    <div class="nd-shell">
+        <div class="nd-brandbar">
+            <a class="nd-brand" href="{{ route('store.home') }}">
+                <span class="nd-brand-mark"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 18V6l14 12V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                <span>Nodexa <small>Client Area</small></span>
+            </a>
+            <button type="button" class="nd-menu-toggle" id="client-menu-toggle" aria-controls="client-nav" aria-expanded="false" hidden>
+                @include('store.client.dashboard.icon', ['icon' => 'menu']) Menu
+            </button>
+        </div>
+        <aside class="nd-sidebar" id="client-nav">
+            <nav aria-label="Kundemenu">
+                <a class="nd-nav-link" href="{{ route('store.client') }}" aria-current="page">
+                    @include('store.client.dashboard.icon', ['icon' => 'overview']) Oversigt
+                </a>
+                @foreach($navigation as $group => $links)
+                    <h2>{{ $group }}</h2>
+                    @foreach($links as [$icon, $label, $url])
+                        <a class="nd-nav-link" href="{{ $url }}">
+                            @include('store.client.dashboard.icon', ['icon' => $icon]) {{ $label }}
+                        </a>
+                    @endforeach
+                @endforeach
+            </nav>
+            <form class="nd-signout" method="POST" action="{{ route('auth.logout') }}">
+                @csrf
+                <button class="nd-nav-link" type="submit">
+                    @include('store.client.dashboard.icon', ['icon' => 'logout']) Log ud
+                </button>
+            </form>
+        </aside>
+        <header class="nd-topbar">
+            <span>Kundeområde <span aria-hidden="true">/</span> <strong>Oversigt</strong></span>
+            <div class="nd-topbar-actions">
+                <a class="nd-cart" href="{{ route('store.cart') }}" aria-label="Åbn kurv">
+                    @include('store.client.dashboard.icon', ['icon' => 'cart'])
+                </a>
+                <a class="nd-account" href="{{ route('store.client.profile') }}">
+                    <span class="nd-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($name, 0, 1)) }}</span>
+                    <span>{{ $user->name ?: $user->username }}</span>
+                </a>
+            </div>
+        </header>
+        <main id="client-main" class="nd-main" tabindex="-1">
+            <div class="nd-welcome">
+                <div>
+                    <h1>Velkommen, {{ $name }}</h1>
+                    <p>Her er overblikket over dine services og din konto.</p>
+                </div>
+                <a class="nd-button" href="{{ route('store.hosting') }}">
+                    @include('store.client.dashboard.icon', ['icon' => 'plus']) Bestil ny service
+                </a>
+            </div>
 
-    const storageKey = 'nodexa.client.services.view.v1.{{ (int) $user->id }}';
-    function selectView(view, save) {
-        if (view !== 'list' && view !== 'grid') return;
-        collection.dataset.view = view;
-        controls.forEach(function (control) {
-            const selected = control.dataset.servicesView === view;
-            control.classList.toggle('is-active', selected);
-            control.setAttribute('aria-pressed', selected ? 'true' : 'false');
-        });
-        if (save) {
-            try { window.localStorage.setItem(storageKey, view); } catch (_error) {}
-        }
-    }
+            @if(session('success'))
+                <p class="nd-feedback" role="status">{{ session('success') }}</p>
+            @endif
+            @if(session('error'))
+                <p class="nd-feedback" role="alert">{{ session('error') }}</p>
+            @endif
 
-    try {
-        selectView(window.localStorage.getItem(storageKey) === 'grid' ? 'grid' : 'list', false);
-    } catch (_error) {
-        selectView('list', false);
-    }
+            <div class="nd-metrics" aria-label="Kontooverblik">
+                @foreach($metrics as [$icon, $label, $value, $url])
+                    <a class="nd-metric" href="{{ $url }}">
+                        <span class="nd-metric-label">{{ $label }}</span>
+                        <span class="nd-metric-icon">@include('store.client.dashboard.icon', ['icon' => $icon])</span>
+                        <strong>{{ $value }}</strong>
+                        @if($icon === 'invoice' && $invoiceTotals->isNotEmpty())
+                            <small>{{ $invoiceTotals->map(fn ($total) => $money($total->amount, $total->currency))->implode(' · ') }}</small>
+                        @endif
+                    </a>
+                @endforeach
+            </div>
 
-    controls.forEach(function (control) {
-        control.addEventListener('click', function () {
-            selectView(control.dataset.servicesView, true);
-        });
-    });
-})();
-</script>
-@push('styles')<style>.servicesBlockHead{align-items:center}.servicesHeadActions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px}.servicesViewToggle{display:inline-flex;align-items:center;padding:3px;gap:3px;border:1px solid #29415a;border-radius:10px;background:#091928;flex:0 0 auto}.servicesViewButton{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 10px;border:0;border-radius:7px;color:#8ca5c1;background:transparent;font:inherit;font-size:11px;font-weight:750;cursor:pointer;transition:background .15s,color .15s}.servicesViewButton svg{display:block;flex-shrink:0}.servicesViewButton:hover{color:#e2f0ff;background:#112b44}.servicesViewButton.is-active{background:#1d4168;color:#ecf7ff;box-shadow:inset 0 0 0 1px #35628e}.servicesViewButton:focus-visible{outline:2px solid #85bfff;outline-offset:2px}.servicesCollection{min-width:0}.servicesCollection[data-view="grid"]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.servicesCollection[data-view="grid"]>.serviceRow{display:grid;grid-template-columns:38px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;grid-template-areas:"icon info" "state state" ". ." "action action";align-items:start;column-gap:12px;row-gap:12px;min-width:0;min-height:192px;padding:15px;background:#0b1b2b;border:1px solid #25405b;border-radius:12px}.servicesCollection[data-view="grid"]>.serviceRow>.serviceIcon{grid-area:icon}.servicesCollection[data-view="grid"]>.serviceRow>.serviceInfo{grid-area:info;min-width:0;overflow-wrap:anywhere}.servicesCollection[data-view="grid"]>.serviceRow>.serviceInfo b{font-size:13px;margin-bottom:5px}.servicesCollection[data-view="grid"]>.serviceRow>.serviceInfo span{line-height:1.5}.servicesCollection[data-view="grid"]>.serviceRow>.serviceState{grid-area:state;justify-self:start;max-width:100%;white-space:normal}.servicesCollection[data-view="grid"]>.serviceRow>.btn{grid-area:action;display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:39px;margin:0}.servicesCollection[data-view="grid"]>.vpsRow,.servicesCollection[data-view="grid"]>.eupRow{background:#0b1b2b}@media(max-width:1100px){.servicesCollection[data-view="grid"]{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){.servicesBlockHead{align-items:stretch}.servicesHeadActions{justify-content:space-between;align-items:center;gap:11px;width:100%}.servicesCollection[data-view="grid"]{grid-template-columns:minmax(0,1fr)}.servicesCollection[data-view="grid"]>.serviceRow{min-height:170px}.servicesCollection[data-view="list"]>.serviceRow>.serviceInfo{min-width:0;flex:1 1 calc(100% - 60px)}.servicesCollection[data-view="list"]>.serviceRow>.serviceState{margin-left:51px}.servicesCollection[data-view="list"]>.serviceRow>.btn{margin-left:51px}}@media(max-width:410px){.servicesHeadActions{align-items:flex-start;flex-direction:column}.servicesViewToggle{align-self:flex-start}}
-.vpsDashboardName{color:inherit;text-decoration:none}.vpsDashboardName:hover,.vpsDashboardName:focus-visible{color:#8fbbff;text-decoration:underline}.clientTop{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:27px}.clientTop h1{font-size:clamp(32px,5vw,48px);margin:5px 0}.clientTop p{margin:0}.clientLayout{display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}.clientNav{height:max-content;padding:11px;position:sticky;top:125px}.account{display:flex;align-items:center;gap:10px;padding:9px 8px 16px;margin-bottom:7px;border-bottom:1px solid var(--line)}.avatar{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--blue),var(--purple));font-weight:900}.account b,.account small{display:block}.account b{font-size:12px}.account small{font-size:9px;color:#6c849f;max-width:145px;overflow:hidden;text-overflow:ellipsis}.clientNav>a{display:block;padding:10px 11px;border-radius:8px;color:#7f96b1;font-size:12px;font-weight:750;margin:2px 0}.clientNav>a:hover,.clientNav>a.active{background:#102640;color:#e4f1ff}.navDivider{height:1px;background:var(--line);margin:8px}.quickActions{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:13px}.quickActions>a{display:flex;align-items:center;gap:11px;padding:14px;border:1px solid var(--line);border-radius:13px;background:#081522;transition:.18s}.quickActions>a:hover{border-color:#315b82;transform:translateY(-1px)}.quickActions i{width:35px;height:35px;border-radius:9px;display:grid;place-items:center;background:#102640;color:#82c2ff;font-style:normal}.quickActions span{flex:1}.quickActions b,.quickActions small{display:block}.quickActions b{font-size:12px}.quickActions small{font-size:9px;color:#687f99}.quickActions strong{color:#6484a4}.clientStats{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}.stat{padding:18px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(145deg,#0c1b2c,#081522)}.stat span,.stat small{display:block}.stat span{font-size:9px;color:#7189a5;font-weight:850;letter-spacing:.08em}.stat strong{display:block;font-size:27px;margin:4px 0}.stat small{font-size:10px;color:#5f7690}.clientBlock{margin-top:20px;border:1px solid var(--line);border-radius:16px;background:#07131f;padding:20px}.blockHead{display:flex;justify-content:space-between;align-items:end;margin-bottom:14px;gap:14px}.blockHead h2{font-size:22px;margin:4px 0}.blockHead>a,.blockLinks a{font-size:11px;color:#83bfff}.blockLinks{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.serviceRow,.orderRow{display:flex;align-items:center;gap:13px;padding:13px 0;border-top:1px solid var(--line)}.serviceIcon{width:38px;height:38px;border-radius:9px;background:#102640;display:grid;place-items:center;color:#82c2ff;flex:0 0 auto}.serviceIcon.eupIcon{background:linear-gradient(145deg,#102840,#271f57);color:#b5a7ff;border:1px solid #3f3975}.serviceIcon.vpsIcon{background:linear-gradient(145deg,#0d2840,#12314d);color:#78c8ff;border:1px solid #245277}.vpsRow{background:linear-gradient(90deg,rgba(61,141,255,.04),transparent)}.serviceInfo{flex:1}.serviceInfo b,.serviceInfo span,.orderRow b,.orderRow span{display:block}.serviceInfo b,.orderRow b{font-size:12px}.serviceInfo span,.orderRow span{font-size:10px;color:#6d849e}.serviceState{display:inline-flex;padding:5px 8px;border-radius:999px;font-size:9px;font-weight:900;white-space:nowrap}.serviceState.good{background:#0d3025;color:#88e7bf}.serviceState.warn{background:#30250d;color:#ffd077}.serviceState.bad{background:#34161d;color:#ff9eae}.eupRow{background:linear-gradient(90deg,rgba(118,87,255,.035),transparent)}.orderRow>div:first-child{flex:1}.orderRight{display:flex;align-items:center;gap:12px}.orderRight strong{font-size:12px}.empty{text-align:center;padding:32px;color:#7087a1}.empty .icon{margin:auto}.empty h3{color:#eaf3ff}.empty p{font-size:12px}@media(max-width:1050px){.quickActions{grid-template-columns:repeat(3,1fr)}}@media(max-width:800px){.quickActions{grid-template-columns:1fr 1fr}.clientLayout{grid-template-columns:1fr}.clientNav{position:static;display:flex;overflow:auto}.account,.navDivider{display:none}.clientNav>a{white-space:nowrap}.clientStats{grid-template-columns:1fr 1fr 1fr}}@media(max-width:580px){.quickActions{grid-template-columns:1fr}.clientTop{align-items:flex-start;flex-direction:column}.clientStats{grid-template-columns:1fr}.serviceRow,.orderRow{align-items:flex-start;flex-wrap:wrap}.serviceInfo{min-width:60%}.serviceState{margin-left:51px}.serviceRow>.btn{margin-left:51px}.orderRight{width:100%;justify-content:space-between;flex-wrap:wrap}.blockHead{align-items:flex-start;flex-direction:column}}</style>@endpush @endsection
+            <nav class="nd-shortcuts" aria-label="Genveje">
+                @foreach($shortcuts as [$icon, $label, $url])
+                    <a href="{{ $url }}">@include('store.client.dashboard.icon', ['icon' => $icon]) <span>{{ $label }}</span></a>
+                @endforeach
+            </nav>
+
+            <div class="nd-panels">
+                <section class="nd-panel nd-services" id="client-services" aria-labelledby="client-services-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="client-services-title">Mine services</h2>
+                        @if($hasServices)
+                            <div class="nd-view-controls" role="group" aria-label="Visning af mine services" hidden>
+                                <button type="button" data-services-view="list" aria-pressed="true" aria-label="Listevisning" title="Listevisning">@include('store.client.dashboard.icon', ['icon' => 'list'])</button>
+                                <button type="button" data-services-view="grid" aria-pressed="false" aria-label="Kortvisning" title="Kortvisning">@include('store.client.dashboard.icon', ['icon' => 'overview'])</button>
+                            </div>
+                        @endif
+                    </div>
+                    @if($hasServices)
+                        <ul class="nd-rows" id="clientServicesCollection" data-view="list">
+                            @foreach($servers as $server)
+                                @include('store.client.dashboard.service', [
+                                    'icon' => 'server',
+                                    'url' => rtrim(config('app.url'), '/') . '/server/' . $server->uuidShort,
+                                    'name' => $server->name,
+                                    'type' => \Pterodactyl\Services\Nodexa\CustomerBranding::label($serverOrders->get($server->id)?->product?->name, 'Gameserver'),
+                                    'detail' => $server->node?->name,
+                                    'status' => $server->status ?? 'active',
+                                ])
+                            @endforeach
+                            @foreach($vpsServices as $vps)
+                                @include('store.client.dashboard.service', [
+                                    'icon' => 'cloud',
+                                    'url' => route('store.client.vps.show', $vps->id),
+                                    'name' => $vps->hostname,
+                                    'type' => \Pterodactyl\Services\Nodexa\CustomerBranding::label($vps->product_name, 'Nodexa VPS'),
+                                    'detail' => $vps->next_invoice_at ? 'Næste faktura ' . $date($vps->next_invoice_at) : null,
+                                    'status' => $vps->status,
+                                ])
+                            @endforeach
+                            @foreach($eupServices as $eup)
+                                @include('store.client.dashboard.service', [
+                                    'icon' => 'key',
+                                    'url' => route('store.client.eup-keys'),
+                                    'name' => $eup->description ?: 'CFX EUP Key',
+                                    'type' => 'CFX EUP',
+                                    'detail' => $eup->next_invoice_at ? 'Næste faktura ' . $date($eup->next_invoice_at) : null,
+                                    'status' => $eup->status,
+                                ])
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="nd-empty">Du har endnu ingen services.</p>
+                    @endif
+                    <div class="nd-panel-footer">
+                        <a href="{{ route('store.client.servers') }}">Alle servere @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
+                        <a href="{{ route('store.client.vps') }}">Alle VPS’er @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
+                        <a href="{{ route('store.client.eup-keys') }}">CFX EUP Keys @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
+                    </div>
+                </section>
+
+                <section class="nd-panel nd-invoices" id="client-invoices" aria-labelledby="client-invoices-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="client-invoices-title">Ubetalte fakturaer</h2>
+                        <a href="{{ route('store.client.billing') }}#fakturaer">Se alle</a>
+                    </div>
+                    @if($unpaidInvoices->isNotEmpty())
+                        <ul class="nd-rows">
+                            @foreach($unpaidInvoices as $invoice)
+                                <li>
+                                    <a class="nd-row nd-invoice-row" href="{{ route('store.client.billing') }}#faktura-{{ $invoice->id }}">
+                                        <span class="nd-row-copy">
+                                            <strong>{{ $invoice->number }}</strong>
+                                            @if($invoice->due_at)<small>{{ $invoice->status === 'overdue' ? 'Forfaldt' : 'Forfalder' }} {{ $date($invoice->due_at) }}</small>@endif
+                                        </span>
+                                        <span class="nd-invoice-total">
+                                            <strong>{{ $money($invoice->total, $invoice->currency) }}</strong>
+                                            <span class="nd-badge nd-badge-warn">{{ $invoice->status === 'overdue' ? 'Forfalden' : 'Ubetalt' }}</span>
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="nd-empty">Du har ingen ubetalte fakturaer.</p>
+                    @endif
+                </section>
+
+                <section class="nd-panel nd-tickets" id="client-tickets" aria-labelledby="client-tickets-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="client-tickets-title">Seneste tickets</h2>
+                        <a href="{{ route('store.client.tickets') }}">Se alle</a>
+                    </div>
+                    @if($recentTickets->isNotEmpty())
+                        <ul class="nd-rows">
+                            @foreach($recentTickets as $ticket)
+                                <li>
+                                    <a class="nd-row" href="{{ route('store.client.tickets.show', $ticket) }}">
+                                        <span class="nd-row-copy"><strong>{{ $ticket->subject }}</strong><small>{{ $ticket->ticket_number }}@if($ticket->last_reply_at) · {{ $date($ticket->last_reply_at) }}@endif</small></span>
+                                        <span class="nd-badge">{{ $ticketStatuses[$ticket->status] ?? $ticket->status }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="nd-empty">Du har endnu ingen supporttickets.</p>
+                    @endif
+                </section>
+
+                <section class="nd-panel nd-news" aria-labelledby="client-news-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="client-news-title">Driftsnyt</h2>
+                        <a href="{{ route('store.status') }}">Systemstatus</a>
+                    </div>
+                    @if($incidents->isNotEmpty())
+                        <ul class="nd-rows">
+                            @foreach($incidents as $incident)
+                                <li>
+                                    <a class="nd-row" href="{{ route('store.status') }}#incident-{{ $incident->id }}">
+                                        <span class="nd-row-copy"><strong>{{ $incident->title }}</strong><small>{{ $date($incident->resolved_at ?? $incident->started_at ?? $incident->created_at) }}</small></span>
+                                        <span @class(['nd-badge', 'nd-badge-good' => $incident->resolved_at, 'nd-badge-warn' => !$incident->resolved_at])>
+                                            {{ $incident->resolved_at ? 'Løst' : ($incidentStatuses[$incident->status] ?? 'I gang') }}
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="nd-empty">Der er ingen driftsmeldinger.</p>
+                    @endif
+                </section>
+
+                <section class="nd-panel nd-orders" aria-labelledby="client-orders-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="client-orders-title">Seneste serverordrer</h2>
+                        <a href="{{ route('store.client.billing') }}#ordrer">Se ordrehistorik</a>
+                    </div>
+                    @if($orders->isNotEmpty())
+                        <ul class="nd-rows">
+                            @foreach($orders as $order)
+                                <li>
+                                    <a class="nd-row nd-invoice-row" href="{{ $order->status === 'awaiting_payment' ? route('store.checkout', $order) : route('store.client.billing') . '#ordre-' . $order->id }}">
+                                        <span class="nd-row-copy">
+                                            <strong>#{{ $order->id }} · {{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($order->product?->name, 'Serverprodukt') }}</strong>
+                                            @if($order->server_name)<small>{{ $order->server_name }}</small>@endif
+                                        </span>
+                                        <span class="nd-invoice-total">
+                                            <strong>{{ $money($order->amount, $order->currency) }}</strong>
+                                            <span class="nd-badge">{{ $orderStatuses[$order->status] ?? ucfirst(str_replace('_', ' ', $order->status)) }}</span>
+                                        </span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="nd-empty">Du har endnu ingen serverordrer.</p>
+                    @endif
+                </section>
+            </div>
+        </main>
+    </div>
+    @include('partials.csrf-refresh')
+    <script>
+        (() => {
+            const nav = document.getElementById('client-nav');
+            const menu = document.getElementById('client-menu-toggle');
+            menu.hidden = false;
+            nav.dataset.collapsible = 'true';
+            menu.addEventListener('click', () => {
+                const open = menu.getAttribute('aria-expanded') !== 'true';
+                menu.setAttribute('aria-expanded', String(open));
+                nav.classList.toggle('is-open', open);
+            });
+            nav.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && menu.getClientRects().length && nav.classList.contains('is-open')) {
+                    menu.click();
+                    menu.focus();
+                }
+            });
+
+            const collection = document.getElementById('clientServicesCollection');
+            const viewControls = document.querySelector('.nd-view-controls');
+            if (!collection || !viewControls) return;
+
+            const storageKey = 'nodexa.client.services.view.v1.{{ (int) $user->id }}';
+            const buttons = viewControls.querySelectorAll('[data-services-view]');
+            const selectView = (view) => {
+                collection.dataset.view = view;
+                buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.servicesView === view)));
+            };
+
+            try {
+                selectView(localStorage.getItem(storageKey) === 'grid' ? 'grid' : 'list');
+            } catch {}
+            viewControls.hidden = false;
+            buttons.forEach((button) => button.addEventListener('click', () => {
+                const view = button.dataset.servicesView;
+                selectView(view);
+                try { localStorage.setItem(storageKey, view); } catch {}
+            }));
+        })();
+    </script>
+</body>
+</html>

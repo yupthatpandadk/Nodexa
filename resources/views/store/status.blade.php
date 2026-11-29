@@ -51,7 +51,7 @@
 
         <h2 class="sectionTitle">Aktive incidents</h2>
         @forelse($activeIncidents as $incident)
-            <article class="incident">
+            <article class="incident" id="incident-{{ $incident->id }}">
                 <div class="incidentTop">
                     <div><h3>{{ $incident->title }}</h3><p>{{ $incident->message }}</p></div>
                     <span class="statusBadge s-{{ $incident->severity === 'critical' ? 'major_outage' : ($incident->severity === 'major' ? 'partial_outage' : 'degraded') }}">{{ ucfirst($incident->status) }}</span>
@@ -71,7 +71,7 @@
         @if($recentIncidents->isNotEmpty())
         <h2 class="sectionTitle">Tidligere incidents</h2>
         @foreach($recentIncidents as $incident)
-            <article class="incident">
+            <article class="incident" id="incident-{{ $incident->id }}">
                 <div class="incidentTop">
                     <div><h3>{{ $incident->title }}</h3><p>{{ $incident->message }}</p></div>
                     <span class="statusBadge s-operational">Løst</span>

@@ -54,10 +54,10 @@
         @empty<div class="notice">Ingen samlede ordrer endnu.</div>@endforelse
     </div>
 
-    <div class="clientSection">
+    <div class="clientSection" id="fakturaer">
         <div class="sectionTitleRow"><div><div class="miniLabel">INVOICES</div><h2>Fakturaer</h2></div></div>
         @forelse($invoices as $invoice)
-        <div class="clientRow">
+        <div class="clientRow" id="faktura-{{ $invoice->id }}">
             <div><div class="miniLabel">{{$invoice->number}}</div><h3>{{number_format($invoice->total,2,',','.')}} {{$invoice->currency}}</h3><p>Oprettet {{\Carbon\Carbon::parse($invoice->created_at)->format('d.m.Y')}} · Forfalder {{$invoice->due_at ? \Carbon\Carbon::parse($invoice->due_at)->format('d.m.Y') : '—'}}@if((float)($invoice->discount ?? 0)>0) · <span class="discountInline">Rabat -{{number_format($invoice->discount,2,',','.')}} {{$invoice->currency}}</span>@endif</p></div>
             <div style="display:flex;gap:8px;align-items:center"><span class="statusBadge {{$invoice->status==='paid'?'good':($invoice->status==='overdue'?'bad':'warn')}}">{{strtoupper($invoice->status)}}</span></div>
         </div>
@@ -128,10 +128,10 @@
         @endforelse
     </div>
 
-    <div class="clientSection">
+    <div class="clientSection" id="ordrer">
         <div class="sectionTitleRow"><div><div class="miniLabel">ORDERS</div><h2>Ordrehistorik</h2></div></div>
         @forelse($orders as $o)
-        <div class="clientRow">
+        <div class="clientRow" id="ordre-{{ $o->id }}">
             <div><div class="miniLabel">ORDER #{{$o->id}}</div><h3>{{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($o->product?->name, 'Serverprodukt') }}</h3><p>{{$o->server_name}} · {{number_format($o->amount,2,',','.')}} {{$o->currency}}</p></div>
             <div style="display:flex;gap:8px;align-items:center"><span class="statusBadge">{{$o->status}}</span>@if($o->status==='awaiting_payment')<a class="btn" href="{{route('store.checkout',$o)}}">Checkout</a>@endif
                 @if(in_array($o->status,['awaiting_payment','failed'],true) && !$o->paid_at && !$o->payment_reference && !$o->server_id)
