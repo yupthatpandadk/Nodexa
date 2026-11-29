@@ -7,7 +7,34 @@
 <ol class="breadcrumb"><li><a href="{{ route('admin.index') }}">Admin</a></li><li class="active">Mail Center</li></ol>
 @endsection
 
+@section('scripts')
+@parent
+<style>
+    .nodexa-admin .mail-center { min-width: 0; }
+    .nodexa-admin .mail-center .box-title,
+    .nodexa-admin .mail-center label,
+    .nodexa-admin .mail-center .mail-resend-details { color: var(--nx-text); }
+    .nodexa-admin .mail-center .text-muted,
+    .nodexa-admin .mail-center .help-block,
+    .nodexa-admin .mail-center .mail-resend-details small { color: var(--nx-muted); }
+    .nodexa-admin .mail-center .box-title { white-space: normal; overflow-wrap: anywhere; }
+    .nodexa-admin .mail-center .form-control { max-width: 100%; min-width: 0; }
+    .nodexa-admin .mail-center .mail-resend-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--nx-border); margin: 0; }
+    .nodexa-admin .mail-center .mail-resend-row:last-child { border-bottom: 0; }
+    .nodexa-admin .mail-center .mail-resend-details { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+    .nodexa-admin .mail-center .mail-resend-details small { display: block; margin-top: 4px; }
+    .nodexa-admin .mail-center .mail-resend-row .btn { flex: 0 0 auto; white-space: nowrap; }
+    .nodexa-admin .mail-center textarea { resize: vertical; }
+    @media (max-width: 767px) {
+        .nodexa-admin .mail-center .box-footer .btn { float: none !important; width: 100%; white-space: normal; }
+        .nodexa-admin .mail-center .mail-resend-row .btn { min-height: 36px; }
+        .nodexa-admin .mail-center .form-control { font-size: 16px; }
+    }
+</style>
+@endsection
+
 @section('content')
+<div class="mail-center">
 @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
 @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
 <div class="box box-primary">
@@ -95,7 +122,6 @@
     <div class="box-footer"><button class="btn btn-info btn-block"><i class="fa fa-paper-plane-o"></i> Send test</button></div>
    </form>
   </div>
-  </div>
  </div>
 </div>
 
@@ -106,9 +132,9 @@
    <div class="box-body">
     <p class="text-muted">Choose a customer to resend their Nodexa welcome email.</p>
     @foreach($users as $user)
-     <form method="POST" action="{{ route('admin.mail.resend-welcome', $user->id) }}" style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+     <form method="POST" action="{{ route('admin.mail.resend-welcome', $user->id) }}" class="mail-resend-row">
       {!! csrf_field() !!}
-      <span style="flex:1"><strong>{{ $user->username }}</strong><br><small>{{ $user->email }}</small></span>
+      <span class="mail-resend-details"><strong>{{ $user->username }}</strong><small>{{ $user->email }}</small></span>
       <button class="btn btn-default btn-sm"><i class="fa fa-repeat"></i> Resend</button>
      </form>
     @endforeach
@@ -121,9 +147,9 @@
    <div class="box-body">
     <p class="text-muted">Resend server details to the owner. Showing the 50 newest servers.</p>
     @forelse($recentServers as $server)
-     <form method="POST" action="{{ route('admin.mail.resend-server', $server->id) }}" style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+     <form method="POST" action="{{ route('admin.mail.resend-server', $server->id) }}" class="mail-resend-row">
       {!! csrf_field() !!}
-      <span style="flex:1"><strong>#{{ $server->id }} · {{ $server->name }}</strong><br><small>{{ $server->user ? $server->user->email : 'No owner' }}</small></span>
+      <span class="mail-resend-details"><strong>#{{ $server->id }} · {{ $server->name }}</strong><small>{{ $server->user ? $server->user->email : 'No owner' }}</small></span>
       <button class="btn btn-default btn-sm" @if(!$server->user) disabled @endif><i class="fa fa-repeat"></i> Resend</button>
      </form>
     @empty
@@ -132,6 +158,7 @@
    </div>
   </div>
  </div>
+</div>
 </div>
 @endsection
 
