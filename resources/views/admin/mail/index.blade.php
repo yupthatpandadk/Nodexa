@@ -52,6 +52,30 @@
         @endif
     </form>
 </div>
+@if(auth()->user()->root_admin || auth()->user()->hasPermission('mail.manage'))
+<div class="box box-primary">
+    <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-cloud"></i> Resend VPS delivery email</h3></div>
+    <div class="box-body">
+        <p class="text-muted">Resend the delivery email to the owner of an active, provisioned VPS. The password is included only when enabled above and safely available.</p>
+        <div class="form-group">
+            <label for="vps-mail-search">Find VPS</label>
+            <input type="search" class="form-control" id="vps-mail-search" placeholder="VPS ID, hostname, username or email">
+        </div>
+        <div id="vps-mail-list" style="max-height:420px;overflow-y:auto">
+            @forelse($recentVps as $vps)
+                <form method="POST" action="{{ route('admin.mail.resend-vps', $vps->id) }}" class="mail-resend-row vps-mail-row" onsubmit="return confirm('Resend this VPS delivery email to its owner?');">
+                    @csrf
+                    <span class="mail-resend-details"><strong>#{{ $vps->id }} · {{ $vps->hostname }}</strong><small>{{ $vps->username }} · {{ $vps->email }}</small></span>
+                    <button class="btn btn-default btn-sm" type="submit"><i class="fa fa-repeat"></i> Resend</button>
+                </form>
+            @empty
+                <p class="text-muted">No active, provisioned VPS services found.</p>
+            @endforelse
+        </div>
+        <p id="vps-mail-empty" class="text-muted" style="display:none">No VPS services match your search.</p>
+    </div>
+</div>
+@endif
 <div class="row">
  <div class="col-md-8">
   <div class="box box-primary">
@@ -167,6 +191,13 @@
 <script>
 $(function(){
  var templateBaseMessage = '';
+ $('#vps-mail-search').on('input', function(){
+   var term = $(this).val().trim().toLowerCase();
+   var rows = $('#vps-mail-list .vps-mail-row');
+   var matches = 0;
+   rows.each(function(){ var show = $(this).find('.mail-resend-details').text().toLowerCase().indexOf(term) !== -1; $(this).toggle(show); if (show) matches++; });
+   $('#vps-mail-empty').toggle(rows.length > 0 && matches === 0);
+ });
 
  function formatMaintenanceDate(value) {
    if (!value) return '';
