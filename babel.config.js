@@ -6,10 +6,10 @@ module.exports = function (api) {
         'react-hot-loader/babel',
         '@babel/transform-runtime',
         '@babel/transform-react-jsx',
-        '@babel/proposal-class-properties',
-        '@babel/proposal-object-rest-spread',
-        '@babel/proposal-optional-chaining',
-        '@babel/proposal-nullish-coalescing-operator',
+        '@babel/transform-class-properties',
+        '@babel/transform-object-rest-spread',
+        '@babel/transform-optional-chaining',
+        '@babel/transform-nullish-coalescing-operator',
         '@babel/syntax-dynamic-import',
     ];
 

@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ITerminalOptions, Terminal } from 'xterm';
-import { FitAddon } from 'xterm-addon-fit';
-import { SearchAddon } from 'xterm-addon-search';
-import { SearchBarAddon } from 'xterm-addon-search-bar';
-import { WebLinksAddon } from 'xterm-addon-web-links';
-import { Unicode11Addon } from 'xterm-addon-unicode11';
+import { ITerminalOptions, Terminal } from '@xterm/xterm';
+import { FitAddon } from '@xterm/addon-fit';
+import { SearchAddon } from '@xterm/addon-search';
+import { WebLinksAddon } from '@xterm/addon-web-links';
+import { Unicode11Addon } from '@xterm/addon-unicode11';
 import { ScrollDownHelperAddon } from '@/plugins/XtermScrollDownHelperAddon';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import { ServerContext } from '@/state/server';
@@ -17,7 +16,7 @@ import { SocketEvent, SocketRequest } from '@/components/server/events';
 import classNames from 'classnames';
 import { ChevronDoubleRightIcon } from '@heroicons/react/solid';
 
-import 'xterm/css/xterm.css';
+import '@xterm/xterm/css/xterm.css';
 import styles from './style.module.css';
 
 const theme = {
@@ -39,13 +38,14 @@ const theme = {
     brightMagenta: '#C792EA',
     brightCyan: '#89DDFF',
     brightWhite: '#ffffff',
-    selection: '#FAF089',
+    selectionBackground: '#FAF089',
 };
 
 const terminalProps: ITerminalOptions = {
     disableStdin: true,
     cursorStyle: 'underline',
     allowTransparency: true,
+    allowProposedApi: true,
     fontSize: 12,
     fontFamily: th('fontFamily.mono'),
     rows: 30,
@@ -56,12 +56,30 @@ export default () => {
     const TERMINAL_PRELUDE = '\u001b[1m\u001b[33mcontainer@pterodactyl~ \u001b[0m';
     const ref = useRef<HTMLDivElement>(null);
     const terminal = useMemo(() => new Terminal({ ...terminalProps }), []);
-    const fitAddon = new FitAddon();
-    const searchAddon = new SearchAddon();
-    const searchBar = new SearchBarAddon({ searchAddon });
-    const webLinksAddon = new WebLinksAddon();
-    const unicode11Addon = new Unicode11Addon();
-    const scrollDownHelperAddon = new ScrollDownHelperAddon();
+    const fitAddon = useMemo(() => new FitAddon(), []);
+    const searchAddon = useMemo(() => new SearchAddon(), []);
+    const webLinksAddon = useMemo(() => new WebLinksAddon(), []);
+    const unicode11Addon = useMemo(() => new Unicode11Addon(), []);
+    const scrollDownHelperAddon = useMemo(() => new ScrollDownHelperAddon(), []);
+    const [searchOpen, setSearchOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState('');
+    const searchInput = useRef<HTMLInputElement>(null);
+    const [searchFound, setSearchFound] = useState<boolean | null>(null);
+    const find = (direction: 'next' | 'previous', query = searchQuery) => {
+        if (!terminal.element || !query) {
+            setSearchFound(null);
+            return;
+        }
+        setSearchFound(direction === 'next' ? searchAddon.findNext(query) : searchAddon.findPrevious(query));
+    };
+    const closeSearch = () => {
+        setSearchOpen(false);
+        setSearchFound(null);
+        if (terminal.element) { searchAddon.clearDecorations(); terminal.focus(); }
+    };
+    useEffect(() => {
+        if (searchOpen) { searchInput.current?.focus(); searchInput.current?.select(); }
+    }, [searchOpen]);
     const { connected, instance } = ServerContext.useStoreState((state) => state.socket);
     const [canSendCommands] = usePermissions(['control.console']);
     const serverId = ServerContext.useStoreState((state) => state.server.data!.id);
@@ -69,11 +87,6 @@ export default () => {
     const playerListEnabled = ServerContext.useStoreState((state) => state.server.data!.playerListEnabled);
     const [history, setHistory] = usePersistedState<string[]>(`${serverId}:command_history`, []);
     const [historyIndex, setHistoryIndex] = useState(-1);
-    // SearchBarAddon has hardcoded z-index: 999 :(
-    const zIndex = `
-    .xterm-search-bar__addon {
-        z-index: 10;
-    }`;
 
     const isPlayerListNoise = (line: string): boolean => {
         if (!playerListEnabled) {
@@ -154,7 +167,6 @@ export default () => {
         if (connected && ref.current && !terminal.element) {
             terminal.loadAddon(fitAddon);
             terminal.loadAddon(searchAddon);
-            terminal.loadAddon(searchBar);
             terminal.loadAddon(webLinksAddon);
             terminal.loadAddon(unicode11Addon);
             terminal.loadAddon(scrollDownHelperAddon);
@@ -165,7 +177,6 @@ export default () => {
             terminal.unicode.activeVersion = '11';
 
             fitAddon.fit();
-            searchBar.addNewStyle(zIndex);
 
             // Add support for capturing keys
             terminal.attachCustomKeyEventHandler((e: KeyboardEvent) => {
@@ -174,10 +185,10 @@ export default () => {
                     return false;
                 } else if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
                     e.preventDefault();
-                    searchBar.show();
+                    if (e.type === 'keydown') setSearchOpen(true);
                     return false;
                 } else if (e.key === 'Escape') {
-                    searchBar.hidden();
+                    if (e.type === 'keydown') setSearchOpen(false);
                 }
                 return true;
             });
@@ -228,6 +239,19 @@ export default () => {
     return (
         <div className={classNames(styles.terminal, 'relative')}>
             <SpinnerOverlay visible={!connected} size={'large'} />
+            {searchOpen && (
+                <div className="absolute top-2 right-2 z-10 flex flex-wrap items-center gap-2 rounded bg-neutral-800 p-2 shadow-lg" role="search" aria-label="Search console">
+                    <input ref={searchInput} value={searchQuery} placeholder="Find in console" aria-label="Search console text"
+                        className="rounded bg-neutral-900 px-2 py-1 text-sm text-white"
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => { const query = e.target.value; setSearchQuery(query); if (!query) searchAddon.clearDecorations(); find('next', query); }}
+                        onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') { e.preventDefault(); find(e.shiftKey ? 'previous' : 'next'); } if (e.key === 'Escape') { e.preventDefault(); closeSearch(); } }}
+                    />
+                    <button type="button" className="px-2 text-white" onClick={() => find('previous')} aria-label="Previous match">↑</button>
+                    <button type="button" className="px-2 text-white" onClick={() => find('next')} aria-label="Next match">↓</button>
+                    <button type="button" className="px-2 text-white" onClick={closeSearch} aria-label="Close console search">×</button>
+                    {searchFound === false && <span className="text-xs text-neutral-300" role="status">No matches</span>}
+                </div>
+            )}
             <div
                 className={classNames(styles.container, styles.overflows_container, { 'rounded-b': !canSendCommands })}
             >
