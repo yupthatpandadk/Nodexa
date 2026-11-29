@@ -72,4 +72,40 @@
             </div>
         </div>
     </div>
+    @php($customFavicon = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url())
+    <div class="box">
+        <div class="box-header with-border">
+            <h3 class="box-title"><i class="fa fa-picture-o"></i> Favicon</h3>
+        </div>
+        <div class="box-body">
+            @if($errors->has('favicon'))
+                <div class="alert alert-danger">{{ $errors->first('favicon') }}</div>
+            @endif
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px">
+                <img src="{{ $customFavicon ?: asset('favicons/favicon-32x32.png') }}" alt="Nuværende favicon" width="64" height="64" style="object-fit:contain;border:1px solid var(--nx-border,rgba(128,128,128,.35));border-radius:12px;padding:8px">
+                <div>
+                    <strong>{{ $customFavicon ? 'Brugerdefineret favicon' : 'Standard-favicon' }}</strong>
+                    <p class="text-muted" style="margin:5px 0">Vises i browserfaner på adminpanelet, kontrolpanelet og hjemmesiden.</p>
+                </div>
+            </div>
+            @if(auth()->user()->root_admin || auth()->user()->hasPermission('settings.manage'))
+                <form method="POST" action="{{ route('admin.settings.favicon.update') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="form-group">
+                        <label for="nodexa-favicon-file">Upload nyt favicon</label>
+                        <input id="nodexa-favicon-file" class="form-control" type="file" name="favicon" accept="image/png,image/jpeg,image/webp" required>
+                        <p class="help-block">PNG, JPG eller WebP. Maks. 512 KB og 512 × 512 pixels. Et kvadratisk PNG på 64 × 64 anbefales.</p>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fa fa-upload"></i> Gem favicon</button>
+                </form>
+                @if($customFavicon)
+                    <form method="POST" action="{{ route('admin.settings.favicon.reset') }}" style="margin-top:12px">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-default"><i class="fa fa-undo"></i> Gendan standard-favicon</button>
+                    </form>
+                @endif
+            @endif
+        </div>
+    </div>
 @endsection

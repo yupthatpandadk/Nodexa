@@ -1,6 +1,18 @@
 {
-  "latest": "1.7.35",
+  "latest": "1.7.36",
   "releases": [
+    {
+      "version": "1.7.36",
+      "date": "2026-11-29",
+      "type": "feature",
+      "title": "Favicon-indstillinger, Wallet-design og VPS-ID",
+      "changes": [
+        "Upload, vis og nulstil favicon i Admin → Settings. Favicon bruges på adminpanelet, kontrolpanelet og hjemmesiden.",
+        "Favicon gemmes uden for webroden og bevares ved almindelige opdateringer. Filtype, størrelse og dimensioner valideres.",
+        "Wallet-transaktioner og samlede checkouts viser tilknyttede VPS-ID'er, når de findes.",
+        "Wallet følger det aktive tema, har forbedret mobilvisning og transaktionshistorik i fuld bredde."
+      ]
+    },
     {
       "version": "1.7.35",
       "date": "2026-11-29",
