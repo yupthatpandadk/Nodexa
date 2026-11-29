@@ -1,3 +1,12 @@
+@extends('store.layout')
+
+@section('title', 'Client Area')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=2">
+@endpush
+
+@section('content')
 @php
     $name = $user->name_first ?: $user->username;
     $date = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMM YYYY');
@@ -19,7 +28,7 @@
     ];
     $orderStatuses = [
         'awaiting_payment' => 'Afventer betaling', 'paid' => 'Betalt', 'completed' => 'Gennemført',
-        'provisioned' => 'Leveret', 'failed' => 'Fejlet', 'cancelled' => 'Annulleret',
+        'active' => 'Aktiv', 'provisioned' => 'Leveret', 'failed' => 'Fejlet', 'cancelled' => 'Annulleret',
         'refunded' => 'Refunderet', 'wallet_credited' => 'Krediteret',
     ];
     $navigation = [
@@ -53,28 +62,12 @@
     ];
     $hasServices = $servers->isNotEmpty() || $vpsServices->isNotEmpty() || $eupServices->isNotEmpty();
 @endphp
-<!doctype html>
-<html lang="da">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="theme-color" content="#0a1020">
-    <title>Client Area — Nodexa</title>
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=1">
-</head>
-<body class="nd-dashboard">
-    <a class="nd-skip" href="#client-main">Gå til indhold</a>
+<div class="container nd-dashboard">
+    <a class="nd-skip" href="#client-main">Gå til kundeoversigten</a>
     <div class="nd-shell">
-        <div class="nd-brandbar">
-            <a class="nd-brand" href="{{ route('store.home') }}">
-                <span class="nd-brand-mark"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 18V6l14 12V6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-                <span>Nodexa <small>Client Area</small></span>
-            </a>
-            <button type="button" class="nd-menu-toggle" id="client-menu-toggle" aria-controls="client-nav" aria-expanded="false" hidden>
-                @include('store.client.dashboard.icon', ['icon' => 'menu']) Menu
-            </button>
-        </div>
+        <button type="button" class="nd-menu-toggle" id="client-menu-toggle" aria-controls="client-nav" aria-expanded="false" hidden>
+            @include('store.client.dashboard.icon', ['icon' => 'menu']) Kundemenu
+        </button>
         <aside class="nd-sidebar" id="client-nav">
             <nav aria-label="Kundemenu">
                 <a class="nd-nav-link" href="{{ route('store.client') }}" aria-current="page">
@@ -96,18 +89,6 @@
                 </button>
             </form>
         </aside>
-        <header class="nd-topbar">
-            <span>Kundeområde <span aria-hidden="true">/</span> <strong>Oversigt</strong></span>
-            <div class="nd-topbar-actions">
-                <a class="nd-cart" href="{{ route('store.cart') }}" aria-label="Åbn kurv">
-                    @include('store.client.dashboard.icon', ['icon' => 'cart'])
-                </a>
-                <a class="nd-account" href="{{ route('store.client.profile') }}">
-                    <span class="nd-avatar" aria-hidden="true">{{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($name, 0, 1)) }}</span>
-                    <span>{{ $user->name ?: $user->username }}</span>
-                </a>
-            </div>
-        </header>
         <main id="client-main" class="nd-main" tabindex="-1">
             <div class="nd-welcome">
                 <div>
@@ -299,46 +280,46 @@
             </div>
         </main>
     </div>
-    @include('partials.csrf-refresh')
-    <script>
-        (() => {
-            const nav = document.getElementById('client-nav');
-            const menu = document.getElementById('client-menu-toggle');
-            menu.hidden = false;
-            nav.dataset.collapsible = 'true';
-            menu.addEventListener('click', () => {
-                const open = menu.getAttribute('aria-expanded') !== 'true';
-                menu.setAttribute('aria-expanded', String(open));
-                nav.classList.toggle('is-open', open);
-            });
-            nav.addEventListener('keydown', (event) => {
-                if (event.key === 'Escape' && menu.getClientRects().length && nav.classList.contains('is-open')) {
-                    menu.click();
-                    menu.focus();
-                }
-            });
+</div>
 
-            const collection = document.getElementById('clientServicesCollection');
-            const viewControls = document.querySelector('.nd-view-controls');
-            if (!collection || !viewControls) return;
+<script>
+    (() => {
+        const nav = document.getElementById('client-nav');
+        const menu = document.getElementById('client-menu-toggle');
+        menu.hidden = false;
+        nav.dataset.collapsible = 'true';
+        menu.addEventListener('click', () => {
+            const open = menu.getAttribute('aria-expanded') !== 'true';
+            menu.setAttribute('aria-expanded', String(open));
+            nav.classList.toggle('is-open', open);
+        });
+        nav.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && menu.getClientRects().length && nav.classList.contains('is-open')) {
+                menu.click();
+                menu.focus();
+            }
+        });
 
-            const storageKey = 'nodexa.client.services.view.v1.{{ (int) $user->id }}';
-            const buttons = viewControls.querySelectorAll('[data-services-view]');
-            const selectView = (view) => {
-                collection.dataset.view = view;
-                buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.servicesView === view)));
-            };
+        const collection = document.getElementById('clientServicesCollection');
+        const viewControls = document.querySelector('.nd-view-controls');
+        if (!collection || !viewControls) return;
 
-            try {
-                selectView(localStorage.getItem(storageKey) === 'grid' ? 'grid' : 'list');
-            } catch {}
-            viewControls.hidden = false;
-            buttons.forEach((button) => button.addEventListener('click', () => {
-                const view = button.dataset.servicesView;
-                selectView(view);
-                try { localStorage.setItem(storageKey, view); } catch {}
-            }));
-        })();
-    </script>
-</body>
-</html>
+        const storageKey = 'nodexa.client.services.view.v1.{{ (int) $user->id }}';
+        const buttons = viewControls.querySelectorAll('[data-services-view]');
+        const selectView = (view) => {
+            collection.dataset.view = view;
+            buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.servicesView === view)));
+        };
+
+        try {
+            selectView(localStorage.getItem(storageKey) === 'grid' ? 'grid' : 'list');
+        } catch {}
+        viewControls.hidden = false;
+        buttons.forEach((button) => button.addEventListener('click', () => {
+            const view = button.dataset.servicesView;
+            selectView(view);
+            try { localStorage.setItem(storageKey, view); } catch {}
+        }));
+    })();
+</script>
+@endsection
