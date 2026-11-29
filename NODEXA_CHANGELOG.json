@@ -1,6 +1,16 @@
 {
-  "latest": "1.7.41",
+  "latest": "1.7.42",
   "releases": [
+    {
+      "version": "1.7.42",
+      "date": "2026-11-29",
+      "type": "fix",
+      "title": "Rettet layout i Mail Center",
+      "changes": [
+        "Rettet ekstra afsluttende HTML-element, så alle mailsektioner bliver i adminpanelets indholdsområde.",
+        "Forbedret mobilvisning af formularer, kundenavne, e-mailadresser og Resend-knapper med eksisterende temafarver."
+      ]
+    },
     {
       "version": "1.7.41",
       "date": "2026-11-29",
