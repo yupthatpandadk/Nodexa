@@ -218,3 +218,68 @@
     .nd-metric { grid-template-columns: minmax(0, 1fr) 27px; }
     .nd-metric-icon { width: 27px; height: 27px; }
 }
+
+/* ---------------------------------------------------------------------
+ * V3 refinements (Ember). Built on the palette variables, so every site
+ * theme keeps working; Ember simply makes them black + orange.
+ * ------------------------------------------------------------------- */
+.nd-dashboard { --nd-accent: var(--blue); --nd-glow: color-mix(in srgb, var(--blue) 14%, transparent); }
+.nd-welcome h1, .nd-metric strong, .nd-sv-title { letter-spacing: -.025em; }
+.nd-metric, .nd-panel, .nd-sidebar { border-radius: 16px; }
+.nd-metric {
+    background: radial-gradient(120% 90% at 100% 0%, var(--nd-glow), transparent 55%),
+                linear-gradient(180deg, color-mix(in srgb, var(--card) 88%, var(--text) 4%), var(--card));
+    transition: border-color .15s ease, transform .15s ease;
+}
+.nd-metric:hover { transform: translateY(-1px); }
+.nd-shortcuts { gap: 10px; padding: 0; border: 0; background: none; }
+.nd-shortcuts a { justify-content: flex-start; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.nd-shortcuts a svg { width: 38px; height: 38px; padding: 9px; border-radius: 10px; background: var(--nd-highlight); }
+.nd-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 7px; font-size: 12px; }
+.nd-badge::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.nd-badge-good { color: #4ade80; background: color-mix(in srgb, #4ade80 14%, var(--card)); }
+.nd-badge-warn { color: #facc15; background: color-mix(in srgb, #facc15 13%, var(--card)); }
+.nd-badge-bad { color: #f87171; background: color-mix(in srgb, #f87171 13%, var(--card)); }
+.nd-panel-heading h2 { font-size: 15px; }
+
+/* Server list (Mine servere) */
+.nd-sv-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.nd-sv-title { margin: 0; font-size: clamp(25px, 3vw, 32px); }
+.nd-sv-head p { margin: 6px 0 0; color: var(--muted); }
+.nd-sv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 18px 0; }
+.nd-seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.nd-seg button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 13px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-weight: 650; cursor: pointer; }
+.nd-seg button[aria-pressed="true"] { background: var(--nd-highlight); color: var(--text); }
+.nd-seg .nd-count { min-width: 18px; padding: 1px 6px; border-radius: 9px; background: var(--line); font-size: 11px; text-align: center; }
+.nd-seg button[aria-pressed="true"] .nd-count { background: var(--nd-glow); color: var(--nd-accent); }
+.nd-search { flex: 1 1 220px; max-width: 340px; display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--muted); }
+.nd-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--text); font: inherit; }
+.nd-sv-toolbar .nd-seg:last-child { margin-left: auto; }
+.nd-sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.nd-sv-card { display: flex; flex-direction: column; gap: 14px; height: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: linear-gradient(180deg, color-mix(in srgb, var(--card) 88%, var(--text) 4%), var(--card)); box-sizing: border-box; }
+.nd-sv-card:hover { border-color: var(--line2); }
+.nd-sv-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.nd-sv-top .nd-row-icon { flex-basis: 42px; height: 42px; border-radius: 11px; }
+.nd-sv-name { flex: 1; min-width: 0; }
+.nd-sv-name strong { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.nd-sv-name small { display: block; margin-top: 2px; color: var(--muted); }
+.nd-sv-addr { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: 10px; background: var(--bg); font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.nd-sv-addr span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nd-sv-addr button { min-height: 28px; padding: 0 9px; border: 1px solid var(--line); border-radius: 7px; background: none; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+.nd-sv-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.nd-sv-limits div { padding: 9px 10px; border-radius: 10px; background: var(--surface); }
+.nd-sv-limits dt { color: var(--muted); font-size: 11px; }
+.nd-sv-limits dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nd-sv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+.nd-sv-foot .nd-button { min-height: 38px; padding: 6px 13px; font-size: 13px; }
+.nd-ghost { display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-size: 13px; font-weight: 650; }
+.nd-ghost:hover { border-color: var(--line2); background: var(--nd-hover); }
+.nd-sv-grid[data-view="list"] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.nd-sv-grid[data-view="list"] .nd-sv-card { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
+.nd-sv-grid[data-view="list"] .nd-sv-top { flex: 1 1 260px; }
+.nd-sv-grid[data-view="list"] .nd-sv-addr { flex: 0 1 230px; }
+.nd-sv-grid[data-view="list"] .nd-sv-limits { flex: 0 1 300px; }
+.nd-sv-grid[data-view="list"] .nd-sv-foot { margin: 0; padding: 0; border: 0; }
+.nd-sv-empty { padding: 40px 20px; border: 1px dashed var(--line2); border-radius: 16px; text-align: center; color: var(--muted); }
+.nd-sv-empty .nd-button { margin-top: 14px; }
+@media (max-width: 640px) { .nd-sv-toolbar .nd-seg:last-child { margin-left: 0; } }

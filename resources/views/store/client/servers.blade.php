@@ -1,6 +1,200 @@
-@extends('store.layout') @section('title','Mine servere · Client Area') @section('content')<div class="container clientShell"><aside class="clientSide"><div class="clientIdentity"><div class="avatar">{{strtoupper(substr(auth()->user()->name_first ?: auth()->user()->username,0,1))}}</div><div><strong>{{auth()->user()->name}}</strong><small>{{auth()->user()->email}}</small></div></div><nav><a href="{{route('store.client')}}">⌂ <span>Oversigt</span></a><a href="{{route('store.client.servers')}}">▣ <span>Mine servere</span></a><a href="{{route('store.client.vps')}}">☁ <span>Mine VPS’er</span></a><a href="{{route('store.client.billing')}}">▤ <span>Billing & ordrer</span></a><a href="{{route('store.client.hub')}}">◆ <span>Services Hub</span></a><a href="{{route('store.client.profile')}}">◎ <span>Min profil</span></a><a href="{{route('store.client.tickets')}}">? <span>Support Tickets</span></a><a href="{{route('store.hosting')}}">＋ <span>Bestil server</span></a></nav><div class="clientPanel"><div class="miniLabel">CONTROL PANEL</div><p>Avanceret serveradministration</p><a class="btn" href="{{rtrim(config('app.url'), '/')}}/panel">Åbn panel ↗</a></div></aside><main><div class="clientHead"><div><div class="eyebrow">Client Area / Servers</div><h1>Mine servere</h1><p class="muted">Alle provisionerede servere tilknyttet din Nodexa-konto.</p></div><a class="btn primary" href="{{route('store.hosting')}}">＋ Ny server</a></div><div class="clientSection">@forelse($servers as $server)@php($serverOrder = $serverOrders->get($server->id))<div class="clientRow"><div><span class="online">● {{strtoupper($server->status ?: 'ACTIVE')}}</span><h3 style="margin-top:10px">{{$server->name}}</h3><p>{{ \Pterodactyl\Services\Nodexa\CustomerBranding::label($serverOrder?->product?->name, 'Nodexa Server') }}@if($server->node) · {{$server->node->name}}@endif @if($server->allocation) · {{$server->allocation->alias ?: $server->allocation->ip}}:{{$server->allocation->port}}@endif</p></div><div class="serverSubscriptionActions">
-    <a class="btn primary" href="{{rtrim(config('app.url'), '/')}}/server/{{$server->uuidShort}}">Administrér →</a>
-    @if($serverSubscriptions->has($server->id))
-        <a class="btn" href="{{ route('store.client.billing') }}#subscription-{{ $serverSubscriptions->get($server->id) }}">Abonnement / opsig →</a>
-    @endif
-</div></div>@empty<div class="card emptyState"><div class="icon">▣</div><h2>Ingen aktive servere</h2><p class="muted">Dine servere vises her, også hvis de er oprettet direkte i kontrolpanelet eller delt med dig.</p><a class="btn primary" href="{{route('store.hosting')}}">Bestil server →</a></div>@endforelse</div></main></div>@push('styles')<style>.serverSubscriptionActions{display:flex;flex-direction:column;gap:8px;align-items:stretch}.serverSubscriptionActions .btn{font-size:11px;min-height:38px;white-space:nowrap}.clientShell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:36px 0 75px}.clientSide{height:max-content;position:sticky;top:126px;border:1px solid var(--line);border-radius:17px;background:#07131f;padding:12px}.clientIdentity{display:flex;align-items:center;gap:11px;padding:10px 9px 17px;border-bottom:1px solid var(--line);margin-bottom:9px}.clientIdentity .avatar{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple));display:grid;place-items:center;font-weight:900}.clientIdentity strong,.clientIdentity small{display:block}.clientIdentity strong{font-size:13px}.clientIdentity small{font-size:10px;color:#68819d;max-width:160px;overflow:hidden;text-overflow:ellipsis}.clientSide nav{display:grid;gap:3px}.clientSide nav a{padding:10px 11px;border-radius:9px;color:#8198b3;font-size:12px;font-weight:750}.clientSide nav a:hover{background:#102640;color:#e0efff}.clientPanel{margin-top:12px;padding:13px;border-radius:11px;background:#0a1b2c;border:1px solid #193652}.clientPanel p{font-size:11px;color:#7890aa}.clientPanel .btn{width:100%;min-height:36px;font-size:11px}.clientHead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}.clientHead h1{font-size:34px;margin:5px 0}.clientHead p{margin:0}.clientCards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.clientStat{padding:18px;border:1px solid var(--line);border-radius:14px;background:#081522}.clientStat span{font-size:9px;color:#69819c;font-weight:850;letter-spacing:.09em}.clientStat strong{display:block;font-size:24px;margin-top:4px}.clientSection{margin-top:30px}.clientRow{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:17px 19px;border:1px solid var(--line);border-radius:13px;background:#081522;margin-top:8px}.clientRow h3{font-size:14px;margin:0 0 3px}.clientRow p{font-size:11px;margin:0;color:#7087a2}@media(max-width:800px){.clientShell{grid-template-columns:1fr}.clientSide{position:static}.clientSide nav{display:flex;overflow:auto}.clientSide nav a{white-space:nowrap}.clientPanel{display:none}.clientCards{grid-template-columns:1fr}.clientHead{align-items:flex-start;flex-direction:column}}@media(max-width:580px){.clientRow{align-items:flex-start;flex-direction:column}}</style>@endpush@endsection
+@extends('store.layout')
+
+@section('title', 'Mine servere · Client Area')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4">
+@endpush
+
+@section('content')
+@php
+    $panelUrl = rtrim(config('app.url'), '/');
+    $statusLabels = [
+        'installing' => 'Installeres', 'install_failed' => 'Installation fejlede',
+        'reinstall_failed' => 'Geninstallation fejlede', 'suspended' => 'Suspenderet',
+        'restoring_backup' => 'Gendanner backup',
+    ];
+    $memory = fn ($mb) => $mb > 0 ? rtrim(rtrim(number_format($mb / 1024, 1, ',', '.'), '0'), ',') . ' GB' : 'Ubegrænset';
+    $disk = fn ($mb) => $mb > 0 ? number_format($mb / 1024, 0, ',', '.') . ' GB' : 'Ubegrænset';
+    $cpu = fn ($pct) => $pct > 0 ? $pct . ' %' : 'Ubegrænset';
+    $groupOf = function ($server) {
+        $status = $server->status;
+        if ($status === null || $status === '') return 'active';
+        if (in_array($status, ['installing', 'restoring_backup'], true)) return 'working';
+        return 'attention';
+    };
+    $counts = ['all' => $servers->count(), 'active' => 0, 'working' => 0, 'attention' => 0];
+    foreach ($servers as $server) {
+        $counts[$groupOf($server)]++;
+    }
+@endphp
+<div class="container nd-dashboard">
+    <a class="nd-skip" href="#client-main">Gå til serverlisten</a>
+    <div class="nd-shell">
+        @include('store.client.dashboard.sidebar', ['active' => 'store.client.servers'])
+        <main id="client-main" class="nd-main" tabindex="-1">
+            <div class="nd-sv-head">
+                <div>
+                    <h1 class="nd-sv-title">Mine servere</h1>
+                    <p>Alle servere på din konto, også dem der er delt med dig.</p>
+                </div>
+                <a class="nd-button" href="{{ route('store.hosting') }}">
+                    @include('store.client.dashboard.icon', ['icon' => 'plus']) Bestil ny server
+                </a>
+            </div>
+
+            @if($servers->isNotEmpty())
+                <div class="nd-metrics" aria-label="Serveroverblik">
+                    <div class="nd-metric">
+                        <span class="nd-metric-label">Servere i alt</span>
+                        <span class="nd-metric-icon">@include('store.client.dashboard.icon', ['icon' => 'server'])</span>
+                        <strong>{{ $counts['all'] }}</strong>
+                    </div>
+                    <div class="nd-metric">
+                        <span class="nd-metric-label">Klar til brug</span>
+                        <span class="nd-metric-icon">@include('store.client.dashboard.icon', ['icon' => 'panel'])</span>
+                        <strong>{{ $counts['active'] }}</strong>
+                    </div>
+                    <div class="nd-metric">
+                        <span class="nd-metric-label">Installeres</span>
+                        <span class="nd-metric-icon">@include('store.client.dashboard.icon', ['icon' => 'hub'])</span>
+                        <strong>{{ $counts['working'] }}</strong>
+                    </div>
+                    <div class="nd-metric">
+                        <span class="nd-metric-label">Kræver handling</span>
+                        <span class="nd-metric-icon">@include('store.client.dashboard.icon', ['icon' => 'support'])</span>
+                        <strong>{{ $counts['attention'] }}</strong>
+                    </div>
+                </div>
+
+                <div class="nd-sv-toolbar">
+                    <div class="nd-seg" role="group" aria-label="Filtrer servere" data-sv-filters hidden>
+                        <button type="button" data-sv-filter="all" aria-pressed="true">Alle <span class="nd-count">{{ $counts['all'] }}</span></button>
+                        <button type="button" data-sv-filter="active" aria-pressed="false">Klar <span class="nd-count">{{ $counts['active'] }}</span></button>
+                        <button type="button" data-sv-filter="working" aria-pressed="false">Installeres <span class="nd-count">{{ $counts['working'] }}</span></button>
+                        <button type="button" data-sv-filter="attention" aria-pressed="false">Kræver handling <span class="nd-count">{{ $counts['attention'] }}</span></button>
+                    </div>
+                    <label class="nd-search" data-sv-search-wrap hidden>
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                        <input type="search" data-sv-search placeholder="Søg efter navn, node eller IP" aria-label="Søg i servere">
+                    </label>
+                    <div class="nd-seg" role="group" aria-label="Visning" data-sv-views hidden>
+                        <button type="button" data-sv-view="grid" aria-pressed="true">Kort</button>
+                        <button type="button" data-sv-view="list" aria-pressed="false">Liste</button>
+                    </div>
+                </div>
+
+                <ul class="nd-sv-grid" id="serverCollection" data-view="grid">
+                    @foreach($servers as $server)
+                        @php
+                            $serverOrder = $serverOrders->get($server->id);
+                            $group = $groupOf($server);
+                            $address = $server->allocation
+                                ? ($server->allocation->alias ?: $server->allocation->ip) . ':' . $server->allocation->port
+                                : null;
+                            $status = $server->status;
+                            $label = $status ? ($statusLabels[$status] ?? ucfirst(str_replace('_', ' ', $status))) : 'Klar';
+                            $plan = \Pterodactyl\Services\Nodexa\CustomerBranding::label($serverOrder?->product?->name, 'Gameserver');
+                        @endphp
+                        <li data-sv-group="{{ $group }}" data-sv-text="{{ strtolower($server->name . ' ' . $plan . ' ' . ($server->node?->name ?? '') . ' ' . ($address ?? '')) }}">
+                            <article class="nd-sv-card">
+                                <div class="nd-sv-top">
+                                    <span class="nd-row-icon">@include('store.client.dashboard.icon', ['icon' => 'server'])</span>
+                                    <div class="nd-sv-name">
+                                        <strong>{{ $server->name }}</strong>
+                                        <small>{{ $plan }}@if($server->node) · {{ $server->node->name }}@endif</small>
+                                    </div>
+                                    <span @class([
+                                        'nd-badge',
+                                        'nd-badge-good' => $group === 'active',
+                                        'nd-badge-warn' => $group === 'working',
+                                        'nd-badge-bad' => $group === 'attention',
+                                    ])>{{ $label }}</span>
+                                </div>
+                                @if($address)
+                                    <div class="nd-sv-addr">
+                                        <span>{{ $address }}</span>
+                                        <button type="button" data-sv-copy="{{ $address }}">Kopiér</button>
+                                    </div>
+                                @endif
+                                <dl class="nd-sv-limits">
+                                    <div><dt>RAM</dt><dd>{{ $memory((int) $server->memory) }}</dd></div>
+                                    <div><dt>Disk</dt><dd>{{ $disk((int) $server->disk) }}</dd></div>
+                                    <div><dt>CPU</dt><dd>{{ $cpu((int) $server->cpu) }}</dd></div>
+                                </dl>
+                                <div class="nd-sv-foot">
+                                    <a class="nd-button" href="{{ $panelUrl }}/server/{{ $server->uuidShort }}">Administrér</a>
+                                    @if($serverSubscriptions->has($server->id))
+                                        <a class="nd-ghost" href="{{ route('store.client.billing') }}#subscription-{{ $serverSubscriptions->get($server->id) }}">Abonnement</a>
+                                    @endif
+                                </div>
+                            </article>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="nd-sv-empty" data-sv-none hidden>Ingen servere matcher dit filter.</p>
+            @else
+                <div class="nd-sv-empty">
+                    <p>Du har ingen servere endnu. Dine servere vises her, også hvis de er oprettet i kontrolpanelet eller delt med dig.</p>
+                    <a class="nd-button" href="{{ route('store.hosting') }}">Bestil server</a>
+                </div>
+            @endif
+        </main>
+    </div>
+</div>
+
+@if($servers->isNotEmpty())
+<script>
+    (() => {
+        const list = document.getElementById('serverCollection');
+        if (!list) return;
+        const items = Array.from(list.children);
+        const none = document.querySelector('[data-sv-none]');
+        const search = document.querySelector('[data-sv-search]');
+        const filterButtons = document.querySelectorAll('[data-sv-filter]');
+        const viewButtons = document.querySelectorAll('[data-sv-view]');
+        let filter = 'all';
+
+        document.querySelectorAll('[data-sv-filters], [data-sv-search-wrap], [data-sv-views]').forEach((el) => { el.hidden = false; });
+
+        const apply = () => {
+            const q = (search.value || '').trim().toLowerCase();
+            let shown = 0;
+            items.forEach((item) => {
+                const ok = (filter === 'all' || item.dataset.svGroup === filter) && (!q || item.dataset.svText.includes(q));
+                item.hidden = !ok;
+                if (ok) shown++;
+            });
+            none.hidden = shown !== 0;
+        };
+
+        filterButtons.forEach((button) => button.addEventListener('click', () => {
+            filter = button.dataset.svFilter;
+            filterButtons.forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+            apply();
+        }));
+        search.addEventListener('input', apply);
+
+        const storageKey = 'nodexa.client.servers.view.v1';
+        const setView = (view) => {
+            list.dataset.view = view;
+            viewButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.svView === view)));
+        };
+        try { setView(localStorage.getItem(storageKey) === 'list' ? 'list' : 'grid'); } catch {}
+        viewButtons.forEach((button) => button.addEventListener('click', () => {
+            setView(button.dataset.svView);
+            try { localStorage.setItem(storageKey, button.dataset.svView); } catch {}
+        }));
+
+        document.querySelectorAll('[data-sv-copy]').forEach((button) => button.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(button.dataset.svCopy);
+                const text = button.textContent;
+                button.textContent = 'Kopieret';
+                setTimeout(() => { button.textContent = text; }, 1500);
+            } catch {}
+        }));
+    })();
+</script>
+@endif
+@endsection

@@ -14,6 +14,7 @@ use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 class ThemeService
 {
     private const PREFIX = 'nodexa::theme.';
+    public const DEFAULT_THEME = 'ember';
 
     private ?array $resolved = null;
 
@@ -25,6 +26,7 @@ class ThemeService
     {
         return [
             'classic' => ['name' => 'Nodexa Classic', 'description' => 'Det originale mørke blå/violette design.', 'accent' => '#3D8DFF', 'secondary' => '#7657FF', 'success' => '#47D99C', 'bg' => '#050B14', 'surface' => '#081321', 'card' => '#0B1828', 'border' => '#172B43', 'adminBg' => '#080D18', 'adminCard' => '#101827', 'adminBorder' => '#22304A'],
+            'ember' => ['name' => 'Ember (V3)', 'description' => 'Det nye standarddesign: næsten sort med orange accent.', 'accent' => '#F97316', 'secondary' => '#FB923C', 'success' => '#4ADE80', 'bg' => '#09090B', 'surface' => '#0C0C0F', 'card' => '#111114', 'border' => '#23232A', 'adminBg' => '#09090B', 'adminCard' => '#111114', 'adminBorder' => '#27272F'],
             'midnight' => ['name' => 'Midnight', 'description' => 'Dyb navy med kølig blå accent.', 'accent' => '#599BFF', 'secondary' => '#8692E9', 'success' => '#51CEA9', 'bg' => '#070D1B', 'surface' => '#0C1627', 'card' => '#101D31', 'border' => '#253651', 'adminBg' => '#090F1C', 'adminCard' => '#132035', 'adminBorder' => '#2C3B55'],
             'violet' => ['name' => 'Violet', 'description' => 'Lilla og indigo med rolige kontraster.', 'accent' => '#9A77FF', 'secondary' => '#6278FF', 'success' => '#55D9A9', 'bg' => '#0B0918', 'surface' => '#141028', 'card' => '#1A1532', 'border' => '#372C59', 'adminBg' => '#0E0B1C', 'adminCard' => '#1D1732', 'adminBorder' => '#382D54'],
             'emerald' => ['name' => 'Emerald', 'description' => 'Grønne og turkise detaljer.', 'accent' => '#31C79A', 'secondary' => '#40AFAE', 'success' => '#67D7AC', 'bg' => '#061310', 'surface' => '#0B211B', 'card' => '#102B22', 'border' => '#235041', 'adminBg' => '#071610', 'adminCard' => '#10271F', 'adminBorder' => '#285244'],
@@ -43,12 +45,12 @@ class ThemeService
         }
 
         $presets = self::presets();
-        $selected = 'classic';
+        $selected = self::DEFAULT_THEME;
         $automatic = false;
         $snowfall = false;
 
         try {
-            $selected = (string) $this->settings->get(self::PREFIX . 'selected', 'classic');
+            $selected = (string) $this->settings->get(self::PREFIX . 'selected', self::DEFAULT_THEME);
             $automatic = filter_var($this->settings->get(self::PREFIX . 'automatic', '0'), FILTER_VALIDATE_BOOLEAN);
             $snowfall = filter_var($this->settings->get(self::PREFIX . 'snowfall', '0'), FILTER_VALIDATE_BOOLEAN);
         } catch (\Throwable $exception) {
@@ -57,7 +59,7 @@ class ThemeService
         }
 
         if (!array_key_exists($selected, $presets)) {
-            $selected = 'classic';
+            $selected = self::DEFAULT_THEME;
         }
 
         $active = $selected;
