@@ -15,19 +15,19 @@ class ErrorCenterController extends Controller {
  }
  private function checks(): array {
   $out=[];
-  try{DB::select('select 1');$out[]=$this->ok('database','Database','Databaseforbindelsen svarer normalt.');}catch(\Throwable $e){$out[]=$this->bad('database','Database',$e->getMessage(),'Kontrollér DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME og at MariaDB kører.');}
+  try{DB::select('select 1');$out[]=$this->ok('database','Database','Databaseforbindelsen svarer normalt.');}catch(\Throwable $e){$out[]=$this->bad('database','Database',$this->reason($e->getMessage()),'Kontrollér DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME og at MariaDB kører.');}
   $writable=is_writable(storage_path())&&is_writable(base_path('bootstrap/cache'));
   $out[]=$writable?$this->ok('permissions','Storage & cache','Laravel kan skrive til storage og bootstrap/cache.'):$this->bad('permissions','Storage & cache','En eller flere Laravel-mapper er ikke skrivbare.','Ret ejerskab/rettigheder på storage og bootstrap/cache.');
-  foreach(Node::query()->get() as $node){try{$info=$this->wings->setNode($node)->getSystemInformation();$out[]=$this->ok('node-'.$node->id,'Node: '.$node->name,'Wings '.($info['version']??''). ' svarer.');}catch(\Throwable $e){$out[]=$this->bad('node-'.$node->id,'Node: '.$node->name,$e->getMessage(),'Kontrollér Wings service, node FQDN, SSL, port '.$node->daemonListen.' og firewall.');}}
+  foreach(Node::query()->get() as $node){try{$info=$this->wings->setNode($node)->getSystemInformation();$out[]=$this->ok('node-'.$node->id,'Node: '.$node->name,'Wings '.($info['version']??''). ' svarer.');}catch(\Throwable $e){$out[]=$this->bad('node-'.$node->id,'Node: '.$node->name,$this->reason($e->getMessage()),'Kontrollér Wings service, node FQDN, SSL, port '.$node->daemonListen.' og firewall.');}}
   return $out;
  }
  private function ok($id,$name,$detail){return compact('id','name','detail')+['status'=>'ok','fix'=>null];}
  private function bad($id,$name,$detail,$fix){return compact('id','name','detail','fix')+['status'=>'error'];}
  private function recentErrors(): array {
   $file=storage_path('logs/laravel.log');if(!is_file($file))return [];
-  $size=filesize($file);$h=fopen($file,'rb');if($size>200000)fseek($h,-200000,SEEK_END);$raw=stream_get_contents($h);fclose($h);
+  $size=filesize($file);$h=@fopen($file,'rb');if(!$h)return [];if($size>200000)fseek($h,-200000,SEEK_END);$raw=stream_get_contents($h);fclose($h);
   preg_match_all('/\[(.*?)\] .*?\.(ERROR|CRITICAL|ALERT|EMERGENCY): (.*?)(?=\n\[|\z)/s',$raw,$m,PREG_SET_ORDER);
-  return array_slice(array_reverse(array_map(function($x){$message=trim(preg_split('/\n/',$x[3])[0]);return ['time'=>$x[1],'level'=>$x[2],'message'=>$message,'reason'=>$this->reason($message),'fix'=>$this->fix($message)];},$m)) ,0,30);
+  return array_slice(array_reverse(array_map(function($x){$message=trim(preg_split('/\n/',$x[3])[0]);return ['time'=>$x[1],'level'=>$x[2],'message'=>$this->reason($message),'reason'=>$this->reason($message),'fix'=>$this->fix($message)];},$m)) ,0,30);
  }
  private function reason(string $m): string {
   $s=strtolower($m);

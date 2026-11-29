@@ -16,7 +16,7 @@
   </div></div>
  </div>
  <div class="col-md-4">
-  <div class="box box-info"><div class="box-header"><h3 class="box-title">Quick repair</h3></div><div class="box-body"><p>Kun sikre vedligeholdelseshandlinger kan køres automatisk.</p><form method="POST" action="{{route('admin.errors.repair')}}">@csrf<input type="hidden" name="action" value="clear_cache"><button class="btn btn-primary btn-block"><i class="fa fa-refresh"></i> Clear Laravel cache</button></form></div></div>
+  <div class="box box-info"><div class="box-header"><h3 class="box-title">Quick repair</h3></div><div class="box-body"><p>Testen ændrer ikke cache. Root Admin kan rydde Laravel-cache via SSH med php artisan optimize:clear.</p><form method="POST" action="{{route('admin.errors.repair')}}">@csrf<input type="hidden" name="action" value="clear_cache"><button class="btn btn-primary btn-block"><i class="fa fa-refresh"></i> Test web repair (no cache changes)</button></form></div></div>
   <div class="box"><div class="box-header"><h3 class="box-title">Hvad kontrolleres?</h3></div><div class="box-body"><p><i class="fa fa-database"></i> Database</p><p><i class="fa fa-folder-open"></i> Storage/cache permissions</p><p><i class="fa fa-sitemap"></i> Alle Wings nodes</p><p><i class="fa fa-file-text-o"></i> Laravel error log</p></div></div>
  </div>
 </div>

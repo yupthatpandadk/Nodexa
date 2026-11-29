@@ -28,7 +28,7 @@ class AdminPermission
         'site-access' => 'site_access',
         'knowledgebase' => 'knowledgebase',
         'operations' => 'operations',
-        'wallet' => 'operations',
+        'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',
         'flax-reseller' => 'flax_reseller',
         'flax' => 'flax_reseller',
@@ -45,22 +45,37 @@ class AdminPermission
             return $next($request);
         }
 
-        $name = (string) $request->route()?->getName();
-        if (!str_starts_with($name, 'admin.')) {
-            throw new AccessDeniedHttpException();
-        }
-
-        $area = explode('.', substr($name, 6))[0] ?? '';
-        $permissionArea = self::AREAS[$area] ?? null;
-        if (!$permissionArea) {
-            throw new AccessDeniedHttpException();
-        }
-
-        $action = in_array($request->method(), ['GET', 'HEAD'], true) ? 'view' : 'manage';
-        if (!$user->hasPermission($permissionArea . '.' . $action)) {
+        if (!self::allows($request)) {
             throw new AccessDeniedHttpException('You do not have permission to access this Nodexa administration area.');
         }
 
         return $next($request);
+    }
+
+    public static function allows(Request $request): bool
+    {
+        $user = $request->user();
+        if (!$user || !$user->hasAdminAccess()) {
+            return false;
+        }
+        if ($user->root_admin) {
+            return true;
+        }
+        $route = $request->route();
+        // Use the registered route URI, not the user-controlled request path.
+        // Legacy unnamed admin routes otherwise fail for delegated admins.
+        $uri = explode('/', trim((string) $route?->uri(), '/'));
+        if (($uri[0] ?? '') !== 'admin') {
+            return false;
+        }
+        $area = self::AREAS[$uri[1] ?? ''] ?? null;
+        $action = in_array($request->method(), ['GET', 'HEAD'], true) ? 'view' : 'manage';
+
+        // These operations can grant unrestricted privileges or run code on
+        // infrastructure. They remain owner-only, even with a delegated role.
+        if ($action === 'manage' && in_array($area, ['roles', 'api', 'updates', 'settings', 'nodes', 'mounts', 'nests'], true)) {
+            return false;
+        }
+        return $area !== null && $user->hasPermission($area . '.' . $action);
     }
 }

@@ -179,7 +179,7 @@
                             <a href="{{ route('admin.operations') }}"><i class="fa fa-heartbeat"></i> <span>Operations Center</span></a>
                         </li>
                         @endif
-                        @if(Auth::user()->hasPermission('operations.view'))
+                        @if(Auth::user()->hasPermission('wallet.view'))
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.wallet') ?: 'active' }}">
                             <a href="{{ route('admin.wallet') }}"><i class="fa fa-credit-card"></i> <span>Wallet &amp; Kredit</span></a>
                         </li>

@@ -477,6 +477,11 @@ class ClientHubController extends Controller
             'events.*' => 'in:invoice.created,invoice.paid,addon.ordered,status.incident.created,status.incident.updated,server.provisioned,ticket.reply,*',
         ]);
 
+        try {
+            app(\Pterodactyl\Services\Nodexa\PublicWebhookTransport::class)->resolve($data['url']);
+        } catch (\Throwable) {
+            return back()->withErrors(['webhook' => 'Webhook skal bruge en offentlig HTTPS-adresse på port 443.']);
+        }
         $secret = Str::random(48);
 
         DB::table('nodexa_webhooks')->insert([
@@ -520,7 +525,7 @@ class ClientHubController extends Controller
         $signature = hash_hmac('sha256', $json ?: '', (string) $row->secret);
 
         try {
-            $response = Http::timeout(5)
+            $response = app(\Pterodactyl\Services\Nodexa\PublicWebhookTransport::class)->client($row->url)
                 ->withHeaders([
                     'Content-Type' => 'application/json',
                     'X-Nodexa-Event' => 'test',
@@ -537,7 +542,7 @@ class ClientHubController extends Controller
 
             return back()->with($response->successful() ? 'success' : 'error', 'Webhook test HTTP ' . $response->status());
         } catch (\Throwable $exception) {
-            return back()->withErrors(['webhook' => 'Webhook fejlede: ' . $exception->getMessage()]);
+            return back()->withErrors(['webhook' => 'Webhook kunne ikke leveres. Kontrollér den offentlige HTTPS-adresse.']);
         }
     }
 

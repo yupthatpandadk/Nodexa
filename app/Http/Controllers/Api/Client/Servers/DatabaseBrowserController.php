@@ -11,15 +11,19 @@ use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
 
 class DatabaseBrowserController extends ClientApiController
 {
-    private function database(Server $server, Database $database): Database
+    private function database(Request $request, Server $server, Database $database): Database
     {
         abort_unless($database->server_id === $server->id, 404);
+        // SQL access is equivalent to possessing the database credentials.
+        // A server subuser without both permissions must not use this browser.
+        abort_unless($request->user()->can(\Pterodactyl\Models\Permission::ACTION_DATABASE_READ, $server)
+            && $request->user()->can(\Pterodactyl\Models\Permission::ACTION_DATABASE_VIEW_PASSWORD, $server), 403);
         $database->loadMissing('host');
 
         return $database;
     }
 
-    private function pdo(Database $database): PDO
+    private function pdo(Database $database, bool $buffered = true): PDO
     {
         $host = $database->host;
         // Pterodactyl encrypts database passwords with Encrypter::encrypt(),
@@ -36,6 +40,7 @@ class DatabaseBrowserController extends ClientApiController
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => $buffered,
         ]);
     }
 
@@ -47,7 +52,7 @@ class DatabaseBrowserController extends ClientApiController
 
     public function tables(Request $request, Server $server, Database $database): array
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
         // Query information_schema explicitly for the database selected by the
         // connection. This is more reliable than SHOW TABLE STATUS across
@@ -78,7 +83,7 @@ class DatabaseBrowserController extends ClientApiController
 
     public function table(Request $request, Server $server, Database $database, string $table): array
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
         $tableSql = $this->identifier($table);
         $columns = $pdo->query("SHOW COLUMNS FROM {$tableSql}")->fetchAll();
@@ -112,7 +117,7 @@ class DatabaseBrowserController extends ClientApiController
 
     public function storeRow(Request $request, Server $server, Database $database, string $table): array
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
         $values = $request->input('values', []);
         abort_unless(is_array($values) && count($values), 422, 'No values supplied.');
@@ -124,7 +129,7 @@ class DatabaseBrowserController extends ClientApiController
 
     public function updateRow(Request $request, Server $server, Database $database, string $table): array
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
         $key = (string) $request->input('key');
         $keyValue = $request->input('key_value');
@@ -138,7 +143,7 @@ class DatabaseBrowserController extends ClientApiController
 
     public function deleteRow(Request $request, Server $server, Database $database, string $table): array
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
         $key = (string) $request->input('key');
         abort_unless($key !== '', 422);
@@ -147,14 +152,14 @@ class DatabaseBrowserController extends ClientApiController
         return ['success' => true];
     }
 
-    public function executeSql(Request $request, Server $server, Database $database): array
+    public function executeSql(Request $request, Server $server, Database $database): array|\Illuminate\Http\JsonResponse
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $sql = trim((string) $request->input('sql', ''));
         abort_if($sql === '', 422, 'SQL query is required.');
         abort_if(strlen($sql) > 1024 * 1024, 413, 'SQL query is too large.');
 
-        $pdo = $this->pdo($database);
+        $pdo = $this->pdo($database, false);
         $started = microtime(true);
 
         try {
@@ -163,12 +168,20 @@ class DatabaseBrowserController extends ClientApiController
 
             $rows = [];
             $columns = [];
+            $truncated = false;
+            $bytes = 0;
+            $affected = $statement->rowCount();
             if ($statement->columnCount() > 0) {
-                $rows = $statement->fetchAll();
-                if (count($rows) > 500) {
-                    $rows = array_slice($rows, 0, 500);
+                while (($row = $statement->fetch()) !== false) {
+                    $bytes += strlen(json_encode($row, JSON_INVALID_UTF8_SUBSTITUTE) ?: '');
+                    if (count($rows) >= 500 || $bytes > 2 * 1024 * 1024) {
+                        $truncated = true;
+                        break;
+                    }
+                    $rows[] = $row;
                 }
                 $columns = count($rows) ? array_keys($rows[0]) : [];
+                $statement->closeCursor();
             }
 
             return [
@@ -176,9 +189,9 @@ class DatabaseBrowserController extends ClientApiController
                 'data' => $rows,
                 'meta' => [
                     'columns' => $columns,
-                    'affected_rows' => $statement->rowCount(),
+                    'affected_rows' => $affected,
                     'returned_rows' => count($rows),
-                    'truncated' => count($rows) >= 500,
+                    'truncated' => $truncated,
                     'duration_ms' => round((microtime(true) - $started) * 1000, 2),
                 ],
             ];
@@ -186,13 +199,13 @@ class DatabaseBrowserController extends ClientApiController
             return response()->json([
                 'success' => false,
                 'error' => $exception->getMessage(),
-            ], 422)->getData(true);
+            ], 422);
         }
     }
 
-    public function importSql(Request $request, Server $server, Database $database): array
+    public function importSql(Request $request, Server $server, Database $database): array|\Illuminate\Http\JsonResponse
     {
-        $database = $this->database($server, $database);
+        $database = $this->database($request, $server, $database);
         $request->validate([
             'file' => ['required', 'file', 'max:10240'],
         ]);
@@ -229,7 +242,7 @@ class DatabaseBrowserController extends ClientApiController
             return response()->json([
                 'success' => false,
                 'error' => $exception->getMessage(),
-            ], 422)->getData(true);
+            ], 422);
         }
     }
 

@@ -95,6 +95,7 @@ class UserController extends Controller
             throw new DisplayException(__('admin/user.exceptions.delete_self'));
         }
 
+        abort_unless($request->user()->root_admin || !$user->hasAdminAccess(), 403);
         $this->deletionService->handle($user);
 
         return redirect()->route('admin.users');
@@ -108,7 +109,12 @@ class UserController extends Controller
      */
     public function store(NewUserFormRequest $request): RedirectResponse
     {
-        $user = $this->creationService->handle($request->normalize());
+        $data = $request->normalize();
+        if (!$request->user()->root_admin) {
+            abort_if(!empty($data['root_admin']), 403);
+            $data['root_admin'] = false;
+        }
+        $user = $this->creationService->handle($data);
         $this->alert->success($this->translator->get('admin/user.notices.account_created'))->flash();
 
         return redirect()->route('admin.users.view', $user->id);
@@ -122,9 +128,14 @@ class UserController extends Controller
      */
     public function update(UserFormRequest $request, User $user): RedirectResponse
     {
+        $data = $request->normalize();
+        if (!$request->user()->root_admin) {
+            abort_if($user->hasAdminAccess() || !empty($data['root_admin']), 403);
+            unset($data['root_admin']);
+        }
         $this->updateService
             ->setUserLevel(User::USER_LEVEL_ADMIN)
-            ->handle($user, $request->normalize());
+            ->handle($user, $data);
 
         $this->alert->success(trans('admin/user.notices.account_updated'))->flash();
 

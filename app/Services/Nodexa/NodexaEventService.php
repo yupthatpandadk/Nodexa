@@ -101,7 +101,7 @@ class NodexaEventService
             $signature = hash_hmac('sha256', $json ?: '', (string) $webhook->secret);
 
             try {
-                $response = Http::timeout(5)
+                $response = app(PublicWebhookTransport::class)->client($webhook->url)
                     ->withHeaders([
                         'Content-Type' => 'application/json',
                         'X-Nodexa-Event' => $publicEvent,
@@ -114,7 +114,7 @@ class NodexaEventService
                     'webhook_id' => $webhook->id,
                     'event' => $publicEvent,
                     'response_code' => $response->status(),
-                    'error' => $response->successful() ? null : substr($response->body(), 0, 2000),
+                    'error' => $response->successful() ? null : 'Webhook returned HTTP ' . $response->status(),
                     'created_at' => now(),
                 ]);
 
@@ -128,7 +128,7 @@ class NodexaEventService
                     'webhook_id' => $webhook->id,
                     'event' => $publicEvent,
                     'response_code' => null,
-                    'error' => substr($exception->getMessage(), 0, 2000),
+                    'error' => 'Webhook delivery failed or destination was blocked.',
                     'created_at' => now(),
                 ]);
 

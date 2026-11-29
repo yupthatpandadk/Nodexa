@@ -21,7 +21,7 @@ abstract class AdminFormRequest extends FormRequest
             return false;
         }
 
-        return (bool) $this->user()->root_admin;
+        return \Pterodactyl\Http\Middleware\AdminPermission::allows($this);
     }
 
     /**

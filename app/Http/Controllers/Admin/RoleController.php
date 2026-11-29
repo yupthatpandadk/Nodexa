@@ -32,6 +32,7 @@ class RoleController extends Controller
         'Website Access' => ['site_access.view', 'site_access.manage', 'site_access.bypass_countdown', 'site_access.bypass_maintenance'],
         'Knowledgebase' => ['knowledgebase.view', 'knowledgebase.manage'],
         'Operations Center' => ['operations.view', 'operations.manage'],
+        'Wallet & Credit' => ['wallet.view', 'wallet.manage'],
         'CFX EUP Keys' => ['cfx_eup.view', 'cfx_eup.manage'],
         'Flax VPS Reseller' => ['flax_reseller.view', 'flax_reseller.manage'],
         'Addon Manager' => ['addons.view', 'addons.manage'],
@@ -96,9 +97,10 @@ class RoleController extends Controller
             'description' => 'nullable|string|max:255',
             'color' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'permissions' => 'nullable|array',
+            'permissions.*' => ['string', \Illuminate\Validation\Rule::in($all)],
         ]);
 
-        $permissions = array_values(array_intersect($request->input('permissions', []), $all));
+        $permissions = array_values(array_intersect(($validated['permissions'] ?? []), $all));
         $slug = Str::slug($validated['name']);
         $base = $slug ?: 'role';
         $i = 2;

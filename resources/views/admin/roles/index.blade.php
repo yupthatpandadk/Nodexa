@@ -21,6 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 @section('content')
 <div class="row">
+    @if(auth()->user()->root_admin)
     <div class="col-md-12">
         <div class="box box-primary">
             <div class="box-header with-border"><h3 class="box-title">Opret rolle</h3></div>
@@ -29,13 +30,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="box-body">
                     <div class="form-group"><label>Navn</label><input class="form-control" name="name" required placeholder="Fx Support"></div>
                     <div class="form-group"><label>Beskrivelse</label><input class="form-control" name="description" placeholder="Hvad bruges rollen til?"></div>
-                    <div class="form-group"><label>Farve</label><input class="form-control" type="color" name="color" value="#60a5fa"></div>
+                    <div class="form-group"><label>Farve</label><input class="form-control" type="color" name="color" @disabled(!auth()->user()->root_admin) value="#60a5fa"></div>
                 </div>
                 <div class="box-footer"><button class="btn btn-primary">Opret rolle</button></div>
             </form>
         </div>
     </div>
 
+    @else
+    <div class="col-md-12"><div class="alert alert-info">Kun Root Admin kan ændre roller og rettigheder.</div></div>
+    @endif
     <div class="col-md-12">
         @foreach($roles as $role)
             <div class="box">
@@ -47,9 +51,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     </div>
                     <div class="box-body role-details" id="role-details-{{ $role->id }}" style="display:none">
                         <div class="row">
-                            <div class="col-sm-5"><div class="form-group"><label>Navn</label><input class="form-control" name="name" value="{{ $role->name }}" required></div></div>
-                            <div class="col-sm-5"><div class="form-group"><label>Beskrivelse</label><input class="form-control" name="description" value="{{ $role->description }}"></div></div>
-                            <div class="col-sm-2"><div class="form-group"><label>Farve</label><input class="form-control" type="color" name="color" value="{{ $role->color }}"></div></div>
+                            <div class="col-sm-5"><div class="form-group"><label>Navn</label><input class="form-control" name="name" @disabled(!auth()->user()->root_admin) value="{{ $role->name }}" required></div></div>
+                            <div class="col-sm-5"><div class="form-group"><label>Beskrivelse</label><input class="form-control" name="description" @disabled(!auth()->user()->root_admin) value="{{ $role->description }}"></div></div>
+                            <div class="col-sm-2"><div class="form-group"><label>Farve</label><input class="form-control" type="color" name="color" @disabled(!auth()->user()->root_admin) value="{{ $role->color }}"></div></div>
                         </div>
                         @foreach($permissions as $group => $items)
                             <div style="padding:8px 0;border-top:1px solid rgba(128,128,128,.15)">
@@ -65,16 +69,18 @@ document.addEventListener("DOMContentLoaded", function () {
                                         };
                                     @endphp
                                     <label class="checkbox-inline" style="margin-left:0;margin-right:14px">
-                                        <input type="checkbox" name="permissions[]" value="{{ $permission }}" {{ $role->hasPermission($permission) ? 'checked' : '' }}> {{ $permissionLabel }}
+                                        <input type="checkbox" name="permissions[]" @disabled(!auth()->user()->root_admin) value="{{ $permission }}" {{ $role->hasPermission($permission) ? 'checked' : '' }}> {{ $permissionLabel }}
                                     </label>
                                 @endforeach
                             </div>
                         @endforeach
                     </div>
+                    @if(auth()->user()->root_admin)
                     <div class="box-footer">
                         <button class="btn btn-primary btn-sm">Gem</button>
-                        <button type="submit" form="delete-role-{{ $role->id }}" class="btn btn-danger btn-sm pull-right" onclick="return confirm('Slet rollen {{ $role->name }}?')">Slet</button>
+                        <button type="submit" form="delete-role-{{ $role->id }}" class="btn btn-danger btn-sm pull-right" onclick="return confirm('Slet denne rolle?')">Slet</button>
                     </div>
+                    @endif
                 </form>
                 <form id="delete-role-{{ $role->id }}" method="POST" action="{{ route('admin.roles.delete', ['role' => $role->id]) }}">@csrf @method('DELETE')</form>
             </div>

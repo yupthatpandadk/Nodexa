@@ -22,7 +22,7 @@ class SiteAccessGate
 
         // The public status page must stay reachable during Countdown and
         // Maintenance so customers can always see current incidents.
-        if ($request->route()?->named('store.status')) {
+        if ($request->route()?->named('store.status', 'stripe.webhook')) {
             return $next($request);
         }
 

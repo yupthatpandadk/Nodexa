@@ -73,7 +73,7 @@
                     <div class="form-group col-md-12">
                         <label for="root_admin" class="control-label">Administrator</label>
                         <div>
-                            <select name="root_admin" class="form-control">
+                            <select name="root_admin" class="form-control" @disabled(!auth()->user()->root_admin)>
                                 <option value="0">@lang('strings.no')</option>
                                 <option value="1">@lang('strings.yes')</option>
                             </select>

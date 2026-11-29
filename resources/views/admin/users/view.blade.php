@@ -91,7 +91,7 @@
                     <div class="form-group">
                         <label for="root_admin" class="control-label">Administrator</label>
                         <div>
-                            <select name="root_admin" class="form-control">
+                            <select name="root_admin" class="form-control" @disabled(!auth()->user()->root_admin)>
                                 <option value="0">@lang('strings.no')</option>
                                 <option value="1" {{ $user->root_admin ? 'selected="selected"' : '' }}>@lang('strings.yes')</option>
                             </select>
@@ -111,14 +111,14 @@
                     <p class="text-muted small">Owner/root admin har altid fuld adgang. Andre brugere får admin-adgang gennem rollerne herunder.</p>
                     @foreach($roles as $role)
                         <label style="display:block;padding:7px 0">
-                            <input type="checkbox" name="roles[]" value="{{ $role->id }}" {{ $user->roles->contains($role->id) ? 'checked' : '' }}>
+                            <input type="checkbox" @disabled(!auth()->user()->root_admin) name="roles[]" value="{{ $role->id }}" {{ $user->roles->contains($role->id) ? 'checked' : '' }}>
                             <span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:{{ $role->color }};margin:0 6px"></span>
                             <strong>{{ $role->name }}</strong>
                             @if($role->description)<small class="text-muted"> — {{ $role->description }}</small>@endif
                         </label>
                     @endforeach
                 </div>
-                <div class="box-footer"><button class="btn btn-primary btn-sm">Gem roller</button></div>
+                @if(auth()->user()->root_admin)<div class="box-footer"><button class="btn btn-primary btn-sm">Gem roller</button></div>@endif
             </form>
         </div>
     </div>
