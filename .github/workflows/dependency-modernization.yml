@@ -2,8 +2,7 @@ name: Nodexa dependency modernization
 on:
   push:
     branches: [modernization/1.9-dependencies]
-    paths:
-      - '.github/workflows/dependency-modernization.yml'
+    paths: ['.github/workflows/dependency-modernization.yml', 'package.json', 'composer.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,6 +13,17 @@ jobs:
   resolve:
     if: github.repository == 'yupthatpandadk/Nodexa' && github.ref == 'refs/heads/modernization/1.9-dependencies'
     runs-on: ubuntu-latest
+    outputs:
+      php_hash: ${{ steps.pack-php.outputs.php_hash }}
+      js_hash: ${{ steps.pack-js.outputs.js_hash }}
+      php1: ${{ steps.pack-php.outputs.php1 }}
+      php2: ${{ steps.pack-php.outputs.php2 }}
+      php3: ${{ steps.pack-php.outputs.php3 }}
+      php4: ${{ steps.pack-php.outputs.php4 }}
+      js1: ${{ steps.pack-js.outputs.js1 }}
+      js2: ${{ steps.pack-js.outputs.js2 }}
+      js3: ${{ steps.pack-js.outputs.js3 }}
+      js4: ${{ steps.pack-js.outputs.js4 }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -31,45 +41,60 @@ jobs:
       - name: Resolve compatible PHP upgrades
         id: php-upgrade
         run: composer update --with-all-dependencies --no-interaction --prefer-dist --no-scripts --no-plugins
-      - name: Resolve compatible JavaScript upgrades
-        id: js-upgrade
-        run: yarn upgrade --ignore-scripts --non-interactive
-      - name: Validate resolved lockfiles
-        run: |
-          composer validate --no-check-publish
-          git diff --stat
-          git diff -- composer.json package.json
       - name: PHP tests
+        id: php-tests
         if: ${{ !cancelled() && steps.php-upgrade.outcome == 'success' }}
         run: |
+          composer validate --no-check-publish
           vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
           vendor/bin/phpunit -c phpunit-support.xml
+      - name: PHP security audit
+        id: php-audit
+        if: ${{ !cancelled() && steps.php-upgrade.outcome == 'success' }}
+        run: composer audit --locked --format=plain
+      - name: Export verified PHP lockfile
+        id: pack-php
+        if: ${{ !cancelled() && steps.php-tests.outcome == 'success' && steps.php-audit.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- composer.json package.json
+          encoded="$(gzip -n -9 -c composer.lock | base64 -w0)"
+          test "${#encoded}" -le 240000
+          printf 'php_hash=%s\n' "$(sha256sum composer.lock | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          for i in 1 2 3 4; do
+            printf 'php%s=%s\n' "$i" "${encoded:$(((i-1)*60000)):60000}" >> "$GITHUB_OUTPUT"
+          done
+      - name: Resolve compatible JavaScript upgrades
+        id: js-upgrade
+        if: ${{ !cancelled() }}
+        run: yarn upgrade --ignore-scripts --non-interactive
       - name: Typecheck and production build
+        id: js-tests
         if: ${{ !cancelled() && steps.js-upgrade.outcome == 'success' }}
         run: |
           yarn install --frozen-lockfile
           yarn tsc
           yarn build:production
           test -s public/assets/manifest.json
-      - name: PHP security audit
-        if: ${{ !cancelled() }}
-        run: composer audit --locked --format=plain
-      - name: JavaScript security audit
-        if: ${{ !cancelled() }}
-        run: yarn audit --level high
-      - name: Collect resolved manifests
-        uses: actions/upload-artifact@v4
-        with:
-          name: nodexa-resolved-dependencies
-          path: |
-            composer.json
-            composer.lock
-            package.json
-            yarn.lock
-          if-no-files-found: error
+      - name: JavaScript security audit (all severities)
+        id: js-audit
+        if: ${{ !cancelled() && steps.js-upgrade.outcome == 'success' }}
+        run: yarn audit --level low
+      - name: Export verified JavaScript lockfile
+        id: pack-js
+        if: ${{ !cancelled() && steps.js-tests.outcome == 'success' && steps.js-audit.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- composer.json package.json
+          encoded="$(gzip -n -9 -c yarn.lock | base64 -w0)"
+          test "${#encoded}" -le 240000
+          printf 'js_hash=%s\n' "$(sha256sum yarn.lock | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          for i in 1 2 3 4; do
+            printf 'js%s=%s\n' "$i" "${encoded:$(((i-1)*60000)):60000}" >> "$GITHUB_OUTPUT"
+          done
   save-tested-lockfiles:
     needs: resolve
-    if: github.repository == 'yupthatpandadk/Nodexa' && github.ref == 'refs/heads/modernization/1.9-dependencies'
+    if: ${{ !cancelled() && github.repository == 'yupthatpandadk/Nodexa' && github.ref == 'refs/heads/modernization/1.9-dependencies' && (needs.resolve.outputs.php_hash != '' || needs.resolve.outputs.js_hash != '') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -77,23 +102,32 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
-      - uses: actions/download-artifact@v4
-        with:
-          name: nodexa-resolved-dependencies
-          path: ${{ runner.temp }}/resolved
-      - name: Save only tested manifests to candidate branch
+      - name: Save validated lockfiles to candidate branch only
         env:
-          TARGET_BRANCH: modernization/1.9-dependencies
+          PHP_HASH: ${{ needs.resolve.outputs.php_hash }}
+          JS_HASH: ${{ needs.resolve.outputs.js_hash }}
+          PHP1: ${{ needs.resolve.outputs.php1 }}
+          PHP2: ${{ needs.resolve.outputs.php2 }}
+          PHP3: ${{ needs.resolve.outputs.php3 }}
+          PHP4: ${{ needs.resolve.outputs.php4 }}
+          JS1: ${{ needs.resolve.outputs.js1 }}
+          JS2: ${{ needs.resolve.outputs.js2 }}
+          JS3: ${{ needs.resolve.outputs.js3 }}
+          JS4: ${{ needs.resolve.outputs.js4 }}
         run: |
           set -euo pipefail
-          for file in composer.json composer.lock package.json yarn.lock; do
-            test -f "$RUNNER_TEMP/resolved/$file"
-            test ! -L "$RUNNER_TEMP/resolved/$file"
-            cp -- "$RUNNER_TEMP/resolved/$file" "$file"
-          done
+          if [ -n "$PHP_HASH" ]; then
+            printf '%s' "$PHP1$PHP2$PHP3$PHP4" | base64 -d | gzip -d > composer.lock
+            printf '%s  composer.lock\n' "$PHP_HASH" | sha256sum -c -
+            git add -- composer.lock
+          fi
+          if [ -n "$JS_HASH" ]; then
+            printf '%s' "$JS1$JS2$JS3$JS4" | base64 -d | gzip -d > yarn.lock
+            printf '%s  yarn.lock\n' "$JS_HASH" | sha256sum -c -
+            git add -- yarn.lock
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- composer.json composer.lock package.json yarn.lock
           if git diff --cached --quiet; then exit 0; fi
-          git commit -m "Apply tested compatible dependency upgrades"
-          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
+          git commit -m "Apply independently verified dependency lockfiles"
+          git push origin HEAD:refs/heads/modernization/1.9-dependencies
