@@ -42,7 +42,9 @@
         <div class="wrapper">
             <header class="main-header">
                 <a href="{{ route('index') }}" class="logo">
-                    @php($nodexaLogoUrl = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url())
+                    @php
+                        $nodexaLogoUrl = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url();
+                    @endphp
                     <span class="nodexa-brand">
                         @if($nodexaLogoUrl)
                             <img src="{{ $nodexaLogoUrl }}" alt="" style="width:34px;height:34px;object-fit:contain;flex-shrink:0">
@@ -224,17 +226,13 @@
                     $nodexaInstalled = trim((string) @file_get_contents(base_path('NODEXA_VERSION'))) ?: 'dev';
                     $nodexaLatest = null;
                     try {
-                        $nodexaVersionResponse = \Illuminate\Support\Facades\Http::timeout(2)
-                            ->withHeaders(['Accept' => 'application/vnd.github+json'])
-                            ->get('https://api.github.com/repos/yupthatpandadk/Nodexa/contents/NODEXA_VERSION', ['ref' => 'main']);
-                        if ($nodexaVersionResponse->successful()) {
-                            $nodexaLatest = trim(base64_decode((string) $nodexaVersionResponse->json('content')));
-                        }
+                        $nodexaLatest = app(\Pterodactyl\Http\Controllers\Admin\UpdateController::class)->latestForBanner();
                     } catch (\Throwable $e) {
+                        // The optional update notice must never prevent admin rendering.
                         $nodexaLatest = null;
                     }
                 @endphp
-                @if($nodexaLatest && version_compare($nodexaLatest, $nodexaInstalled, '>'))
+                @if(!empty($nodexaLatest) && !empty($nodexaInstalled) && version_compare($nodexaLatest, $nodexaInstalled, '>'))
                     <div class="nodexa-update-banner">
                         <div>
                             <span class="nodexa-update-icon"><i class="fa fa-cloud-download"></i></span>
