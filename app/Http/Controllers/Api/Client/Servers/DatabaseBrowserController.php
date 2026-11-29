@@ -51,6 +51,14 @@ class DatabaseBrowserController extends ClientApiController
         return chr(96) . str_replace(chr(96), chr(96).chr(96), $value) . chr(96);
     }
 
+    private function validateRowValues(array $values): void
+    {
+        foreach ($values as $column => $value) {
+            abort_unless(is_string($column) || is_int($column), 422, 'Invalid column.');
+            abort_unless(is_scalar($value) || $value === null, 422, 'Database values must be scalar or NULL.');
+        }
+    }
+
     private function primaryKeys(PDO $pdo, string $tableSql): array
     {
         $keys = $pdo->query("SHOW INDEX FROM {$tableSql} WHERE Key_name = 'PRIMARY'")->fetchAll();
@@ -149,6 +157,7 @@ class DatabaseBrowserController extends ClientApiController
         $pdo = $this->pdo($database);
         $values = $request->input('values', []);
         abort_unless(is_array($values) && count($values), 422, 'No values supplied.');
+        $this->validateRowValues($values);
         $columns = array_keys($values);
         $sql = 'INSERT INTO '.$this->identifier($table).' ('.implode(',', array_map([$this, 'identifier'], $columns)).') VALUES ('.implode(',', array_fill(0, count($columns), '?')).')';
         $pdo->prepare($sql)->execute(array_values($values));
@@ -163,6 +172,7 @@ class DatabaseBrowserController extends ClientApiController
         [$where, $params] = $this->rowIdentity($request, $pdo, $tableSql);
         $values = $request->input('values', []);
         abort_unless(is_array($values) && count($values), 422);
+        $this->validateRowValues($values);
         $sets = implode(',', array_map(fn ($c) => $this->identifier($c).' = ?', array_keys($values)));
         $sql = 'UPDATE '.$tableSql.' SET '.$sets.' WHERE '.$where.' LIMIT 1';
         $pdo->prepare($sql)->execute([...array_values($values), ...$params]);

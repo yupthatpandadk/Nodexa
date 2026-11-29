@@ -12,10 +12,21 @@ final class AdminPermissionTest extends TestCase
 {
     private function makeRequest(string $method, string $uri, array $permissions, bool $root = false): Request
     {
-        $user = $this->getMockBuilder(User::class)->onlyMethods(['hasAdminAccess', 'hasPermission'])->getMock();
+        $user = new #[\Pterodactyl\Models\Attributes\Identifiable('user')] class extends User {
+            public array $testPermissions = [];
+
+            public function hasAdminAccess(): bool
+            {
+                return true;
+            }
+
+            public function hasPermission(string $permission): bool
+            {
+                return in_array($permission, $this->testPermissions, true);
+            }
+        };
         $user->root_admin = $root;
-        $user->method('hasAdminAccess')->willReturn(true);
-        $user->method('hasPermission')->willReturnCallback(fn (string $permission) => in_array($permission, $permissions, true));
+        $user->testPermissions = $permissions;
         $request = Request::create('/' . $uri, $method);
         $request->setUserResolver(fn () => $user);
         $request->setRouteResolver(fn () => new Route([$method], $uri, fn () => null));

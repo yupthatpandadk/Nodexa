@@ -135,9 +135,7 @@ class MinecraftEggSwitchServiceTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider unsafeCleanNames
-     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('unsafeCleanNames')]
     public function test_clean_delete_list_rejects_unsafe_paths(string $name): void
     {
         $this->expectException(ConflictHttpException::class);

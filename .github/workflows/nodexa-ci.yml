@@ -9,7 +9,7 @@ jobs:
   syntax:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - name: PHP syntax
@@ -20,28 +20,31 @@ jobs:
   backend-tests:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_mysql, curl, zip
+          extensions: mbstring, pdo_mysql, pdo_sqlite, curl, zip
           tools: composer:v2
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-scripts
       - run: vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
-      - run: vendor/bin/phpunit -c phpunit-support.xml
+      - name: Support desk tests
+        if: ${{ !cancelled() }}
+        run: vendor/bin/phpunit -c phpunit-support.xml
   frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - run: npm install --global yarn@1.22.22
       - run: yarn install --frozen-lockfile
       - run: yarn tsc
       - run: yarn build:production
+      - run: test -s public/assets/manifest.json

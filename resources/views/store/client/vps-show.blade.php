@@ -216,7 +216,7 @@
                         </div>
                         <p id="nvpPasswordMessage" class="nvp-password-feedback" role="status" aria-live="polite">
                             @if($passwordResetPending)
-                                Afventer ny kode efter nulstilling. Tryk Vis for at kontrollere status.
+                                Nulstillingen kan stadig være under behandling hos Flax. Tryk Vis for at hente den registrerede kode. En ny nulstilling er midlertidigt blokeret.
                             @else
                                 Hentes sikkert fra Nodexas VPS-system, når du trykker Vis.
                             @endif

@@ -1,6 +1,19 @@
 {
-  "latest": "1.8.1",
+  "latest": "1.8.2",
   "releases": [
+    {
+      "version": "1.8.2",
+      "date": "2026-11-29",
+      "type": "fix",
+      "title": "Build, database input and test stability",
+      "changes": [
+        "Frontend-build opretter automatisk public/assets på en ren installation.",
+        "Database Browser bevarer mellemrum, tomme strenge og NULL i rækkeværdier og primærnøgler; almindelige formularer normaliseres som før.",
+        "AdminPermission-test bruger en rigtig Eloquent-testmodel med identifikator. Nye regressionstests kontrollerer databaseinput.",
+        "GitHub Actions opgraderet, supporttests køres også hvis unit-tests fejler, og frontend-manifest kontrolleres.",
+        "VPS-køstatus forklares uden at påstå, at Flax har bekræftet OS-nulstilling."
+      ]
+    },
     {
       "version": "1.8.1",
       "date": "2026-11-29",
