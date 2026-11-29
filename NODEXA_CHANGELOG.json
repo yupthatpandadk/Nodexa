@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.38",
+  "latest": "1.7.39",
   "releases": [
+    {
+      "version": "1.7.39",
+      "date": "2026-11-29",
+      "type": "feature",
+      "title": "Brugerdefineret logo i Admin Settings",
+      "changes": [
+        "Upload, vis og nulstil logo under Admin → Settings, uafhængigt af favicon.",
+        "Logoet vises i adminpanelet, serverpanelet, login samt hjemmesidens header og footer.",
+        "Transparent PNG, JPG og WebP understøttes med validering af filstørrelse og dimensioner. Logoet gemmes uden for webroden og bevares ved almindelige opdateringer."
+      ]
+    },
     {
       "version": "1.7.38",
       "date": "2026-11-29",
