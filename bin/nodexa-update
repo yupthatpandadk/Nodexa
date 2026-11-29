@@ -210,7 +210,7 @@ chown -R www-data:www-data storage bootstrap/cache public/assets 2>/dev/null || 
 chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
 
 progress 97 "Bringing Nodexa online…"
-php artisan up || true
+php artisan up
 
 # PHP-FPM can retain the previous controller in OPcache. Reload only known
 # active service versions, never arbitrary shell commands from the web.
