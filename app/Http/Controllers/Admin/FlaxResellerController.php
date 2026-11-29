@@ -38,8 +38,9 @@ class FlaxResellerController extends Controller
     ) {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $showArchived = $request->boolean('archived');
         $settings = $this->flax->getSettings();
         $products = DB::table('nodexa_flax_products')->orderBy('sort_order')->orderBy('monthly_price')->get();
         $templates = DB::table('nodexa_flax_os_templates')->orderBy('name')->orderBy('version')->get();
@@ -49,6 +50,17 @@ class FlaxResellerController extends Controller
             ->leftJoin('nodexa_subscriptions as sub', 'sub.id', '=', 's.subscription_id')
             ->leftJoin('nodexa_invoices as i', 'i.id', '=', 's.first_invoice_id')
             ->where('s.status', '!=', 'cancelled')
+            ->when($showArchived, function ($query) {
+                $query->whereNotNull('s.admin_archived_at')
+                    ->whereNull('s.upstream_server_id')
+                    ->whereNull('s.provisioned_at');
+            }, function ($query) {
+                $query->where(function ($query) {
+                    $query->whereNull('s.admin_archived_at')
+                        ->orWhereNotNull('s.upstream_server_id')
+                        ->orWhereNotNull('s.provisioned_at');
+                });
+            })
             ->select([
                 's.*',
                 'u.email as user_email',
@@ -79,6 +91,7 @@ class FlaxResellerController extends Controller
         foreach ($services as $service) {
             $service->primary_ip = $this->flax->primaryIp($service->server_info);
             $service->remote_running = $this->flax->remoteRunning($service->server_info);
+            $service->can_archive_order = $this->removal->canArchiveVpsOrder($service);
             $service->can_remove_order = !$service->checkout_id && $service->subscription_status === 'pending'
                 && $this->removal->canRemoveUnpaidVpsOrder($service, (object) [
                     'status' => $service->invoice_status,
@@ -94,6 +107,7 @@ class FlaxResellerController extends Controller
             'products' => $products,
             'templates' => $templates,
             'services' => $services,
+            'showArchived' => $showArchived,
         ]);
     }
 
@@ -323,11 +337,11 @@ class FlaxResellerController extends Controller
     public function serviceAction(Request $request, int $service): RedirectResponse
     {
         $data = $request->validate([
-            'action' => 'required|in:sync,retry,boot,shutdown,restart,poweroff,suspend,unsuspend,terminate,remove_order',
+            'action' => 'required|in:sync,retry,boot,shutdown,restart,poweroff,suspend,unsuspend,terminate,remove_order,archive_order,restore_order',
         ]);
 
-        if ($data['action'] === 'remove_order') {
-            return $this->removeOrder($request, $service);
+        if (in_array($data['action'], ['remove_order', 'archive_order', 'restore_order'], true)) {
+            return $this->changeOrder($request, $service, $data['action']);
         }
 
         try {
@@ -350,30 +364,40 @@ class FlaxResellerController extends Controller
         return back()->with('success', 'VPS-handlingen "' . $data['action'] . '" er udført.');
     }
 
-    private function removeOrder(Request $request, int $serviceId): RedirectResponse
+    private function changeOrder(Request $request, int $serviceId, string $action): RedirectResponse
     {
         try {
-            $this->removal->removeUnpaidVpsOrder($serviceId);
+            if ($action === 'remove_order') {
+                $this->removal->removeUnpaidVpsOrder($serviceId);
+            } else {
+                $this->removal->setVpsOrderArchived($serviceId, $action === 'archive_order');
+            }
         } catch (QueryException $exception) {
             report($exception);
 
-            return back()->withErrors(['flax' => 'VPS-ordren kunne ikke slettes. Prøv igen.']);
+            return back()->withErrors(['flax' => 'VPS-ordren kunne ikke opdateres. Prøv igen.']);
         } catch (RuntimeException $exception) {
             return back()->withErrors(['flax' => $exception->getMessage()]);
         }
 
+        [$auditAction, $auditDescription, $message] = match ($action) {
+            'remove_order' => ['order_cancelled', 'Unpaid VPS order cancelled', 'VPS-ordren er annulleret og fjernet fra VPS-listen.'],
+            'archive_order' => ['order_archived', 'VPS order archived in admin', 'VPS-ordren er flyttet til arkivet.'],
+            'restore_order' => ['order_restored', 'VPS order restored in admin', 'VPS-ordren er tilbage på listen.'],
+        };
+
         $this->events->audit(
             $request->user()->id,
             'flax_reseller',
-            'service.order_cancelled',
-            'Unpaid VPS order cancelled',
+            'service.' . $auditAction,
+            $auditDescription,
             'flax_service',
             $serviceId,
             [],
             $request
         );
 
-        return back()->with('success', 'VPS-ordren er annulleret og fjernet fra VPS-listen.');
+        return back()->with('success', $message);
     }
 
     private function validateProduct(Request $request): array

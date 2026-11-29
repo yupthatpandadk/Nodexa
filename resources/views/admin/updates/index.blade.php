@@ -140,7 +140,7 @@
             <div class="nx-updates__progress {{ $updateFailed ? 'is-error' : '' }}" id="nodexa-update-progress" style="{{ $showProgress ? '' : 'display:none' }}" aria-live="polite">
                 <div class="nx-updates__progress-header">
                     <h4 id="nodexa-progress-step">{{ $progressStep }}</h4>
-                    <strong id="nodexa-progress-percent">{{ $updateFailed ? 'Fejlet' : $progressValue.'%' }}</strong>
+                    <strong id="nodexa-progress-percent">{{ $updateFailed ? ($progressValue < 100 ? 'Fejlet ved '.$progressValue.' %' : 'Fejlet') : $progressValue.'%' }}</strong>
                 </div>
                 <div class="nx-updates__track" id="nodexa-progress-track" role="progressbar" aria-label="Opdateringsfremdrift" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressValue }}">
                     <div class="nx-updates__track-fill" id="nodexa-progress-bar" style="width:{{ $progressValue }}%"></div>
@@ -285,7 +285,7 @@
 
                 if (data.status === 'failed' || (!data.running && (data.status === 'queued' || data.status === 'running'))) {
                     if (wrapper) wrapper.classList.add('is-error');
-                    if (percent) percent.textContent = 'Fejlet';
+                    if (percent) percent.textContent = value < 100 ? 'Fejlet ved ' + value + ' %' : 'Fejlet';
                     if (data.status !== 'failed' && step) step.textContent = 'Opdateringen stoppede uventet. Kontrollér loggen.';
                     updateState('Opdatering fejlede', 'error');
                     window.setTimeout(function () { window.location.reload(); }, 1200);

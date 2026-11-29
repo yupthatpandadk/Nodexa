@@ -29,8 +29,15 @@ json_escape() {
     php -r 'echo json_encode($argv[1], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);' "$1"
 }
 
+LAST_PERCENT=0
+LAST_STEP="Forbereder opdatering…"
+
 progress() {
     local percent="$1" step="$2" status="${3:-running}"
+    if [ "$status" = "running" ]; then
+        LAST_PERCENT="$percent"
+        LAST_STEP="$step"
+    fi
     printf '{"percent":%s,"step":%s,"status":%s,"updated_at":%s,"pid":%s}\n' \
         "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$(date -Is)")" "$$" > "$PROGRESS"
 }
@@ -45,9 +52,9 @@ fail() {
     local line="${1:-?}" code="${2:-1}"
     log "ERROR: update failed at line $line (exit $code)."
     if [ "$PERMISSION_ERROR" -eq 1 ]; then
-        progress 100 "Opdateringen mangler skriverettigheder. Kontrollér systemd-tjenesten eller opdatér med sudo via SSH." failed
+        progress "$LAST_PERCENT" "Opdateringen mangler skriverettigheder ved trinnet: $LAST_STEP" failed
     else
-        progress 100 "Update failed. See update log." failed
+        progress "$LAST_PERCENT" "Fejl under trinnet: $LAST_STEP Se aktivitetsloggen." failed
     fi
     php artisan up >/dev/null 2>&1 || true
 }

@@ -161,8 +161,13 @@
     </div>
 </div>
 
-<div class="box">
-    <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-server"></i> Flax VPS-services</h3><span class="badge pull-right">{{ $services->count() }}</span></div>
+<div class="box" id="vps-services">
+    <div class="box-header with-border">
+        <h3 class="box-title"><i class="fa fa-server"></i> {{ $showArchived ? 'Arkiverede VPS-ordrer' : 'Flax VPS-services' }}</h3>
+        <a class="btn btn-default btn-xs pull-right" href="{{ route('admin.flax-reseller', $showArchived ? [] : ['archived' => 1]) }}#vps-services">
+            {{ $showArchived ? 'Vis VPS-listen' : 'Vis arkiv' }}
+        </a>
+    </div>
     <div class="box-body table-responsive">
         <table class="table table-hover">
             <tr><th>#</th><th>Kunde</th><th>VPS</th><th>Upstream</th><th>Pris</th><th>Status</th><th>Næste faktura</th><th>Handling</th></tr>
@@ -170,18 +175,37 @@
                 <tr>
                     <td>#{{ $service->id }}</td>
                     <td>{{ $service->user_email ?: $service->username }}</td>
-                    <td><strong>{{ $service->hostname }}</strong><br><small>{{ $service->product_name }} @if($service->primary_ip)· {{ $service->primary_ip }}@endif</small></td>
+                    <td>
+                        <strong>{{ $service->hostname }}</strong><br>
+                        <small>{{ $service->product_name }} @if($service->primary_ip)· {{ $service->primary_ip }}@endif</small>
+                        @if($showArchived || $service->can_archive_order)
+                            <div class="flax-order-actions">
+                                @if(!$showArchived && $service->can_remove_order)
+                                    <form method="POST" action="{{ route('admin.flax.services.action', $service->id) }}" onsubmit="return confirm('Slet VPS-ordren og annullér fakturaen?')">
+                                        @csrf
+                                        <input type="hidden" name="action" value="remove_order">
+                                        <button type="submit" class="btn btn-danger btn-xs">Slet ordre</button>
+                                    </form>
+                                @endif
+                                <form method="POST" action="{{ route('admin.flax.services.action', $service->id) }}"
+                                    @unless($showArchived) onsubmit="return confirm('Flyt VPS-ordren til arkivet? Betaling, faktura og abonnement ændres ikke.')" @endunless>
+                                    @csrf
+                                    <input type="hidden" name="action" value="{{ $showArchived ? 'restore_order' : 'archive_order' }}">
+                                    <button type="submit" class="btn btn-default btn-xs">{{ $showArchived ? 'Gendan' : 'Arkivér ordre' }}</button>
+                                </form>
+                            </div>
+                        @endif
+                    </td>
                     <td>@if($service->upstream_server_id)<code>{{ $service->upstream_server_id }}</code>@else<span class="text-muted">Ikke provisioneret</span>@endif<br>@if($service->upstream_price !== null)<small>Flax cost: {{ number_format((float)$service->upstream_price,2,',','.') }}</small>@endif</td>
                     <td>{{ number_format((float)$service->retail_price,2,',','.') }} {{ $service->product_currency }}/md</td>
                     <td><span class="label {{ $service->status==='active'?'label-success':($service->status==='suspended'?'label-danger':($service->status==='provisioning_failed'?'label-danger':'label-warning')) }}">{{ $service->status }}</span>@if($service->last_error)<br><small class="text-danger">{{ \Illuminate\Support\Str::limit($service->last_error,90) }}</small>@endif</td>
                     <td>{{ $service->next_invoice_at ? \Carbon\Carbon::parse($service->next_invoice_at)->format('d.m.Y') : '—' }}</td>
                     <td style="min-width:190px">
                         <form method="POST" action="{{ route('admin.flax.services.action',$service->id) }}">@csrf
-                            <select class="form-control input-sm" name="action" onchange="if((this.value==='terminate'&&!confirm('Terminate VPS hos Flax permanent?'))||(this.value==='remove_order'&&!confirm('Slet VPS-ordren og annullér fakturaen?'))){this.value='';return;} if(this.value)this.form.requestSubmit()">
+                            <select class="form-control input-sm" name="action" onchange="if(this.value==='terminate'&&!confirm('Terminate VPS hos Flax permanent?')){this.value='';return;} if(this.value)this.form.requestSubmit()">
                                 <option value="">Handling…</option>
                                 <option value="sync">Synk status</option>
                                 @if(!$service->upstream_server_id)<option value="retry">Retry provisioning</option>@endif
-                                @if($service->can_remove_order)<option value="remove_order">Slet ordre</option>@endif
                                 @if($service->upstream_server_id)
                                 <option value="boot">Start</option><option value="shutdown">Shutdown</option><option value="restart">Restart</option><option value="poweroff">Force poweroff</option>
                                 @if($service->status==='suspended')<option value="unsuspend">Unsuspend</option>@else<option value="suspend">Suspend</option>@endif
@@ -206,6 +230,7 @@
 </div>
 
 <style>
+.flax-order-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .flax-product-item {
     position: relative;
     padding: 16px 0;
