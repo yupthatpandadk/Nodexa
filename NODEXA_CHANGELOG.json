@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.42",
+  "latest": "1.7.43",
   "releases": [
+    {
+      "version": "1.7.43",
+      "date": "2026-11-29",
+      "type": "feature",
+      "title": "Gensend VPS-mail og password-reset besked",
+      "changes": [
+        "Mail Center har en særskilt søgbar VPS-liste med Resend for aktive, provisionerede VPS'er. Kun autoriserede administratorer kan sende til den registrerede ejer.",
+        "Kunden modtager automatisk en sikkerhedsmail efter accepteret password-reset med VPS-ID, hostname, brugernavn, tidspunkt, status og link til kontrolpanelet. Mailen indeholder ikke adgangskoden.",
+        "SMTP-fejl ændrer ikke password-reset resultatet; manuel gensendelse viser fejl, hvis levering til SMTP ikke lykkes."
+      ]
+    },
     {
       "version": "1.7.42",
       "date": "2026-11-29",
