@@ -347,6 +347,22 @@ class FlaxResellerService
                     '/client/vps'
                 );
 
+                // Mail delivery is best-effort and must never mark a paid VPS
+                // as failed. Send after the successful local transaction, not on renewal.
+                try {
+                    $serviceId = (int) $service->id;
+                    $ownerId = (int) $service->user_id;
+                    DB::afterCommit(function () use ($serviceId, $ownerId) {
+                        try {
+                            app(VpsDeliveryMailService::class)->send($serviceId, $ownerId, $this);
+                        } catch (\Throwable) {
+                            // No credential or message details may enter logs.
+                        }
+                    });
+                } catch (\Throwable) {
+                    // Notification failure does not alter provisioning.
+                }
+
                 $this->events->emit('flax_vps.provisioned', [
                     'service_id' => $service->id,
                     'upstream_server_id' => (string) $serverId,
