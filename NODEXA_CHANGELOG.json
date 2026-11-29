@@ -1,6 +1,16 @@
 {
-  "latest": "1.7.43",
+  "latest": "1.7.44",
   "releases": [
+    {
+      "version": "1.7.44",
+      "date": "2026-11-29",
+      "type": "fix",
+      "title": "Nyt responsivt design til VPS-leveringsmail",
+      "changes": [
+        "Mobilvenlig mailskabelon med separate server- og loginsektioner, fuld bredde til værdier og adgangskode samt tydelig oprettet-status.",
+        "Bevarer logo, branding, sikkerhedsbesked og eksisterende mailindstillinger; forbedrer læsbarhed og kontrolpanelknappen."
+      ]
+    },
     {
       "version": "1.7.43",
       "date": "2026-11-29",
