@@ -1,4 +1,6 @@
-@php($nodexaFaviconUrl = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url())
+@php
+    $nodexaFaviconUrl = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url();
+@endphp
 @if($nodexaFaviconUrl)
     <link rel="icon" href="{{ $nodexaFaviconUrl }}">
     <link rel="shortcut icon" href="{{ $nodexaFaviconUrl }}">
