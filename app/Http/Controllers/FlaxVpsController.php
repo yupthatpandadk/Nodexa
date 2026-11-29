@@ -390,6 +390,10 @@ class FlaxVpsController extends Controller
                         'updated_at' => now(),
                     ]);
 
+                app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->notifyPasswordReset(
+                    $service, (int) $request->user()->id, $osUser, !empty($result['queued'])
+                );
+
                 $message = !empty($result['queued'])
                     ? 'Nulstillingen er sat i kø, men den nye adgangskode er allerede gemt i VPS-systemet. Den kan vises i Nodexa og bliver anvendelig, når serveren har gennemført nulstillingen.'
                     : 'VPS-passwordet er nulstillet og gemt krypteret i Nodexa. Tryk Vis for at hente den senest gemte adgangskode.';
@@ -420,6 +424,10 @@ class FlaxVpsController extends Controller
                     'credential_reset_previous_hash' => $previousHash,
                     'updated_at' => now(),
                 ]);
+
+            app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->notifyPasswordReset(
+                $service, (int) $request->user()->id, $osUser, true
+            );
 
             return redirect()->route('store.client.vps.show', $service)
                 ->with('success', 'Nulstilling er startet. Den nye adgangskode er endnu ikke tilgængelig. Tryk Vis password igen om lidt for at hente den automatisk.');
