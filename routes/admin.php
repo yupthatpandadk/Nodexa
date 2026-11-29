@@ -191,6 +191,8 @@ Route::group(['prefix' => 'databases'], function () {
 */
 Route::group(['prefix' => 'settings'], function () {
     Route::get('/', [Admin\Settings\IndexController::class, 'index'])->name('admin.settings');
+    Route::post('/favicon', [Admin\Settings\FaviconController::class, 'update'])->name('admin.settings.favicon.update');
+    Route::delete('/favicon', [Admin\Settings\FaviconController::class, 'reset'])->name('admin.settings.favicon.reset');
     Route::get('/mail', [Admin\Settings\MailController::class, 'index'])->name('admin.settings.mail');
     Route::get('/advanced', [Admin\Settings\AdvancedController::class, 'index'])->name('admin.settings.advanced');
     Route::get('/themes', [Admin\Settings\ThemesController::class, 'index'])->name('admin.settings.themes');
