@@ -1,6 +1,19 @@
 {
-  "latest": "1.8.0",
+  "latest": "1.8.1",
   "releases": [
+    {
+      "version": "1.8.1",
+      "date": "2026-11-29",
+      "type": "fix",
+      "title": "Stability & Bug Fix Update",
+      "changes": [
+        "Minecraft Server Chat: rettet TypeScript-fejl i chatbeskeder.",
+        "Domain installer: fjernet duplikeret, ugyldig Bash-kode.",
+        "Database Manager: sammensatte primærnøgler, sikker rækkeidentifikation, sidetal, fejlhåndtering og beskyttelse mod gamle svar ved tabelskift.",
+        "VPS Password Reset: minimum 15 minutters ventetid ved uafklaret køstatus; ny adgangskode kan vises, når Flax returnerer den.",
+        "CI: isoleret Laravel-testbootstrap, rettede testmodeller og supporttests."
+      ]
+    },
     {
       "version": "1.8.0",
       "date": "2026-11-29",

@@ -21,7 +21,7 @@ export default ({ database, onBack }: Props) => {
     const [rowsError, setRowsError] = useState('');
     const [rowsLoading, setRowsLoading] = useState(false);
     const rowRequest = useRef(0);
-    const rowKeys = (row: any) => Object.fromEntries(primaryKeys.map(key => [key, row[key]]));
+    const rowKeys = (row: any) => primaryKeys.reduce<Record<string, any>>((keys, key) => { keys[key] = row[key]; return keys; }, Object.create(null));
     const [appliedSearch, setAppliedSearch] = useState('');
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);

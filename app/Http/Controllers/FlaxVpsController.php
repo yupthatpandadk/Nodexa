@@ -331,7 +331,7 @@ class FlaxVpsController extends Controller
 
         if (!empty($owned->credential_reset_pending_at)) {
             return back()->withErrors([
-                'vps' => 'En nulstilling afventer stadig nyt password. Tryk Hent / Vis i stedet for at nulstille igen.',
+                'vps' => 'En nulstilling afventer stadig. Vent mindst 15 minutter og tryk Hent / Vis for at kontrollere adgangskoden før et nyt forsøg.',
             ]);
         }
 
@@ -381,8 +381,8 @@ class FlaxVpsController extends Controller
                     ->where('user_id', $request->user()->id)
                     ->update([
                         'credential_password_encrypted' => Crypt::encryptString($newPassword),
-                        'credential_reset_pending_at' => null,
-                        'credential_reset_previous_hash' => null,
+                        'credential_reset_pending_at' => !empty($result['queued']) ? now() : null,
+                        'credential_reset_previous_hash' => !empty($result['queued']) ? ($result['previous_hash'] ?? $previousHash) : null,
                         'updated_at' => now(),
                     ]);
 
@@ -553,17 +553,23 @@ class FlaxVpsController extends Controller
                     }
                 }
 
+                // Flax can publish a fresh password before the OS has applied it.
+                // Do not allow another reset immediately just because a new
+                // stored credential is visible. The provider exposes no verified
+                // queue completion API, so retain a minimum 15-minute cooldown.
+                $hold = !empty($current->credential_reset_pending_at)
+                    && \Carbon\Carbon::parse($current->credential_reset_pending_at)->greaterThan(now()->subMinutes(15));
                 DB::table('nodexa_flax_services')
                     ->where('id', $service)
                     ->where('user_id', $userId)
                     ->update([
                         'credential_password_encrypted' => Crypt::encryptString($remote),
-                        'credential_reset_pending_at' => null,
-                        'credential_reset_previous_hash' => null,
+                        'credential_reset_pending_at' => $hold ? $current->credential_reset_pending_at : null,
+                        'credential_reset_previous_hash' => $hold ? $current->credential_reset_previous_hash : null,
                         'updated_at' => now(),
                     ]);
 
-                return 'ready';
+                return $hold ? 'cooldown' : 'ready';
             }, 3);
 
             if ($decision === 'missing') {
@@ -582,7 +588,9 @@ class FlaxVpsController extends Controller
             return response()->json([
                 'password' => $remote,
                 'source' => 'provider',
-                'message' => 'Senest gemte VPS-password blev hentet automatisk.',
+                'message' => $decision === 'cooldown'
+                    ? 'Ny adgangskode hentet. Nulstillingen kan stadig være under behandling. Ny nulstilling er midlertidigt blokeret.'
+                    : 'Senest gemte VPS-password blev hentet automatisk.',
             ])->header('Cache-Control', 'private, no-store, max-age=0')
                 ->header('Pragma', 'no-cache')
                 ->header('X-Content-Type-Options', 'nosniff');
