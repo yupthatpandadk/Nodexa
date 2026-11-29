@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.31",
+  "latest": "1.7.32",
   "releases": [
+    {
+      "version": "1.7.32",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "Update Center – versionskontrol og fremdrift",
+      "changes": [
+        "Versionskontrollen og installationsknappen bruger de samme kilder til at bekræfte den seneste version.",
+        "Update Center bliver på siden ved opstart og genoptager statusvisningen, når panelet er tilgængeligt igen efter vedligeholdelse.",
+        "Samtidige forsøg på at starte en opdatering håndteres, og updateren viser fejl, hvis Laravel ikke kommer online igen."
+      ]
+    },
     {
       "version": "1.7.31",
       "date": "2026-11-29",

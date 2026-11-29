@@ -17,13 +17,15 @@
 
 @section('content')
 @php
-    $updateAvailable = $latest && $installed !== 'dev' && version_compare($latest, $installed, '>');
-    $canUpdate = !$running && $latest && ($updateAvailable || $updateFailed);
-    $retryIncomplete = $updateFailed && !$updateAvailable;
+    $updateAvailable = $latest && ($installed === 'dev' || version_compare($latest, $installed, '>'));
+    $retryIncomplete = $canUpdate && $updateFailed && !$updateAvailable;
     $showProgress = $running || $updateFailed;
     $progressDetails = is_array($lastProgress ?? null) ? $lastProgress : [];
     $progressValue = max(0, min(100, (int) ($progressDetails['percent'] ?? ($running ? 1 : 0))));
     $progressStep = (string) ($progressDetails['step'] ?? ($running ? 'Forbereder opdatering…' : 'Tidligere opdatering blev afbrudt.'));
+    if ($updateFailed && in_array($progressDetails['status'] ?? '', ['queued', 'running'], true)) {
+        $progressStep = 'Opdateringen blev afbrudt. Kontrollér loggen.';
+    }
     $stateType = $running ? 'running' : ($updateFailed ? 'error' : ($updateAvailable ? 'available' : ($latest ? 'success' : 'unknown')));
     $stateLabel = $running ? 'Opdaterer' : ($updateFailed ? 'Opdatering fejlede' : ($updateAvailable ? 'Ny version' : ($latest ? 'Opdateret' : 'Ukendt status')));
     $lastReleases = array_slice($releases, 0, 10);
@@ -131,6 +133,7 @@
                     </form>
                     <a class="nx-updates__button" href="#nx-release-title"><i class="fa fa-list-ul" aria-hidden="true"></i> Se ændringer</a>
                 </div>
+                <p id="nodexa-update-start-message" role="status" hidden></p>
                 <p class="nx-updates__help"><i class="fa fa-shield" aria-hidden="true"></i> Opdateringer startes via den beskyttede Nodexa-opdateringstjeneste. Kontrolpanelet kan kortvarigt være i vedligeholdelsestilstand.</p>
             </div>
 
@@ -142,7 +145,7 @@
                 <div class="nx-updates__track" id="nodexa-progress-track" role="progressbar" aria-label="Opdateringsfremdrift" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressValue }}">
                     <div class="nx-updates__track-fill" id="nodexa-progress-bar" style="width:{{ $progressValue }}%"></div>
                 </div>
-                <p class="nx-updates__progress-note">Fremdriften opdateres automatisk, så længe opdateringen kører.</p>
+                <p class="nx-updates__progress-note" id="nodexa-progress-note">Fremdriften opdateres automatisk. Status kan midlertidigt være utilgængelig under vedligeholdelse.</p>
             </div>
         </section>
 
@@ -157,7 +160,7 @@
                 </button>
             </div>
             <div class="nx-updates__log-body">
-                <p class="nx-updates__log-meta"><i class="fa fa-info-circle" aria-hidden="true"></i> Viser de sidste loglinjer. Brug Opdater status for at hente nyere linjer.</p>
+                <p class="nx-updates__log-meta"><i class="fa fa-info-circle" aria-hidden="true"></i> Viser de sidste loglinjer. Vælg Genindlæs for at hente nyere linjer.</p>
                 @if($logMayBeStale ?? false)
                     <div class="nx-updates__notice nx-updates__notice--warning" role="status">
                         <i class="fa fa-exclamation-triangle" aria-hidden="true"></i>
@@ -251,6 +254,9 @@
     var bar = document.getElementById('nodexa-progress-bar');
     var track = document.getElementById('nodexa-progress-track');
     var status = document.getElementById('nodexa-update-status');
+    var note = document.getElementById('nodexa-progress-note');
+    var form = document.getElementById('nodexa-update-form');
+    var startMessage = document.getElementById('nodexa-update-start-message');
 
     function updateState(text, variant) {
         if (!status) return;
@@ -261,10 +267,15 @@
     function pollProgress() {
         fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' }, cache: 'no-store' })
             .then(function (response) {
+                if (response.redirected || response.status === 401 || response.status === 403 || response.status === 419) {
+                    if (note) note.textContent = 'Status kræver en aktiv administratorsession. Genindlæs siden.';
+                    return null;
+                }
                 if (!response.ok) throw new Error('Could not retrieve update progress');
                 return response.json();
             })
             .then(function (data) {
+                if (!data) return;
                 var value = Math.max(0, Math.min(100, Number.parseInt(data.percent, 10) || 0));
                 if (wrapper) wrapper.style.display = 'block';
                 if (bar) bar.style.width = value + '%';
@@ -277,6 +288,7 @@
                     if (percent) percent.textContent = 'Fejlet';
                     if (data.status !== 'failed' && step) step.textContent = 'Opdateringen stoppede uventet. Kontrollér loggen.';
                     updateState('Opdatering fejlede', 'error');
+                    window.setTimeout(function () { window.location.reload(); }, 1200);
                     return;
                 }
 
@@ -288,12 +300,17 @@
                 }
 
                 if (data.running || data.status === 'queued') {
+                    if (note) note.textContent = 'Fremdriften opdateres automatisk.';
                     updateState('Opdaterer', 'running');
                     window.setTimeout(pollProgress, 1200);
+                    return;
                 }
+
+                window.location.reload();
             })
             .catch(function () {
-                if (running) window.setTimeout(pollProgress, 3000);
+                if (note) note.textContent = 'Venter på forbindelse til panelet. Status hentes igen automatisk.';
+                window.setTimeout(pollProgress, 3000);
             });
     }
 
@@ -309,6 +326,48 @@
                 button.textContent = successText;
                 window.setTimeout(function () { button.innerHTML = previous; }, 1800);
             }).catch(function () { /* Clipboard may be blocked by the browser. */ });
+        });
+    }
+
+    if (form && startMessage && typeof window.fetch === 'function') {
+        form.addEventListener('submit', function (event) {
+            if (event.defaultPrevented) return;
+            event.preventDefault();
+            var button = form.querySelector('button[type="submit"]');
+            if (button.disabled) return;
+            button.disabled = true;
+            startMessage.hidden = false;
+            startMessage.textContent = 'Starter opdateringen…';
+
+            // Keep this page open so maintenance cannot interrupt the POST
+            // with a redirect to a page that is temporarily unavailable.
+            var tokenRefresh = window.NodexaCsrf ? window.NodexaCsrf.refresh(true).catch(function () {}) : Promise.resolve();
+            tokenRefresh.then(function () {
+                return fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json' }
+                });
+            }).then(function (response) {
+                if (response.redirected || response.status === 401 || response.status === 403 || response.status === 419) {
+                    throw new Error('Opdateringen kræver en aktiv administratorsession. Genindlæs siden.');
+                }
+                return response.json();
+            }).then(function (data) {
+                startMessage.textContent = data.message;
+                if (data.queued) {
+                    updateState('Opdaterer', 'running');
+                    pollProgress();
+                    return;
+                }
+                button.disabled = false;
+            }).catch(function (error) {
+                startMessage.textContent = error instanceof SyntaxError
+                    ? 'Panelet kunne ikke bekræfte opstarten. Genindlæs siden for at se status.'
+                    : (error.message || 'Kunne ikke kontakte panelet. Genindlæs siden for at se status.');
+                button.disabled = false;
+            });
         });
     }
 
