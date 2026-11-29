@@ -80,7 +80,7 @@
                 <table class="table table-condensed">
                     <tr><th>Ordre</th><th>Kunde</th><th>Beløb</th><th>Status</th><th></th></tr>
                     @forelse($cartCheckouts as $cartCheckout)
-                    <tr>
+                    <tr id="checkout-{{ $cartCheckout->id }}">
                         <td><strong>{{ $cartCheckout->number }}</strong></td>
                         <td>{{ $cartCheckout->user_email }}</td>
                         <td>{{ number_format((float)$cartCheckout->total,2,',','.') }} {{ $cartCheckout->currency }}</td>

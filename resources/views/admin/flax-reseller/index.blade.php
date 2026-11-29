@@ -177,10 +177,11 @@
                     <td>{{ $service->next_invoice_at ? \Carbon\Carbon::parse($service->next_invoice_at)->format('d.m.Y') : '—' }}</td>
                     <td style="min-width:190px">
                         <form method="POST" action="{{ route('admin.flax.services.action',$service->id) }}">@csrf
-                            <select class="form-control input-sm" name="action" onchange="if(this.value==='terminate'&&!confirm('Terminate VPS hos Flax permanent?')){this.value='';return;} if(this.value)this.form.submit()">
+                            <select class="form-control input-sm" name="action" onchange="if((this.value==='terminate'&&!confirm('Terminate VPS hos Flax permanent?'))||(this.value==='remove_order'&&!confirm('Slet VPS-ordren og annullér fakturaen?'))){this.value='';return;} if(this.value)this.form.requestSubmit()">
                                 <option value="">Handling…</option>
                                 <option value="sync">Synk status</option>
                                 @if(!$service->upstream_server_id)<option value="retry">Retry provisioning</option>@endif
+                                @if($service->can_remove_order)<option value="remove_order">Slet ordre</option>@endif
                                 @if($service->upstream_server_id)
                                 <option value="boot">Start</option><option value="shutdown">Shutdown</option><option value="restart">Restart</option><option value="poweroff">Force poweroff</option>
                                 @if($service->status==='suspended')<option value="unsuspend">Unsuspend</option>@else<option value="suspend">Suspend</option>@endif
@@ -188,6 +189,13 @@
                                 @endif
                             </select>
                         </form>
+                        @if($service->status === 'provisioning_failed' && !$service->can_remove_order && $service->invoice_status === 'paid')
+                            @if($service->checkout_id && (auth()->user()->root_admin || auth()->user()->hasPermission('operations.view')))
+                                <a class="btn btn-link btn-xs" href="{{ route('admin.operations') }}#checkout-{{ $service->checkout_id }}">Åbn ordre til refundering</a>
+                            @else
+                                <small class="text-muted">Betalt ordre · kræver refundering</small>
+                            @endif
+                        @endif
                     </td>
                 </tr>
             @empty

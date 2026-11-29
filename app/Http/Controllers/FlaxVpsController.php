@@ -124,6 +124,7 @@ class FlaxVpsController extends Controller
     public function client(Request $request): View
     {
         $services = DB::table('nodexa_flax_services as s')
+            ->where('s.status', '!=', 'cancelled')
             ->join('nodexa_flax_products as p', 'p.id', '=', 's.product_id')
             ->leftJoin('nodexa_flax_os_templates as os', 'os.upstream_id', '=', 's.os_template_id')
             ->leftJoin('nodexa_subscriptions as sub', 'sub.id', '=', 's.subscription_id')

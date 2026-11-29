@@ -351,6 +351,75 @@ class OrderRemovalService
         });
     }
 
+    public function canRemoveUnpaidVpsOrder(object $service, ?object $invoice): bool
+    {
+        return in_array($service->status, ['awaiting_payment', 'provisioning_failed'], true)
+            && !$service->upstream_server_id
+            && !$service->processing_invoice_id
+            && !$service->provisioned_at
+            && !$service->last_billed_invoice_id
+            && $invoice !== null
+            && in_array($invoice->status, ['unpaid', 'overdue'], true)
+            && !$invoice->paid_at
+            && !$invoice->payment_method
+            && !$invoice->payment_reference;
+    }
+
+    public function removeUnpaidVpsOrder(int $serviceId): void
+    {
+        DB::transaction(function () use ($serviceId) {
+            $service = DB::table('nodexa_flax_services')->where('id', $serviceId)->lockForUpdate()->first();
+            if (!$service) {
+                throw new RuntimeException('VPS-ordren blev ikke fundet.');
+            }
+
+            $subscription = DB::table('nodexa_subscriptions')
+                ->where('id', $service->subscription_id)
+                ->where('user_id', $service->user_id)
+                ->where('service_type', 'flax_vps')
+                ->where('service_reference', $serviceId)
+                ->where('status', 'pending')
+                ->lockForUpdate()
+                ->first();
+
+            if (!$subscription || DB::table('nodexa_cart_checkout_items')
+                ->where('type', 'flax_vps')
+                ->where('reference_id', $serviceId)
+                ->exists()
+            ) {
+                throw new RuntimeException('VPS-ordren skal håndteres via det tilknyttede abonnement eller checkout.');
+            }
+
+            $invoices = DB::table('nodexa_invoices')
+                ->where('subscription_id', $subscription->id)
+                ->lockForUpdate()
+                ->get();
+            $invoice = $invoices->first(fn ($invoice) => (int) $invoice->id === (int) $service->first_invoice_id);
+
+            if ($invoices->count() !== 1 || !$invoice || (int) $invoice->user_id !== (int) $service->user_id
+                || !$this->canRemoveUnpaidVpsOrder($service, $invoice)
+            ) {
+                throw new RuntimeException('Kun ubetalte VPS-ordrer uden aktiv provisionering kan slettes.');
+            }
+
+            DB::table('nodexa_flax_services')->where('id', $serviceId)->update([
+                'status' => 'cancelled',
+                'updated_at' => now(),
+            ]);
+            DB::table('nodexa_subscriptions')->where('id', $subscription->id)->update([
+                'status' => 'cancelled',
+                'cancel_at' => now(),
+                'next_invoice_at' => null,
+                'updated_at' => now(),
+            ]);
+            DB::table('nodexa_invoices')->where('id', $invoice->id)->update([
+                'status' => 'cancelled',
+                'hidden_from_client' => true,
+                'updated_at' => now(),
+            ]);
+        }, 3);
+    }
+
     private function assertUnpaidCheckout(object $checkout): void
     {
         if ($checkout->status !== 'awaiting_payment'
