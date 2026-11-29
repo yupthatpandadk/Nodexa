@@ -44,6 +44,8 @@ class RouteServiceProvider extends ServiceProvider
                 // Public, read-only image endpoint; uploads remain in the protected admin routes.
                 Route::get('/nodexa-brand/favicon', [\Pterodactyl\Http\Controllers\Admin\Settings\FaviconController::class, 'show'])
                     ->name('nodexa.favicon');
+                Route::get('/nodexa-brand/logo', [\Pterodactyl\Http\Controllers\Admin\Settings\LogoController::class, 'show'])
+                    ->name('nodexa.logo');
                 // Countdown/Maintenance gates apply to the public storefront and
                 // customer/server panel. Auth and Admin remain reachable so an
                 // authorized administrator can sign in and disable a gate.
