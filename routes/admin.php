@@ -123,6 +123,7 @@ Route::patch('/addons/{addon}', [Admin\AddonController::class, 'update'])->name(
 Route::get('/mail', [Admin\MailCenterController::class, 'index'])->name('admin.mail');
 Route::post('/mail/send', [Admin\MailCenterController::class, 'send'])->name('admin.mail.send');
 Route::post('/mail/vps-delivery', [Admin\MailCenterController::class, 'saveVpsDelivery'])->name('admin.mail.vps-delivery');
+Route::post('/mail/resend-vps/{service}', [Admin\MailCenterController::class, 'resendVps'])->whereNumber('service')->middleware('throttle:10,1')->name('admin.mail.resend-vps');
 Route::post('/mail/test', [Admin\MailCenterController::class, 'test'])->name('admin.mail.test');
 Route::post('/mail/resend-welcome/{user}', [Admin\MailCenterController::class, 'resendWelcome'])->name('admin.mail.resend-welcome');
 Route::post('/mail/resend-server/{server}', [Admin\MailCenterController::class, 'resendServer'])->name('admin.mail.resend-server');
