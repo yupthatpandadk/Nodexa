@@ -9,9 +9,7 @@
             <meta name="csrf-token" content="{{ csrf_token() }}">
             <meta name="robots" content="noindex">
             <meta name="theme-color" content="#080c18">
-            <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png">
-            <link rel="icon" type="image/png" href="/favicons/favicon-32x32.png" sizes="32x32">
-            <link rel="shortcut icon" href="/favicons/favicon.ico">
+            @include('partials.nodexa-favicon')
         @show
         @section('user-data')
             @if(!is_null(Auth::user()))
