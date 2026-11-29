@@ -94,8 +94,21 @@ command -v php >/dev/null || { log "ERROR: php is missing."; exit 1; }
 command -v composer >/dev/null || { log "ERROR: composer is missing."; exit 1; }
 [ -w "$ROOT" ] && [ -w .git ] || { log "ERROR: $(id -un) cannot write to $ROOT/.git."; exit 1; }
 
+# A root-managed askpass helper works with private repositories without
+# embedding credentials in remote URLs, Git config, arguments or logs.
+github_git() {
+    if [ -r /etc/nodexa/github-token ] && [ -x /etc/nodexa/github-askpass ]; then
+        LC_ALL=C GIT_ASKPASS=/etc/nodexa/github-askpass git -c credential.helper= "$@"
+    else
+        git "$@"
+    fi
+}
+
 progress 8 "Checking GitHub connection…"
-git ls-remote "$REMOTE" refs/heads/main >/dev/null
+if ! github_git ls-remote --exit-code "$REMOTE" refs/heads/main >/dev/null; then
+    log "ERROR: GitHub access failed. For a private repository, verify the read-only token and askpass helper in /etc/nodexa."
+    exit 1
+fi
 
 progress 12 "Creating rollback backup…"
 mkdir -p "$BACKUP"
@@ -104,7 +117,7 @@ git rev-parse HEAD > "$BACKUP/previous-commit"
 cp -a public/assets "$BACKUP/assets" 2>/dev/null || true
 
 progress 18 "Downloading Nodexa update…"
-git fetch --prune "$REMOTE" main
+github_git fetch --prune "$REMOTE" main
 TARGET="$(git rev-parse FETCH_HEAD)"
 CURRENT="$(git rev-parse HEAD)"
 log "Current commit: $CURRENT"
