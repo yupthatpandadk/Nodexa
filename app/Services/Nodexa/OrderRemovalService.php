@@ -57,6 +57,13 @@ class OrderRemovalService
 
             $this->assertUnpaidCheckout($locked);
 
+            // Another payment attempt may start while the external expiry call is in flight.
+            // Never archive a checkout with a new or unconfirmed session or hold.
+            if ($locked->stripe_session_id || $locked->stripe_status === 'creating' || $locked->wallet_hold_state === 'held'
+                || ((int) ($locked->stripe_attempt ?? 0) > 0 && $locked->stripe_status !== 'expired')) {
+                throw new RuntimeException('En ny betalingssession er aktiv eller uafklaret. Prøv igen efter bekræftet annullering.');
+            }
+
             // Coupon reservations are reversed only if nothing was paid.
             $this->cart->releaseCoupon($checkoutId);
 

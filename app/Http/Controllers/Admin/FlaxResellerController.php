@@ -217,7 +217,7 @@ class FlaxResellerController extends Controller
                     'slug' => $this->uniqueSlug($preset['name']),
                     'description' => 'Flax VirtFusion VPS package ' . $preset['name'] . '. Set your Nodexa retail price and resources before enabling.',
                     'upstream_product_id' => $preset['id'],
-                    'upstream_monthly_price' => $preset['price'],
+                    'upstream_monthly_price' => $preset['cost'],
                     'monthly_price' => $preset['list_price'],
                     'currency' => 'DKK',
                     'memory_mb' => $preset['memory_mb'],

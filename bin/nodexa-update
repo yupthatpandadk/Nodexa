@@ -7,9 +7,19 @@ LOG="$ROOT/storage/logs/nodexa-update.log"
 PROGRESS="$STATE_DIR/nodexa-update-progress.json"
 LOCK="$STATE_DIR/nodexa-update.lock"
 PIDFILE="$STATE_DIR/nodexa-update.pid"
-BACKUP="$STATE_DIR/nodexa-update-backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP=""
+CURRENT=""
+MAINTENANCE_ENTERED=0
+MIGRATION_STARTED=0
+SOURCE_CHANGED=0
+PREVIOUSLY_DOWN=0
 REMOTE="https://github.com/yupthatpandadk/Nodexa.git"
 
+# Keep this lock separate from the web-visible queue marker and never unlink it.
+if [ "$(id -u)" -ne 0 ]; then echo "Nodexa updater requires root." >&2; exit 1; fi
+command -v flock >/dev/null || { echo "flock is required." >&2; exit 1; }
+exec 9>/run/lock/nodexa-update-exclusive.lock
+flock -n 9 || { echo "Another Nodexa update is running." >&2; exit 1; }
 mkdir -p "$STATE_DIR" "$(dirname "$LOG")"
 touch "$LOG"
 
@@ -38,8 +48,11 @@ progress() {
         LAST_PERCENT="$percent"
         LAST_STEP="$step"
     fi
+    local temp
+    temp="$(mktemp "$STATE_DIR/.nodexa-progress-XXXXXX")" || return 1
     printf '{"percent":%s,"step":%s,"status":%s,"updated_at":%s,"pid":%s}\n' \
-        "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$(date -Is)")" "$$" > "$PROGRESS"
+        "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$(date -Is)")" "$" > "$temp"
+    chown www-data:www-data "$temp" && chmod 0640 "$temp" && mv -f -- "$temp" "$PROGRESS" || { rm -f -- "$temp"; return 1; }
 }
 
 log() { echo "[$(date -Is)] $*"; }
@@ -56,13 +69,32 @@ fail() {
     else
         progress "$LAST_PERCENT" "Fejl under trinnet: $LAST_STEP Se aktivitetsloggen." failed
     fi
-    php artisan up >/dev/null 2>&1 || true
+    # Never start a mixed release after migrations have begun. Only restore
+    # code/assets before schema changes, and only reopen after verification.
+    if [ "$MAINTENANCE_ENTERED" -eq 1 ] && [ "$MIGRATION_STARTED" -eq 0 ] && [ "$PREVIOUSLY_DOWN" -eq 0 ]; then
+        if [ "$SOURCE_CHANGED" -eq 0 ]; then
+            php artisan up || log "ERROR: maintenance mode could not be cleared."
+        elif [ -n "$CURRENT" ] && [ -d "$BACKUP/assets" ] && git reset --hard "$CURRENT" \
+            && composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist \
+            && rm -rf -- public/assets && cp -a "$BACKUP/assets" public/assets \
+            && test -s public/assets/manifest.json && php artisan optimize:clear && php artisan up; then
+            log "Previous code, dependencies and assets restored."
+            progress "$LAST_PERCENT" "Opdatering fejlede; tidligere version er gendannet." failed
+        else
+            log "ERROR: rollback incomplete. Keep maintenance mode active; repair via SSH."
+        fi
+    elif [ "$MAINTENANCE_ENTERED" -eq 1 ]; then
+        log "ERROR: maintenance mode retained. Restore a verified database snapshot or repair forward via SSH."
+    fi
 }
 
 cleanup() {
     local code=$?
+    trap - EXIT
+    set +e
     if [ "$code" -ne 0 ]; then fail "${BASH_LINENO[0]:-?}" "$code"; fi
     rm -f "$LOCK" "$PIDFILE"
+    exit "$code"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -111,10 +143,14 @@ if ! github_git ls-remote --exit-code "$REMOTE" refs/heads/main >/dev/null; then
 fi
 
 progress 12 "Creating rollback backup…"
-mkdir -p "$BACKUP"
-cp -a .env "$BACKUP/.env" 2>/dev/null || true
+# Do not keep copies of APP_KEY or database credentials in web-writable storage.
+install -d -m 0700 -o root -g root /var/backups/nodexa
+BACKUP="$(mktemp -d /var/backups/nodexa/update-XXXXXXXX)"
+chmod 0700 "$BACKUP"
+if [ -f .env ]; then cp -a .env "$BACKUP/.env"; chmod 0600 "$BACKUP/.env"; fi
 git rev-parse HEAD > "$BACKUP/previous-commit"
-cp -a public/assets "$BACKUP/assets" 2>/dev/null || true
+if [ -d public/assets ]; then cp -a public/assets "$BACKUP/assets"; fi
+log "Private rollback backup: $BACKUP"
 
 progress 18 "Downloading Nodexa update…"
 github_git fetch --prune "$REMOTE" main
@@ -174,9 +210,12 @@ if [ -e vendor/composer/installed.php ] && [ ! -w vendor/composer/installed.php 
 fi
 
 progress 25 "Enabling maintenance mode…"
-php artisan down --retry=15 || true
+if [ -f storage/framework/down ]; then PREVIOUSLY_DOWN=1; fi
+php artisan down --retry=15
+MAINTENANCE_ENTERED=1
 
 progress 32 "Installing update files…"
+SOURCE_CHANGED=1
 git reset --hard "$TARGET"
 
 progress 43 "Installing PHP dependencies…"
@@ -207,6 +246,7 @@ if command -v yarn >/dev/null 2>&1; then yarn build:production; else npm run bui
 [ -s public/assets/manifest.json ] || { log "ERROR: frontend build did not create public/assets/manifest.json."; exit 1; }
 
 progress 79 "Running database migrations…"
+MIGRATION_STARTED=1
 php artisan migrate --force
 
 # The web Update Center normally runs as www-data and cannot safely edit the
@@ -223,7 +263,7 @@ fi
 
 progress 87 "Refreshing application cache…"
 php artisan optimize:clear
-php artisan config:cache || true
+php artisan config:cache
 
 progress 93 "Finalizing permissions…"
 chown -R www-data:www-data storage bootstrap/cache public/assets 2>/dev/null || true

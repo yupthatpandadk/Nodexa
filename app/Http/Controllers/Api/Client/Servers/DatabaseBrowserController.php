@@ -47,7 +47,7 @@ class DatabaseBrowserController extends ClientApiController
 
     private function identifier(string $value): string
     {
-        abort_unless((bool) preg_match('/^[A-Za-z0-9_$-]+$/', $value), 422, 'Invalid database identifier.');
+        abort_unless($value !== '' && mb_check_encoding($value, 'UTF-8') && mb_strlen($value) <= 64 && !preg_match('/[\x00-\x1f\x7f]/u', $value), 422, 'Invalid database identifier.');
         return chr(96) . str_replace(chr(96), chr(96).chr(96), $value) . chr(96);
     }
 
@@ -117,12 +117,12 @@ class DatabaseBrowserController extends ClientApiController
     public function table(Request $request, Server $server, Database $database, string $table): array
     {
         $database = $this->database($request, $server, $database);
-        $pdo = $this->pdo($database);
+        $pdo = $this->pdo($database, false);
         $tableSql = $this->identifier($table);
         $columns = $pdo->query("SHOW COLUMNS FROM {$tableSql}")->fetchAll();
         $primary = $this->primaryKeys($pdo, $tableSql);
         $page = min(100000000, max(1, (int) $request->query('page', 1)));
-        $perPage = min(100, max(10, (int) $request->query('per_page', 25)));
+        $perPage = min(100, max(1, (int) $request->query('per_page', 25)));
         $search = trim((string) $request->query('search', ''));
 
         $where = '';
@@ -139,13 +139,25 @@ class DatabaseBrowserController extends ClientApiController
         $count = $pdo->prepare("SELECT COUNT(*) FROM {$tableSql}{$where}");
         $count->execute($params);
         $total = (int) $count->fetchColumn();
+        $count->closeCursor();
         $page = min($page, max(1, (int) ceil($total / $perPage)));
         $offset = ($page - 1) * $perPage;
         $order = $primary ? ' ORDER BY ' . implode(',', array_map([$this, 'identifier'], $primary)) : '';
         $stmt = $pdo->prepare("SELECT * FROM {$tableSql}{$where}{$order} LIMIT {$perPage} OFFSET {$offset}");
         $stmt->execute($params);
 
-        return ['data' => $stmt->fetchAll(), 'meta' => [
+        $rows = [];
+        $bytes = 0;
+        while (($row = $stmt->fetch()) !== false) {
+            $encoded = json_encode($row);
+            abort_if($encoded === false, 422, 'Binary data cannot be safely edited in the visual table browser. Use SQL with HEX() for inspection.');
+            $bytes += strlen($encoded);
+            abort_if($bytes > 2 * 1024 * 1024, 413, 'This page is too large. Select fewer rows per page or use SQL to select individual columns.');
+            $rows[] = $row;
+        }
+        $stmt->closeCursor();
+
+        return ['data' => $rows, 'meta' => [
             'columns' => $columns, 'primary_key' => count($primary) === 1 ? $primary[0] : null, 'primary_keys' => $primary, 'page' => $page,
             'per_page' => $perPage, 'total' => $total,
         ]];
@@ -279,7 +291,7 @@ class DatabaseBrowserController extends ClientApiController
             }
             return response()->json([
                 'success' => false,
-                'error' => $exception->getMessage(),
+                'error' => 'Import failed; some statements may already have committed. Verify the database or restore a backup before retrying. ' . $exception->getMessage(),
             ], 422);
         }
     }
