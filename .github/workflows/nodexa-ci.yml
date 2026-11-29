@@ -19,13 +19,17 @@ jobs:
           for script in install.sh bin/nodexa-update installers/*.sh; do bash -n "$script" || exit 1; done
   backend-tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.5']
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           extensions: mbstring, pdo_mysql, pdo_sqlite, curl, zip
           tools: composer:v2
           coverage: none
@@ -36,13 +40,17 @@ jobs:
         run: vendor/bin/phpunit -c phpunit-support.xml
   frontend:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22', '26']
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: ${{ matrix.node }}
       - run: npm install --global yarn@1.22.22
       - run: yarn install --frozen-lockfile
       - run: yarn tsc

@@ -1,0 +1,95 @@
+name: Nodexa dependency modernization
+on:
+  push:
+    branches: [modernization/1.9-dependencies]
+    paths:
+      - '.github/workflows/dependency-modernization.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nodexa-modernization
+  cancel-in-progress: false
+jobs:
+  resolve:
+    if: github.repository == 'yupthatpandadk/Nodexa' && github.ref == 'refs/heads/modernization/1.9-dependencies'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, pdo_sqlite, curl, zip
+          tools: composer:v2
+          coverage: none
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm install --global yarn@1.22.22
+      - name: Resolve compatible PHP upgrades
+        run: composer update --with-all-dependencies --no-interaction --prefer-dist --no-scripts --no-plugins
+      - name: Resolve compatible JavaScript upgrades
+        run: yarn upgrade --ignore-scripts --non-interactive
+      - name: Validate resolved lockfiles
+        run: |
+          composer validate --no-check-publish
+          git diff --stat
+          git diff -- composer.json package.json
+      - name: Collect resolved manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: nodexa-resolved-dependencies
+          path: |
+            composer.json
+            composer.lock
+            package.json
+            yarn.lock
+          if-no-files-found: error
+      - name: PHP tests
+        run: |
+          vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
+          vendor/bin/phpunit -c phpunit-support.xml
+      - name: Typecheck and production build
+        run: |
+          yarn install --frozen-lockfile
+          yarn tsc
+          yarn build:production
+          test -s public/assets/manifest.json
+      - name: PHP security audit
+        if: ${{ !cancelled() }}
+        run: composer audit --locked --format=plain
+      - name: JavaScript security audit
+        if: ${{ !cancelled() }}
+        run: yarn audit --level high
+  save-tested-lockfiles:
+    needs: resolve
+    if: github.repository == 'yupthatpandadk/Nodexa' && github.ref == 'refs/heads/modernization/1.9-dependencies'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: nodexa-resolved-dependencies
+          path: ${{ runner.temp }}/resolved
+      - name: Save only tested manifests to candidate branch
+        env:
+          TARGET_BRANCH: modernization/1.9-dependencies
+        run: |
+          set -euo pipefail
+          for file in composer.json composer.lock package.json yarn.lock; do
+            test -f "$RUNNER_TEMP/resolved/$file"
+            test ! -L "$RUNNER_TEMP/resolved/$file"
+            cp -- "$RUNNER_TEMP/resolved/$file" "$file"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- composer.json composer.lock package.json yarn.lock
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Apply tested compatible dependency upgrades"
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
