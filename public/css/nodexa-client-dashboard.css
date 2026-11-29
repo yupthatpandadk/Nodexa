@@ -61,6 +61,8 @@
 }
 
 .nd-nav-link svg { width: 17px; height: 17px; color: var(--muted); }
+.nd-nav-label { min-width: 0; overflow-wrap: anywhere; }
+.nd-nav-balance { display: block; color: var(--nd-accent); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .nd-nav-link:hover, .nd-nav-link[aria-current] { background: var(--nd-highlight); }
 .nd-nav-link[aria-current] { border-color: var(--line2); font-weight: 650; }
 .nd-nav-link[aria-current] svg { color: var(--nd-accent); }

@@ -3,7 +3,7 @@
 @section('title', 'Client Area')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=3">
 @endpush
 
 @section('content')
@@ -11,6 +11,7 @@
     $name = $user->name_first ?: $user->username;
     $date = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMM YYYY');
     $money = fn ($value, $currency = 'DKK') => number_format((float) $value, 2, ',', '.') . ($currency === 'DKK' ? ' kr.' : ' ' . $currency);
+    $walletBalance = $money($walletBalanceCents / 100);
     $serviceStatuses = [
         'active' => 'Aktiv', 'suspended' => 'Suspenderet', 'terminated' => 'Afsluttet',
         'awaiting_payment' => 'Afventer betaling', 'provisioning' => 'Klargøres',
@@ -58,7 +59,7 @@
         ['server', 'Aktive services', $activeServiceCount, '#client-services'],
         ['invoice', 'Ubetalte fakturaer', $unpaidInvoiceCount, '#client-invoices'],
         ['support', 'Åbne tickets', $openTicketCount, '#client-tickets'],
-        ['wallet', 'Wallet-kredit', $money($walletBalanceCents / 100), route('store.client.wallet')],
+        ['wallet', 'Wallet-saldo', $walletBalance, route('store.client.wallet')],
     ];
     $hasServices = $servers->isNotEmpty() || $vpsServices->isNotEmpty() || $eupServices->isNotEmpty();
 @endphp
@@ -77,7 +78,13 @@
                     <h2>{{ $group }}</h2>
                     @foreach($links as [$icon, $label, $url])
                         <a class="nd-nav-link" href="{{ $url }}">
-                            @include('store.client.dashboard.icon', ['icon' => $icon]) {{ $label }}
+                            @include('store.client.dashboard.icon', ['icon' => $icon])
+                            <span class="nd-nav-label">
+                                {{ $label }}
+                                @if($icon === 'wallet')
+                                    <small class="nd-nav-balance">Saldo · {{ $walletBalance }}</small>
+                                @endif
+                            </span>
                         </a>
                     @endforeach
                 @endforeach

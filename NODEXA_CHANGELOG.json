@@ -1,6 +1,16 @@
 {
-  "latest": "1.7.32",
+  "latest": "1.7.33",
   "releases": [
+    {
+      "version": "1.7.33",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "Client Area følger hjemmesidens tema og viser Wallet-saldo",
+      "changes": [
+        "Kundeoversigten bruger hjemmesidens topmenu, footer og aktive temafarver.",
+        "Kundens Wallet-saldo vises på oversigtskortet og ved Wallet-linket i kundemenuen."
+      ]
+    },
     {
       "version": "1.7.32",
       "date": "2026-11-29",
