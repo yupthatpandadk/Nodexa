@@ -49,6 +49,7 @@ export default () => {
     const rootAdmin = useStoreState((state: ApplicationStore) => state.user.data!.rootAdmin);
     // The public and admin layouts expose the global theme in the HTML head.
     // Do not let device-local preferences overwrite an administrator's theme.
+    const logoUrl = document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content;
     const siteThemeManaged = document.documentElement.getAttribute('data-nodexa-site-managed') === '1';
     const [isLoggingOut, setIsLoggingOut] = useState(false);
     const [themeOpen, setThemeOpen] = useState(false);
@@ -94,7 +95,7 @@ export default () => {
                     {/* Use a full page navigation to Laravel's storefront.
                         React Router would otherwise intercept '/' and render the panel dashboard. */}
                     <a href={'/'} aria-label={'Nodexa – gå til forsiden'} className={'inline-flex items-center text-base sm:text-lg font-header font-semibold tracking-tight no-underline text-white'}>
-                        <BrandMark>N</BrandMark><span className={'leading-tight'}>Nodexa<small className={'hidden sm:block text-neutral-500 uppercase tracking-widest'} style={{fontSize:'8px'}}>Game Server Cloud</small></span>
+                        {logoUrl ? <img src={logoUrl} alt="" style={{width:32,height:32,objectFit:'contain',marginRight:9,flexShrink:0}} /> : <BrandMark>N</BrandMark>}<span className={'leading-tight'}>Nodexa<small className={'hidden sm:block text-neutral-500 uppercase tracking-widest'} style={{fontSize:'8px'}}>Game Server Cloud</small></span>
                     </a>
                 </div>
                 <RightNavigation className={'flex h-full items-center justify-end flex-nowrap gap-0.5 sm:gap-1'}>
