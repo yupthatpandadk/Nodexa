@@ -41,9 +41,10 @@ jobs:
           extensions: mbstring, pdo_mysql, pdo_sqlite, curl, zip
           tools: composer:v2
           coverage: none
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6.2.0
         with:
           node-version: '22'
+          package-manager-cache: false
       - run: npm install --global yarn@1.22.22
       - name: Resolve compatible PHP upgrades
         id: php-upgrade
@@ -53,8 +54,8 @@ jobs:
         if: ${{ !cancelled() && steps.php-upgrade.outcome == 'success' }}
         run: |
           composer validate --no-check-publish
-          vendor/bin/phpunit --display-phpunit-deprecations --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
-          vendor/bin/phpunit -c phpunit-support.xml
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --fail-on-deprecation --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
+          vendor/bin/phpunit --display-deprecations --display-phpunit-deprecations --fail-on-deprecation -c phpunit-support.xml
       - name: PHP security audit
         id: php-audit
         if: ${{ !cancelled() && steps.php-upgrade.outcome == 'success' }}

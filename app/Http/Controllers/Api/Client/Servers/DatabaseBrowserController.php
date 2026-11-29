@@ -41,7 +41,7 @@ class DatabaseBrowserController extends ClientApiController
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
             PDO::ATTR_STRINGIFY_FETCHES => true,
-            PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => $buffered,
+            (PHP_VERSION_ID >= 80400 ? \Pdo\Mysql::ATTR_USE_BUFFERED_QUERY : PDO::MYSQL_ATTR_USE_BUFFERED_QUERY) => $buffered,
         ]);
     }
 
