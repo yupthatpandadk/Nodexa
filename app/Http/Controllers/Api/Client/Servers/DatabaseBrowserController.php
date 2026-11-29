@@ -47,7 +47,9 @@ class DatabaseBrowserController extends ClientApiController
 
     private function identifier(string $value): string
     {
-        abort_unless($value !== '' && mb_check_encoding($value, 'UTF-8') && mb_strlen($value) <= 64 && !preg_match('/[\x00-\x1f\x7f]/u', $value), 422, 'Invalid database identifier.');
+        if ($value === '' || !mb_check_encoding($value, 'UTF-8') || mb_strlen($value) > 64 || preg_match('/[\x00-\x1f\x7f]/u', $value)) {
+            throw new \Symfony\Component\HttpKernel\Exception\HttpException(422, 'Invalid database identifier.');
+        }
         return chr(96) . str_replace(chr(96), chr(96).chr(96), $value) . chr(96);
     }
 
