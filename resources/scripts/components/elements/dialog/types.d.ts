@@ -1,5 +1,4 @@
-import React from 'react';
-import { IconPosition } from '@/components/elements/dialog/DialogIcon';
+import type React from 'react';
 
 type Callback<T> = ((value: T) => void) | React.Dispatch<React.SetStateAction<T>>;
 

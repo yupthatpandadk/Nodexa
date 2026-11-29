@@ -34,7 +34,7 @@ jobs:
           tools: composer:v2
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-scripts
-      - run: vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
+      - run: vendor/bin/phpunit --display-phpunit-deprecations --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
       - name: Support desk tests
         if: ${{ !cancelled() }}
         run: vendor/bin/phpunit -c phpunit-support.xml

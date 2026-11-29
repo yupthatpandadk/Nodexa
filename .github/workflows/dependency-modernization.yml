@@ -46,7 +46,7 @@ jobs:
         if: ${{ !cancelled() && steps.php-upgrade.outcome == 'success' }}
         run: |
           composer validate --no-check-publish
-          vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
+          vendor/bin/phpunit --display-phpunit-deprecations --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
           vendor/bin/phpunit -c phpunit-support.xml
       - name: PHP security audit
         id: php-audit
@@ -57,7 +57,10 @@ jobs:
         if: ${{ !cancelled() && steps.php-tests.outcome == 'success' && steps.php-audit.outcome == 'success' }}
         run: |
           set -euo pipefail
-          git diff --exit-code -- composer.json package.json
+          # Yarn can reorder JSON keys; reject value changes, not formatting.
+          git diff --exit-code -- composer.json
+          python3 -c 'import json,subprocess; assert json.load(open("package.json")) == json.loads(subprocess.check_output(["git","show","HEAD:package.json"])), "Unexpected package.json changes"'
+          git restore -- package.json
           encoded="$(gzip -n -9 -c composer.lock | base64 -w0)"
           test "${#encoded}" -le 240000
           printf 'php_hash=%s\n' "$(sha256sum composer.lock | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
@@ -88,7 +91,10 @@ jobs:
         if: ${{ !cancelled() && steps.js-tests.outcome == 'success' && steps.js-audit.outcome == 'success' }}
         run: |
           set -euo pipefail
-          git diff --exit-code -- composer.json package.json
+          # Yarn can reorder JSON keys; reject value changes, not formatting.
+          git diff --exit-code -- composer.json
+          python3 -c 'import json,subprocess; assert json.load(open("package.json")) == json.loads(subprocess.check_output(["git","show","HEAD:package.json"])), "Unexpected package.json changes"'
+          git restore -- package.json
           encoded="$(gzip -n -9 -c yarn.lock | base64 -w0)"
           test "${#encoded}" -le 240000
           printf 'js_hash=%s\n' "$(sha256sum yarn.lock | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"

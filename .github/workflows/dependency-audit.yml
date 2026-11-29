@@ -31,4 +31,4 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --global yarn@1.22.22
-      - run: yarn audit --level high
+      - run: yarn audit --level low

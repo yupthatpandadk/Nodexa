@@ -42,9 +42,7 @@ class ProxmoxIntegrationServiceTest extends TestCase
         );
     }
 
-    /**
-     * @dataProvider invalidEndpoints
-     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('invalidEndpoints')]
     public function test_rejects_unsafe_or_unexpected_urls(string $url): void
     {
         $this->expectException(RuntimeException::class);

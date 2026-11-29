@@ -80,11 +80,8 @@ module.exports = {
             },
         ],
     },
-    stats: {
-        // Ignore warnings emitted by "source-map-loader" when trying to parse source maps from
-        // JS plugins we use, namely brace editor.
-        warningsFilter: [/Failed to parse source map/],
-    },
+    // Preserve the existing filter for third-party source maps using the supported API.
+    ignoreWarnings: [/Failed to parse source map/],
     resolve: {
         extensions: ['.ts', '.tsx', '.js', '.json'],
         alias: {
