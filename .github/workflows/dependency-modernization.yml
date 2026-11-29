@@ -67,7 +67,10 @@ jobs:
       - name: Resolve compatible JavaScript upgrades
         id: js-upgrade
         if: ${{ !cancelled() }}
-        run: yarn upgrade --ignore-scripts --non-interactive
+        run: |
+          # Update the lockfile to match intentionally changed dependency constraints first.
+          yarn install --ignore-scripts --non-interactive
+          yarn upgrade --ignore-scripts --non-interactive
       - name: Typecheck and production build
         id: js-tests
         if: ${{ !cancelled() && steps.js-upgrade.outcome == 'success' }}
