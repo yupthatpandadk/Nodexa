@@ -37,7 +37,9 @@ class MinecraftOrderOptionsService
 
     public function belongsToMinecraftNest(Egg $egg): bool
     {
-        $egg->loadMissing('nest');
+        if (!$egg->relationLoaded('nest')) {
+            $egg->loadMissing('nest');
+        }
 
         return str_contains(mb_strtolower((string) ($egg->nest?->name ?? '')), 'minecraft');
     }
@@ -49,7 +51,9 @@ class MinecraftOrderOptionsService
      */
     public function versionVariable(Egg $egg): ?string
     {
-        $egg->loadMissing('variables');
+        if (!$egg->relationLoaded('variables')) {
+            $egg->loadMissing('variables');
+        }
 
         foreach (self::VERSION_VARIABLES as $key) {
             foreach ($egg->variables as $variable) {

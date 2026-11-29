@@ -13,7 +13,7 @@ final class AdminPermissionTest extends TestCase
     private function makeRequest(string $method, string $uri, array $permissions, bool $root = false): Request
     {
         $user = $this->createMock(User::class);
-        $user->root_admin = $root;
+        $user->method('getAttribute')->willReturnCallback(fn ($key) => $key === 'root_admin' ? $root : null);
         $user->method('hasAdminAccess')->willReturn(true);
         $user->method('hasPermission')->willReturnCallback(fn (string $permission) => in_array($permission, $permissions, true));
         $request = Request::create('/' . $uri, $method);

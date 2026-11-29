@@ -30,7 +30,8 @@ jobs:
           tools: composer:v2
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-scripts
-      - run: vendor/bin/phpunit --bootstrap vendor/autoload.php tests/Nodexa
+      - run: vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
+      - run: vendor/bin/phpunit -c phpunit-support.xml
   frontend:
     runs-on: ubuntu-latest
     steps:

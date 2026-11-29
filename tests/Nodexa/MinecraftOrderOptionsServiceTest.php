@@ -39,7 +39,7 @@ class MinecraftOrderOptionsServiceTest extends TestCase
         foreach (['MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'SERVER_VERSION'] as $name) {
             $egg = new Egg(['name' => 'Custom Minecraft']);
             $egg->setRelation('variables', new Collection([
-                new EggVariable(['env_variable' => $name, 'name' => 'Minecraft Version']),
+                (new EggVariable())->forceFill(['env_variable' => $name, 'name' => 'Minecraft Version']),
             ]));
             $this->assertSame($name, $this->service->versionVariable($egg));
         }
@@ -49,7 +49,7 @@ class MinecraftOrderOptionsServiceTest extends TestCase
     {
         $egg = new Egg(['name' => 'Bungeecord']);
         $egg->setRelation('variables', new Collection([
-            new EggVariable(['env_variable' => 'SERVER_JARFILE', 'name' => 'Jar File']),
+            (new EggVariable())->forceFill(['env_variable' => 'SERVER_JARFILE', 'name' => 'Jar File']),
         ]));
         $this->assertNull($this->service->versionVariable($egg));
     }
@@ -58,8 +58,8 @@ class MinecraftOrderOptionsServiceTest extends TestCase
     {
         $egg = new Egg(['name' => 'Fabric']);
         $egg->setRelation('variables', new Collection([
-            new EggVariable(['env_variable' => 'VERSION', 'name' => 'Fabric Loader Version']),
-            new EggVariable(['env_variable' => 'MC_VERSION', 'name' => 'Minecraft Version']),
+            (new EggVariable())->forceFill(['env_variable' => 'VERSION', 'name' => 'Fabric Loader Version']),
+            (new EggVariable())->forceFill(['env_variable' => 'MC_VERSION', 'name' => 'Minecraft Version']),
         ]));
         $this->assertSame('MC_VERSION', $this->service->versionVariable($egg));
     }

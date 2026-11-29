@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import http from '@/api/http';
 import { ServerContext } from '@/state/server';
 import { ServerDatabase } from '@/api/server/databases/getServerDatabases';
@@ -13,7 +13,16 @@ export default ({ database, onBack }: Props) => {
     const [table, setTable] = useState('');
     const [rows, setRows] = useState<any[]>([]);
     const [columns, setColumns] = useState<Column[]>([]);
-    const [primary, setPrimary] = useState<string | null>(null);
+    const [primaryKeys, setPrimaryKeys] = useState<string[]>([]);
+    const primary = primaryKeys.length > 0;
+    const [page, setPage] = useState(1);
+    const [total, setTotal] = useState(0);
+    const [perPage, setPerPage] = useState(25);
+    const [rowsError, setRowsError] = useState('');
+    const [rowsLoading, setRowsLoading] = useState(false);
+    const rowRequest = useRef(0);
+    const rowKeys = (row: any) => Object.fromEntries(primaryKeys.map(key => [key, row[key]]));
+    const [appliedSearch, setAppliedSearch] = useState('');
     const [search, setSearch] = useState('');
     const [loading, setLoading] = useState(true);
     const [mode, setMode] = useState<'browse' | 'sql' | 'import'>('browse');
@@ -46,15 +55,36 @@ export default ({ database, onBack }: Props) => {
             })
             .finally(() => setLoading(false));
     };
-    const loadRows = (name = table) => {
+    const loadRows = (name = table, nextPage = page, query = appliedSearch, size = perPage) => {
         if (!name) return;
-        setLoading(true);
-        http.get(`${base}/tables/${encodeURIComponent(name)}`, { params: { search } }).then(r => {
-            setRows(r.data.data || []); setColumns(r.data.meta?.columns || []); setPrimary(r.data.meta?.primary_key || null);
-        }).finally(() => setLoading(false));
+        const request = ++rowRequest.current;
+        setRowsLoading(true);
+        setRowsError('');
+        http.get(`${base}/tables/${encodeURIComponent(name)}`, { params: { search: query, page: nextPage, per_page: size } })
+            .then(r => {
+                if (request !== rowRequest.current) return;
+                const meta = r.data.meta || {};
+                setRows(r.data.data || []);
+                setColumns(meta.columns || []);
+                setPrimaryKeys(meta.primary_keys || (meta.primary_key ? [meta.primary_key] : []));
+                setPage(meta.page || 1);
+                setTotal(meta.total || 0);
+            })
+            .catch(e => {
+                if (request !== rowRequest.current) return;
+                setRows([]); setColumns([]); setPrimaryKeys([]); setTotal(0);
+                setRowsError(e?.response?.data?.error || e?.response?.data?.message || 'Kunne ikke hente tabeldata.');
+            })
+            .finally(() => { if (request === rowRequest.current) setRowsLoading(false); });
     };
     useEffect(loadTables, []);
-    useEffect(() => { if (table) loadRows(table); }, [table]);
+    useEffect(() => {
+        setRows([]); setColumns([]); setPrimaryKeys([]); setTotal(0); setPage(1);
+        setEditingRow(null); setSearch(''); setAppliedSearch('');
+        if (table) loadRows(table, 1, '');
+        return () => { rowRequest.current++; };
+    }, [table, base]);
+    const searchRows = () => { setAppliedSearch(search); loadRows(table, 1, search); };
 
     const runSql = async () => {
         if (!sql.trim()) return;
@@ -111,8 +141,7 @@ export default ({ database, onBack }: Props) => {
         setSavingEdit(true);
         try {
             await http.put(base + '/tables/' + encodeURIComponent(table) + '/rows', {
-                key: primary,
-                key_value: editingRow[primary],
+                keys: rowKeys(editingRow),
                 values,
             });
             setEditingRow(null);
@@ -123,8 +152,12 @@ export default ({ database, onBack }: Props) => {
     };
     const remove = async (row: any) => {
         if (!primary || !window.confirm('Slet denne række permanent?')) return;
-        await http.delete(`${base}/tables/${encodeURIComponent(table)}/rows`, { data: { key: primary, key_value: row[primary] } });
-        loadRows();
+        try {
+            await http.delete(`${base}/tables/${encodeURIComponent(table)}/rows`, { data: { keys: rowKeys(row) } });
+            loadRows();
+        } catch (e: any) {
+            setRowsError(e?.response?.data?.error || e?.response?.data?.message || 'Rækken kunne ikke slettes.');
+        }
     };
     const add = async () => {
         const values: any = {};
@@ -134,8 +167,12 @@ export default ({ database, onBack }: Props) => {
             if (v === null) return;
             values[c.Field] = v;
         }
-        await http.post(`${base}/tables/${encodeURIComponent(table)}/rows`, { values });
-        loadRows();
+        try {
+            await http.post(`${base}/tables/${encodeURIComponent(table)}/rows`, { values });
+            loadRows();
+        } catch (e: any) {
+            setRowsError(e?.response?.data?.error || e?.response?.data?.message || 'Rækken kunne ikke oprettes.');
+        }
     };
 
     return <div style={{display:'grid',gap:16}}>
@@ -151,7 +188,7 @@ export default ({ database, onBack }: Props) => {
                 {loading && tables.length === 0 && <div style={{padding:8,color:'#8294ad',fontSize:12}}>Indlæser tabeller…</div>}
                 {tablesError && <div style={{margin:'6px 0',padding:9,borderRadius:8,background:'#3a1420',border:'1px solid #7f1d35',color:'#fecdd3',fontSize:11,wordBreak:'break-word'}}>{tablesError}<button onClick={loadTables} style={{display:'block',marginTop:7,background:'#18283d',border:'1px solid #30445e',borderRadius:7,padding:'6px 9px',color:'#fff'}}>Prøv igen</button></div>}
                 {!loading && !tablesError && tables.length === 0 && <div style={{padding:8,color:'#8294ad',fontSize:12}}>Ingen tabeller fundet i databasen.</div>}
-                {tables.map(t => <button key={t.name} onClick={()=>setTable(t.name)} style={{width:'100%',textAlign:'left',marginTop:5,padding:10,borderRadius:9,border:'1px solid '+(table===t.name?'#22d3ee':'#26384f'),background:table===t.name?'#123149':'#0c1727',color:'#dbeafe'}}>{t.name}<small style={{display:'block',opacity:.55}}>{t.rows} rækker</small></button>)}
+                {tables.map(t => <button key={t.name} onClick={()=>{ if (t.name !== table) { rowRequest.current++; setRows([]); setColumns([]); setPrimaryKeys([]); setTable(t.name); } }} style={{width:'100%',textAlign:'left',marginTop:5,padding:10,borderRadius:9,border:'1px solid '+(table===t.name?'#22d3ee':'#26384f'),background:table===t.name?'#123149':'#0c1727',color:'#dbeafe'}}>{t.name}<small style={{display:'block',opacity:.55}}>{t.rows} rækker</small></button>)}
             </aside>
             <main style={{background:'#101c2d',border:'1px solid #243650',borderRadius:16,padding:mobile?10:14,minWidth:0,width:'100%',boxSizing:'border-box'}}>
                 <div style={{display:'grid',gridTemplateColumns:mobile?'repeat(3,minmax(0,1fr))':'repeat(3,max-content)',gap:8,marginBottom:14,width:'100%'}}>
@@ -172,10 +209,13 @@ export default ({ database, onBack }: Props) => {
                     {sqlResult && <div style={{marginTop:12,padding:12,borderRadius:9,background:'#0b2a21',border:'1px solid #166534',color:'#bbf7d0'}}>Import gennemført{sqlResult.meta?.filename?' · '+sqlResult.meta.filename:''}{sqlResult.meta?.duration_ms!=null?' · '+sqlResult.meta.duration_ms+' ms':''}</div>}
                 </div> : !table ? <div style={{padding:30,textAlign:'center',color:'#8294ad'}}>{loading?'Indlæser…':'Vælg en tabel til venstre'}</div> : <>
                     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
-                        <input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==='Enter'&&loadRows()} placeholder="Søg i tabellen…" style={{flex:1,minWidth:180,background:'#0a1422',border:'1px solid #30445e',borderRadius:9,padding:'10px 12px',color:'#fff'}} />
-                        <button onClick={()=>loadRows()} style={{background:'#0891b2',border:0,borderRadius:9,padding:'10px 15px',color:'#fff'}}>Søg</button>
-                        <button onClick={add} style={{background:'#6d4aff',border:0,borderRadius:9,padding:'10px 15px',color:'#fff'}}>+ Ny række</button>
+                        <input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchRows()} placeholder="Søg i tabellen…" style={{flex:1,minWidth:180,background:'#0a1422',border:'1px solid #30445e',borderRadius:9,padding:'10px 12px',color:'#fff'}} />
+                        <button onClick={searchRows} style={{background:'#0891b2',border:0,borderRadius:9,padding:'10px 15px',color:'#fff'}}>Søg</button>
+                        <button onClick={add} disabled={rowsLoading || !columns.length} style={{background:'#6d4aff',border:0,borderRadius:9,padding:'10px 15px',color:'#fff'}}>+ Ny række</button>
                     </div>
+                    {rowsError && <div role="alert" style={{padding:10,color:'#fecdd3',background:'#3a1420',borderRadius:8,marginBottom:10}}>{rowsError}</div>}
+                    {rowsLoading && <div style={{padding:8,color:'#8294ad'}}>Indlæser rækker…</div>}
+                    {!rowsLoading && !rowsError && !rows.length && <div style={{padding:8,color:'#8294ad'}}>Ingen rækker fundet.</div>}
                     <div style={{overflowX:'auto'}}>
                         <table style={{width:'100%',borderCollapse:'collapse',fontSize:12,color:'#cbd5e1'}}>
                             <thead><tr>{columns.map(c=><th key={c.Field} style={{textAlign:'left',padding:10,borderBottom:'1px solid #30445e'}}>{c.Field}<small style={{display:'block',opacity:.45}}>{c.Type}</small></th>)}<th/></tr></thead>
@@ -185,7 +225,7 @@ export default ({ database, onBack }: Props) => {
                                             onClick={()=>edit(row)}
                                             title="Rediger række"
                                             aria-label="Rediger række"
-                                            disabled={!primary}
+                                            disabled={!primary || rowsLoading}
                                             style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:6,minWidth:74,height:32,padding:'0 10px',borderRadius:8,border:'1px solid #2563eb',background:'#172554',color:'#bfdbfe',fontSize:11,fontWeight:700,cursor:primary?'pointer':'not-allowed',opacity:primary?1:.45}}
                                         >
                                             <span style={{fontSize:13}}>✎</span><span>Rediger</span>
@@ -194,7 +234,7 @@ export default ({ database, onBack }: Props) => {
                                             onClick={()=>remove(row)}
                                             title="Slet række"
                                             aria-label="Slet række"
-                                            disabled={!primary}
+                                            disabled={!primary || rowsLoading}
                                             style={{display:'inline-flex',alignItems:'center',justifyContent:'center',gap:6,minWidth:62,height:32,padding:'0 10px',borderRadius:8,border:'1px solid #7f1d1d',background:'#3a1420',color:'#fecaca',fontSize:11,fontWeight:700,cursor:primary?'pointer':'not-allowed',opacity:primary?1:.45}}
                                         >
                                             <span style={{fontSize:13}}>🗑</span><span>Slet</span>
@@ -202,6 +242,11 @@ export default ({ database, onBack }: Props) => {
                                     </div>
                                 </td></tr>)}</tbody>
                         </table>
+                    </div>
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',flexWrap:'wrap',gap:8,marginTop:12,color:'#cbd5e1',fontSize:12}}>
+                        <span>{total ? (page - 1) * perPage + 1 : 0}–{Math.min(page * perPage, total)} af {total} rækker</span>
+                        <select aria-label="Rækker pr. side" value={perPage} disabled={rowsLoading} onChange={e=>{ const size = Number(e.target.value); setPerPage(size); loadRows(table, 1, appliedSearch, size); }} style={{background:'#18283d',color:'#fff',padding:6,borderRadius:6}}>{[10,25,50,100].map(size=><option key={size} value={size}>{size} pr. side</option>)}</select>
+                        <div style={{display:'flex',gap:8,alignItems:'center'}}><button disabled={rowsLoading || page <= 1} onClick={()=>loadRows(table,page-1)}>← Forrige</button><span>Side {page} / {Math.max(1,Math.ceil(total/perPage))}</span><button disabled={rowsLoading || page * perPage >= total} onClick={()=>loadRows(table,page+1)}>Næste →</button></div>
                     </div>
                 </>}
             </main>

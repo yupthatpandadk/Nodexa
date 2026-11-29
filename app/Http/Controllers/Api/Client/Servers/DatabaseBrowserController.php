@@ -40,6 +40,7 @@ class DatabaseBrowserController extends ClientApiController
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::ATTR_STRINGIFY_FETCHES => true,
             PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => $buffered,
         ]);
     }
@@ -48,6 +49,30 @@ class DatabaseBrowserController extends ClientApiController
     {
         abort_unless((bool) preg_match('/^[A-Za-z0-9_$-]+$/', $value), 422, 'Invalid database identifier.');
         return chr(96) . str_replace(chr(96), chr(96).chr(96), $value) . chr(96);
+    }
+
+    private function primaryKeys(PDO $pdo, string $tableSql): array
+    {
+        $keys = $pdo->query("SHOW INDEX FROM {$tableSql} WHERE Key_name = 'PRIMARY'")->fetchAll();
+        usort($keys, fn ($a, $b) => (int) $a['Seq_in_index'] <=> (int) $b['Seq_in_index']);
+        return array_map(fn ($key) => (string) $key['Column_name'], $keys);
+    }
+
+    private function rowIdentity(Request $request, PDO $pdo, string $tableSql): array
+    {
+        $primary = $this->primaryKeys($pdo, $tableSql);
+        $keys = $request->input('keys');
+        // Older clients may still submit the single-key format.
+        if ($keys === null && count($primary) === 1 && $request->input('key') === $primary[0]) {
+            $keys = [$primary[0] => $request->input('key_value')];
+        }
+        abort_unless($primary && is_array($keys) && count($keys) === count($primary), 422, 'All primary key values are required.');
+        $params = [];
+        foreach ($primary as $column) {
+            abort_unless(array_key_exists($column, $keys) && is_scalar($keys[$column]), 422, 'Invalid primary key.');
+            $params[] = $keys[$column];
+        }
+        return [implode(' AND ', array_map(fn ($column) => $this->identifier($column) . ' = ?', $primary)), $params];
     }
 
     public function tables(Request $request, Server $server, Database $database): array
@@ -87,10 +112,9 @@ class DatabaseBrowserController extends ClientApiController
         $pdo = $this->pdo($database);
         $tableSql = $this->identifier($table);
         $columns = $pdo->query("SHOW COLUMNS FROM {$tableSql}")->fetchAll();
-        $primary = collect($columns)->firstWhere('Key', 'PRI')['Field'] ?? null;
-        $page = max(1, (int) $request->query('page', 1));
+        $primary = $this->primaryKeys($pdo, $tableSql);
+        $page = min(100000000, max(1, (int) $request->query('page', 1)));
         $perPage = min(100, max(10, (int) $request->query('per_page', 25)));
-        $offset = ($page - 1) * $perPage;
         $search = trim((string) $request->query('search', ''));
 
         $where = '';
@@ -106,12 +130,16 @@ class DatabaseBrowserController extends ClientApiController
 
         $count = $pdo->prepare("SELECT COUNT(*) FROM {$tableSql}{$where}");
         $count->execute($params);
-        $stmt = $pdo->prepare("SELECT * FROM {$tableSql}{$where} LIMIT {$perPage} OFFSET {$offset}");
+        $total = (int) $count->fetchColumn();
+        $page = min($page, max(1, (int) ceil($total / $perPage)));
+        $offset = ($page - 1) * $perPage;
+        $order = $primary ? ' ORDER BY ' . implode(',', array_map([$this, 'identifier'], $primary)) : '';
+        $stmt = $pdo->prepare("SELECT * FROM {$tableSql}{$where}{$order} LIMIT {$perPage} OFFSET {$offset}");
         $stmt->execute($params);
 
         return ['data' => $stmt->fetchAll(), 'meta' => [
-            'columns' => $columns, 'primary_key' => $primary, 'page' => $page,
-            'per_page' => $perPage, 'total' => (int) $count->fetchColumn(),
+            'columns' => $columns, 'primary_key' => count($primary) === 1 ? $primary[0] : null, 'primary_keys' => $primary, 'page' => $page,
+            'per_page' => $perPage, 'total' => $total,
         ]];
     }
 
@@ -131,13 +159,13 @@ class DatabaseBrowserController extends ClientApiController
     {
         $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
-        $key = (string) $request->input('key');
-        $keyValue = $request->input('key_value');
+        $tableSql = $this->identifier($table);
+        [$where, $params] = $this->rowIdentity($request, $pdo, $tableSql);
         $values = $request->input('values', []);
-        abort_unless($key !== '' && is_array($values) && count($values), 422);
+        abort_unless(is_array($values) && count($values), 422);
         $sets = implode(',', array_map(fn ($c) => $this->identifier($c).' = ?', array_keys($values)));
-        $sql = 'UPDATE '.$this->identifier($table).' SET '.$sets.' WHERE '.$this->identifier($key).' = ? LIMIT 1';
-        $pdo->prepare($sql)->execute([...array_values($values), $keyValue]);
+        $sql = 'UPDATE '.$tableSql.' SET '.$sets.' WHERE '.$where.' LIMIT 1';
+        $pdo->prepare($sql)->execute([...array_values($values), ...$params]);
         return ['success' => true];
     }
 
@@ -145,10 +173,10 @@ class DatabaseBrowserController extends ClientApiController
     {
         $database = $this->database($request, $server, $database);
         $pdo = $this->pdo($database);
-        $key = (string) $request->input('key');
-        abort_unless($key !== '', 422);
-        $stmt = $pdo->prepare('DELETE FROM '.$this->identifier($table).' WHERE '.$this->identifier($key).' = ? LIMIT 1');
-        $stmt->execute([$request->input('key_value')]);
+        $tableSql = $this->identifier($table);
+        [$where, $params] = $this->rowIdentity($request, $pdo, $tableSql);
+        $stmt = $pdo->prepare('DELETE FROM '.$tableSql.' WHERE '.$where.' LIMIT 1');
+        $stmt->execute($params);
         return ['success' => true];
     }
 

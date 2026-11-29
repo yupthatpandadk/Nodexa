@@ -151,7 +151,7 @@ export default () => {
             ...current,
             {
                 id: ++sequence,
-                type: 'panel',
+                type: 'panel' as const,
                 player: 'Nodexa',
                 message: clean,
                 time: new Date(),
