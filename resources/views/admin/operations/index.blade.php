@@ -81,7 +81,17 @@
                     <tr><th>Ordre</th><th>Kunde</th><th>Beløb</th><th>Status</th><th></th></tr>
                     @forelse($cartCheckouts as $cartCheckout)
                     <tr id="checkout-{{ $cartCheckout->id }}">
-                        <td><strong>{{ $cartCheckout->number }}</strong></td>
+                        <td><strong>{{ $cartCheckout->number }}</strong>
+                            @foreach($vpsItems->get($cartCheckout->id, []) as $vpsItem)
+                                <div style="margin-top:5px">
+                                    @if($vpsItem->reference_id)
+                                        <span class="label label-default">VPS #{{ $vpsItem->reference_id }}</span>
+                                    @else
+                                        <small class="text-muted">VPS: ID ikke tildelt</small>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </td>
                         <td>{{ $cartCheckout->user_email }}</td>
                         <td>{{ number_format((float)$cartCheckout->total,2,',','.') }} {{ $cartCheckout->currency }}</td>
                         <td><span class="label {{ in_array($cartCheckout->status,['paid','completed'])?'label-success':($cartCheckout->status==='partial'?'label-danger':'label-warning') }}">{{ $cartCheckout->status }}</span></td>

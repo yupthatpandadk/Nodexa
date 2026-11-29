@@ -46,6 +46,13 @@ class OperationsController extends Controller
             ->limit(100)
             ->get();
 
+        $vpsItems = DB::table('nodexa_cart_checkout_items')
+            ->whereIn('checkout_id', $cartCheckouts->pluck('id')->all())
+            ->where('type', 'flax_vps')
+            ->orderBy('id')
+            ->get(['checkout_id', 'reference_id'])
+            ->groupBy('checkout_id');
+
         $invoices = DB::table('nodexa_invoices')
             ->leftJoin('users', 'users.id', '=', 'nodexa_invoices.user_id')
             ->select('nodexa_invoices.*', 'users.email as user_email')
@@ -100,6 +107,7 @@ class OperationsController extends Controller
             'incidentUpdates',
             'addons',
             'cartCheckouts',
+            'vpsItems',
             'invoices',
             'subscriptions',
             'health',
