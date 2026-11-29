@@ -1,6 +1,18 @@
 {
-  "latest": "1.7.34",
+  "latest": "1.7.35",
   "releases": [
+    {
+      "version": "1.7.35",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "VPS-arkiv og tydeligere Wallet-refundering",
+      "changes": [
+        "Slet ordre og Arkivér ordre vises direkte ved VPS-navnet. Arkiverede ordrer kan gendannes fra adminlistens arkiv.",
+        "Wallet-refundering viser, hvilken VPS der blokerer, og om der mangler en reference, fortsat er oprettelse i gang eller er registreret levering.",
+        "En lokalt afsluttet VPS-ordre kan refunderes, når kontrollerne viser, at en VPS aldrig blev leveret, og betalingen kan verificeres.",
+        "Update Center viser sidste trin og procent ved fejl. 100 % bruges ved gennemført opdatering."
+      ]
+    },
     {
       "version": "1.7.34",
       "date": "2026-11-29",

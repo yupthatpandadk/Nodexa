@@ -110,11 +110,7 @@ class OrderRemovalService
                     $service = DB::table('nodexa_flax_services')
                         ->where('id', $item->reference_id)->lockForUpdate()->first();
 
-                    if (!$service || $service->upstream_server_id || $service->processing_invoice_id
-                        || !in_array($service->status, ['awaiting_payment', 'provisioning_failed'], true)
-                    ) {
-                        throw new RuntimeException('En VPS er muligvis oprettet. Kontakt Nodexa Support før arkivering.');
-                    }
+                    $this->assertVpsNotDelivered($service, (int) $item->reference_id, (int) $locked->user_id);
 
                     DB::table('nodexa_flax_services')->where('id', $service->id)->update([
                         'status' => 'cancelled', 'updated_at' => now(),
@@ -219,11 +215,7 @@ class OrderRemovalService
                     $service = DB::table('nodexa_flax_services')
                         ->where('id', $item->reference_id)->lockForUpdate()->first();
 
-                    if (!$service || $service->upstream_server_id || $service->processing_invoice_id
-                        || !in_array($service->status, ['awaiting_payment', 'provisioning_failed'], true)
-                    ) {
-                        throw new RuntimeException("VPS'en kan stadig være aktiv. Kontakt Nodexa Support før Wallet-kredit kan tilbageføres.");
-                    }
+                    $this->assertVpsNotDelivered($service, (int) $item->reference_id, (int) $locked->user_id);
 
                     DB::table('nodexa_flax_services')->where('id', $service->id)->update([
                         'status' => 'cancelled', 'updated_at' => now(),
@@ -301,11 +293,7 @@ class OrderRemovalService
 
             if ($item->reference_id && $item->type === 'flax_vps') {
                 $service = DB::table('nodexa_flax_services')->where('id', $item->reference_id)->first();
-                if (!$service || $service->upstream_server_id || $service->processing_invoice_id
-                    || !in_array($service->status, ['awaiting_payment', 'provisioning_failed'], true)
-                ) {
-                    throw new RuntimeException('VPS-servicen skal kontrolleres, før ordren kan arkiveres.');
-                }
+                $this->assertVpsNotDelivered($service, (int) $item->reference_id, (int) $checkout->user_id);
             } elseif ($item->reference_id && $item->type === 'game_server') {
                 $order = StoreOrder::query()->find($item->reference_id);
                 if (!$order || $order->server_id || $order->provisioned_at) {
@@ -314,6 +302,25 @@ class OrderRemovalService
             } elseif ($item->reference_id) {
                 throw new RuntimeException('Ukendt service-reference i ordren.');
             }
+        }
+    }
+
+    private function assertVpsNotDelivered(?object $service, int $serviceId, int $userId): void
+    {
+        if (!$service || (int) $service->user_id !== $userId) {
+            throw new RuntimeException("VPS #{$serviceId} blev ikke fundet på kundens konto.");
+        }
+
+        if ($service->processing_invoice_id || $service->status === 'provisioning') {
+            throw new RuntimeException("VPS #{$serviceId} er markeret som under oprettelse. Kontrollér dens status hos Flax før refundering.");
+        }
+
+        if ($service->upstream_server_id || $service->provisioned_at || $service->last_billed_invoice_id) {
+            throw new RuntimeException("VPS #{$serviceId} har registreret levering. Kontrollér ordren og betalingen, før den refunderes.");
+        }
+
+        if (!in_array($service->status, ['awaiting_payment', 'provisioning_failed', 'cancelled', 'terminated'], true)) {
+            throw new RuntimeException("VPS #{$serviceId} har status '{$service->status}', som blokerer automatisk refundering.");
         }
     }
 
@@ -351,13 +358,36 @@ class OrderRemovalService
         });
     }
 
-    public function canRemoveUnpaidVpsOrder(object $service, ?object $invoice): bool
+    public function canArchiveVpsOrder(object $service): bool
     {
         return in_array($service->status, ['awaiting_payment', 'provisioning_failed'], true)
             && !$service->upstream_server_id
-            && !$service->processing_invoice_id
             && !$service->provisioned_at
-            && !$service->last_billed_invoice_id
+            && !$service->last_billed_invoice_id;
+    }
+
+    public function setVpsOrderArchived(int $serviceId, bool $archived): void
+    {
+        DB::transaction(function () use ($serviceId, $archived) {
+            $query = DB::table('nodexa_flax_services')->where('id', $serviceId);
+            $service = (clone $query)->lockForUpdate()->first();
+
+            if (!$service) {
+                throw new RuntimeException('VPS-ordren blev ikke fundet.');
+            }
+
+            if ($archived && !$this->canArchiveVpsOrder($service)) {
+                throw new RuntimeException('Kun uoprettede VPS-ordrer kan arkiveres.');
+            }
+
+            $query->update(['admin_archived_at' => $archived ? ($service->admin_archived_at ?? now()) : null]);
+        }, 3);
+    }
+
+    public function canRemoveUnpaidVpsOrder(object $service, ?object $invoice): bool
+    {
+        return $this->canArchiveVpsOrder($service)
+            && !$service->processing_invoice_id
             && $invoice !== null
             && in_array($invoice->status, ['unpaid', 'overdue'], true)
             && !$invoice->paid_at

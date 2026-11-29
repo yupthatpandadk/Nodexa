@@ -267,6 +267,7 @@ class FlaxResellerService
         // callbacks from provisioning or extending the same service twice.
         $claimed = DB::table('nodexa_flax_services')
             ->where('id', $service->id)
+            ->whereNotIn('status', ['cancelled', 'terminated'])
             ->whereNull('processing_invoice_id')
             ->update([
                 'processing_invoice_id' => $invoiceId,
@@ -276,6 +277,10 @@ class FlaxResellerService
 
         if ($claimed === 0) {
             $current = DB::table('nodexa_flax_services')->where('id', $service->id)->first();
+
+            if (!$current || in_array($current->status, ['cancelled', 'terminated'], true)) {
+                return;
+            }
 
             if ((int) ($current->last_billed_invoice_id ?? 0) === $invoiceId) {
                 return;

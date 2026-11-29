@@ -214,7 +214,7 @@ class UpdateController extends Controller
         exec('sudo -n /usr/bin/systemctl start --no-block nodexa-update.service 2>&1', $output, $exitCode);
 
         if ($exitCode !== 0) {
-            $this->writeProgress(100, 'Nodexas opdateringstjeneste kunne ikke startes.', 'failed');
+            $this->writeProgress(1, 'Nodexas opdateringstjeneste kunne ikke startes.', 'failed');
             @unlink($lock);
 
             return [503, 'Opdateringstjenesten kunne ikke starte. Kontrollér den via SSH, eller kør Nodexa-installeren med sudo for at konfigurere den.'];
