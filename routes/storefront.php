@@ -80,10 +80,10 @@ Route::middleware('auth.session')->group(function () {
     Route::get('/client/vps', [FlaxVpsController::class, 'client'])->middleware('auth')->name('store.client.vps');
     Route::get('/client/vps/{service}', [FlaxVpsController::class, 'clientService'])->whereNumber('service')->middleware('auth')->name('store.client.vps.show');
     Route::get('/client/vps/{service}/backups', [FlaxVpsController::class, 'clientBackups'])->whereNumber('service')->middleware('throttle:15,1')->middleware('auth')->name('store.client.vps.backups');
-    Route::post('/client/vps/{service}/password', [FlaxVpsController::class, 'savePassword'])->whereNumber('service')->middleware('throttle:10,1')->middleware('auth')->name('store.client.vps.password.save');
-    Route::post('/client/vps/{service}/password/reset', [FlaxVpsController::class, 'resetPassword'])->whereNumber('service')->middleware('throttle:2,15')->middleware('auth')->name('store.client.vps.password.reset');
-    Route::post('/client/vps/{service}/password/reveal', [FlaxVpsController::class, 'revealPassword'])->whereNumber('service')->middleware('throttle:5,1')->middleware('auth')->name('store.client.vps.password.reveal');
-    Route::delete('/client/vps/{service}/password', [FlaxVpsController::class, 'deletePassword'])->whereNumber('service')->middleware('throttle:10,1')->middleware('auth')->name('store.client.vps.password.delete');
+    Route::post('/client/vps/{service}/password', [FlaxVpsController::class, 'savePassword'])->whereNumber('service')->middleware('throttle:10,1')->middleware('auth')->middleware(\Pterodactyl\Http\Middleware\VpsCredentialLock::class)->name('store.client.vps.password.save');
+    Route::post('/client/vps/{service}/password/reset', [FlaxVpsController::class, 'resetPassword'])->whereNumber('service')->middleware('throttle:2,15')->middleware('auth')->middleware(\Pterodactyl\Http\Middleware\VpsCredentialLock::class)->name('store.client.vps.password.reset');
+    Route::post('/client/vps/{service}/password/reveal', [FlaxVpsController::class, 'revealPassword'])->whereNumber('service')->middleware('throttle:5,1')->middleware('auth')->middleware(\Pterodactyl\Http\Middleware\VpsCredentialLock::class)->name('store.client.vps.password.reveal');
+    Route::delete('/client/vps/{service}/password', [FlaxVpsController::class, 'deletePassword'])->whereNumber('service')->middleware('throttle:10,1')->middleware('auth')->middleware(\Pterodactyl\Http\Middleware\VpsCredentialLock::class)->name('store.client.vps.password.delete');
     Route::post('/client/vps/{service}/action', [FlaxVpsController::class, 'action'])->middleware('auth')->name('store.client.vps.action');
     Route::post('/vps/{product}/order', [FlaxVpsController::class, 'order'])->middleware('auth')->name('store.vps.order');
     Route::get('/vps/orders/{service}/checkout', [FlaxVpsController::class, 'checkout'])->middleware('auth')->name('store.vps.checkout');

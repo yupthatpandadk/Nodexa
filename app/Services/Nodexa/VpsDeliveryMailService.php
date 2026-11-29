@@ -82,8 +82,19 @@ final class VpsDeliveryMailService
             $password = null;
             if ($preferences['credentials'] && $osUser !== null && !config('app.debug')
                 && empty($service->credential_reset_pending_at)) {
+                $lock = \Illuminate\Support\Facades\Cache::lock('nodexa:vps:password-reset:lock:' . $serviceId, 180);
                 try {
-                    $password = $flax->getStoredOsPassword($serviceId, $userId);
+                    if ($lock->get()) {
+                        try {
+                            $pending = DB::table('nodexa_flax_services')->where('id', $serviceId)
+                                ->where('user_id', $userId)->value('credential_reset_pending_at');
+                            if (!$pending) {
+                                $password = $flax->getStoredOsPassword($serviceId, $userId);
+                            }
+                        } finally {
+                            $lock->release();
+                        }
+                    }
                 } catch (\Throwable) {
                     // A newly created VPS may not have a saved credential yet.
                     // Do not reset or guess it, and do not report provider responses.

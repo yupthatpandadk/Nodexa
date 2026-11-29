@@ -357,11 +357,7 @@ class FlaxVpsController extends Controller
             return back()->withErrors(['vps' => 'For mange resetforsøg. Prøv igen senere.']);
         }
 
-        $lock = Cache::lock('nodexa:vps:password-reset:lock:' . $service, 90);
-        if (!$lock->get()) {
-            return back()->withErrors(['vps' => 'Password-reset er allerede i gang for denne VPS.']);
-        }
-
+        // The VpsCredentialLock middleware serializes all credential operations.
         $previousHash = null;
         try {
             RateLimiter::hit($rateKey, 900);
@@ -468,8 +464,6 @@ class FlaxVpsController extends Controller
 
             return redirect()->route('store.client.vps.show', $service)
                 ->withErrors(['vps' => 'Nodexa kunne ikke færdiggøre password-handlingen. Kontakt Nodexa Support med VPS-ID ' . $service . '.']);
-        } finally {
-            $lock->release();
         }
     }
 
@@ -484,8 +478,11 @@ class FlaxVpsController extends Controller
         ]);
 
         $owned = $this->ownedPasswordService($request, $service);
+        if (!empty($owned->credential_reset_pending_at)) {
+            return back()->withErrors(['vps' => 'En nulstilling afventer stadig. Hent den nye adgangskode før du gemmer en lokal kopi.']);
+        }
 
-        DB::table('nodexa_flax_services')->where('id', $owned->id)->update([
+        DB::table('nodexa_flax_services')->where('id', $owned->id)->where('user_id', $request->user()->id)->update([
             'credential_password_encrypted' => Crypt::encryptString($data['password']),
             'credential_reset_pending_at' => null,
             'credential_reset_previous_hash' => null,
@@ -634,7 +631,10 @@ class FlaxVpsController extends Controller
     {
         $owned = $this->ownedPasswordService($request, $service);
 
-        DB::table('nodexa_flax_services')->where('id', $owned->id)->update([
+        if (!empty($owned->credential_reset_pending_at)) {
+            return back()->withErrors(['vps' => 'En nulstilling afventer stadig. Hent den nye adgangskode før du fjerner den gemte kopi.']);
+        }
+        DB::table('nodexa_flax_services')->where('id', $owned->id)->where('user_id', $request->user()->id)->update([
             'credential_password_encrypted' => null,
             'updated_at' => now(),
         ]);

@@ -61,6 +61,11 @@ class UpdateController extends Controller
 
         $progress = array_merge($progress, $this->readProgress());
         $progress['running'] = $running;
+        if (!$running && in_array($progress['status'] ?? '', ['queued', 'running'], true)) {
+            $progress['status'] = 'failed';
+            $progress['step'] = 'Opdateringstjenesten stoppede før afslutning. Brug Repair i Update Center.';
+            $progress['percent'] = min(99, (int) ($progress['percent'] ?? 1));
+        }
 
         return response()->json($progress)->header('Cache-Control', 'no-store');
     }
@@ -278,12 +283,22 @@ class UpdateController extends Controller
 
     private function writeProgress(int $percent, string $step, string $status): bool
     {
-        return @file_put_contents(storage_path('app/nodexa-update-progress.json'), json_encode([
+        $path = storage_path('app/nodexa-update-progress.json');
+        $temp = @tempnam(dirname($path), '.nodexa-progress-');
+        if ($temp === false) {
+            return false;
+        }
+        $written = @file_put_contents($temp, json_encode([
             'percent' => $percent,
             'step' => $step,
             'status' => $status,
             'updated_at' => now()->toIso8601String(),
         ])) !== false;
+        if (!$written || !@rename($temp, $path)) {
+            @unlink($temp);
+            return false;
+        }
+        return true;
     }
 
     private function isUpdaterRunning(string $lock, string $pidFile): bool

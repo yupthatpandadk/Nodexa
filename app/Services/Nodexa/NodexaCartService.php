@@ -474,6 +474,13 @@ class NodexaCartService
                     ]);
 
                     $this->flax->activateInvoice($invoiceId);
+                    $delivered = DB::table('nodexa_flax_services')->where('id', $serviceId)
+                        ->where('user_id', $checkout->user_id)
+                        ->whereIn('status', ['active', 'suspended'])
+                        ->whereNotNull('upstream_server_id')->whereNotNull('provisioned_at')->exists();
+                    if (!$delivered) {
+                        throw new RuntimeException('VPS er endnu ikke bekræftet leveret. Ordren afventer afstemning.');
+                    }
 
                     if ($subscriptionId) {
                         $this->applyRecurringSale(

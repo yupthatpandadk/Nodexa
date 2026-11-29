@@ -15,7 +15,7 @@ final class PublicWebhookTransport
      */
     public function resolve(string $url): array
     {
-        if (!filter_var($url, FILTER_VALIDATE_URL) || preg_match('/[\\\\\x00-\x20\x7f]/', $url)) {
+        if (!filter_var($url, FILTER_VALIDATE_URL) || str_contains($url, chr(92)) || preg_match('/[\x00-\x20\x7f]/', $url)) {
             throw new RuntimeException('Invalid webhook URL.');
         }
         $parts = parse_url($url);

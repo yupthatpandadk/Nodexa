@@ -258,6 +258,12 @@ class FlaxResellerService
             return;
         }
 
+        if ((int) ($service->last_billed_invoice_id ?? 0) > $invoiceId) {
+            throw new RuntimeException('En nyere VPS-faktura er allerede behandlet. Afstem denne faktura manuelt.');
+        }
+        if (!$this->isConfigured()) {
+            throw new RuntimeException('Flax Reseller API er ikke konfigureret.');
+        }
         $product = DB::table('nodexa_flax_products')->where('id', $service->product_id)->first();
         if (!$product) {
             throw new RuntimeException('VPS-produktet til denne service findes ikke længere.');
@@ -269,6 +275,7 @@ class FlaxResellerService
             ->where('id', $service->id)
             ->whereNotIn('status', ['cancelled', 'terminated'])
             ->whereNull('processing_invoice_id')
+            ->where('last_billed_invoice_id', $service->last_billed_invoice_id)
             ->update([
                 'processing_invoice_id' => $invoiceId,
                 'processing_started_at' => now(),
@@ -287,12 +294,13 @@ class FlaxResellerService
             }
 
             if ((int) ($current->processing_invoice_id ?? 0) === $invoiceId) {
-                return;
+                throw new RuntimeException('Flax-fakturaen behandles eller afventer manuel afstemning. Ingen ny betaling er sendt.');
             }
 
             throw new RuntimeException('VPS-servicen behandler allerede en anden Flax-faktura. Synkronisér servicen og prøv igen.');
         }
 
+        $dispatched = false;
         try {
             if (!$service->upstream_server_id) {
                 DB::table('nodexa_flax_services')->where('id', $service->id)->update([
@@ -301,6 +309,9 @@ class FlaxResellerService
                     'updated_at' => now(),
                 ]);
 
+                // Once a paid operation is dispatched, any ambiguous result
+                // must be reconciled with the provider before another attempt.
+                $dispatched = true;
                 $response = $this->request('create', 'POST', [
                     'productId' => (int) $product->upstream_product_id,
                     'operatingSystem' => (int) $service->os_template_id,
@@ -312,6 +323,12 @@ class FlaxResellerService
                     throw new RuntimeException('Flax oprettede ikke VPS’en: server_id mangler i API-responsen.');
                 }
 
+                // Persist the upstream identity before secondary calls or date parsing.
+                DB::table('nodexa_flax_services')->where('id', $service->id)
+                    ->where('processing_invoice_id', $invoiceId)->update([
+                        'upstream_server_id' => (string) $serverId,
+                        'updated_at' => now(),
+                    ]);
                 $expiresAt = $response['expires_at'] ?? $responseData['expires_at'] ?? null;
                 $serverInfo = $this->fetchServerInfo((string) $serverId, false);
 
@@ -372,6 +389,7 @@ class FlaxResellerService
                 return;
             }
 
+            $dispatched = true;
             $response = $this->request('extend', 'GET', ['server_id' => $service->upstream_server_id]);
             $responseData = isset($response['data']) && is_array($response['data']) ? $response['data'] : [];
             $expiresAt = $response['expires_at'] ?? $responseData['expires_at'] ?? null;
@@ -413,15 +431,29 @@ class FlaxResellerService
                 '/client/vps'
             );
         } catch (\Throwable $exception) {
-            DB::table('nodexa_flax_services')->where('id', $service->id)->update([
-                'status' => $service->upstream_server_id ? $service->status : 'provisioning_failed',
-                'processing_invoice_id' => null,
-                'processing_started_at' => null,
-                'last_error' => substr($exception->getMessage(), 0, 4000),
+            $message = $dispatched
+                ? 'Flax-handlingen kan være gennemført. Kontrollér Flax-faktura og VPS før manuel afstemning. Automatisk retry er blokeret.'
+                : 'VPS-handlingen blev ikke sendt. Kontrollér konfigurationen og prøv igen.';
+            $changes = [
+                'last_error' => $message,
                 'updated_at' => now(),
-            ]);
-
-            throw $exception;
+            ];
+            if (!$dispatched) {
+                $changes['processing_invoice_id'] = null;
+                $changes['processing_started_at'] = null;
+                $changes['status'] = $service->upstream_server_id ? $service->status : 'provisioning_failed';
+            }
+            // Never clear a claimed paid operation merely because a request
+            // timed out. Also never overwrite an already completed operation.
+            $affected = DB::table('nodexa_flax_services')->where('id', $service->id)
+                ->where('processing_invoice_id', $invoiceId)->update($changes);
+            if (!$affected && DB::table('nodexa_flax_services')->where('id', $service->id)
+                ->where('last_billed_invoice_id', $invoiceId)->exists()) {
+                // The external operation is already recorded. A downstream
+                // notification failure cannot turn it into another charge.
+                return;
+            }
+            throw new RuntimeException($message);
         }
     }
 
@@ -514,17 +546,7 @@ class FlaxResellerService
         }
 
         if ($service->processing_invoice_id) {
-            $startedAt = $service->processing_started_at ? Carbon::parse($service->processing_started_at) : null;
-
-            if ($startedAt && $startedAt->greaterThan(now()->subMinutes(10))) {
-                throw new RuntimeException('Flax-handlingen er stadig markeret som aktiv. Vent op til 10 minutter før manuel retry.');
-            }
-
-            DB::table('nodexa_flax_services')->where('id', $serviceId)->update([
-                'processing_invoice_id' => null,
-                'processing_started_at' => null,
-                'updated_at' => now(),
-            ]);
+            throw new RuntimeException('Flax-handlingen afventer afstemning. Kontrollér den registrerede faktura og service hos Flax. En uafklaret handling må ikke gentages.');
         }
 
         $this->activateInvoice($invoice->id);
