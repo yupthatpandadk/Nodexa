@@ -1,27 +1,84 @@
 import TransferListener from '@/components/server/TransferListener';
 import React, { useEffect, useState } from 'react';
-import { NavLink, Route, Switch, useRouteMatch } from 'react-router-dom';
-import NavigationBar from '@/components/NavigationBar';
+import { Route, Switch, useRouteMatch } from 'react-router-dom';
 import TransitionRouter from '@/TransitionRouter';
 import WebsocketHandler from '@/components/server/WebsocketHandler';
 import { ServerContext } from '@/state/server';
-import { CSSTransition } from 'react-transition-group';
 import Can from '@/components/elements/Can';
 import Spinner from '@/components/elements/Spinner';
 import { NotFound, ServerError } from '@/components/elements/ScreenBlock';
 import { httpErrorToHuman } from '@/api/http';
 import { useStoreState } from 'easy-peasy';
-import SubNavigation from '@/components/elements/SubNavigation';
 import InstallListener from '@/components/server/InstallListener';
 import ErrorBoundary from '@/components/elements/ErrorBoundary';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons';
+import {
+    faArchive,
+    faArrowLeft,
+    faBoxes,
+    faClock,
+    faCog,
+    faComments,
+    faCubes,
+    faDatabase,
+    faExternalLinkAlt,
+    faFolder,
+    faList,
+    faNetworkWired,
+    faPlay,
+    faPuzzlePiece,
+    faShieldAlt,
+    faTerminal,
+    faUserFriends,
+    faUsers,
+} from '@fortawesome/free-solid-svg-icons';
+import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
+import PanelShell, { SideAnchor, SideHeading, SideNavLink } from '@/components/layout/PanelShell';
+import ServerSideCard from '@/components/layout/ServerSideCard';
 import { useLocation } from 'react-router';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/components/elements/PermissionRoute';
 import routes from '@/routers/routes';
 import FiveMResourcesContainer from '@/components/server/fivem/FiveMResourcesContainer';
 import FiveMTxAdminContainer from '@/components/server/fivem/FiveMTxAdminContainer';
+
+const sectionIcons: Record<string, IconDefinition> = {
+    '/': faTerminal,
+    '/plugins': faPuzzlePiece,
+    '/mods': faCubes,
+    '/chat': faComments,
+    '/players': faUserFriends,
+    '/files': faFolder,
+    '/databases': faDatabase,
+    '/schedules': faClock,
+    '/users': faUsers,
+    '/backups': faArchive,
+    '/network': faNetworkWired,
+    '/startup': faPlay,
+    '/settings': faCog,
+    '/activity': faList,
+    '/resources': faBoxes,
+    '/txadmin': faShieldAlt,
+};
+
+const sectionLabels: Record<string, string> = {
+    '/': 'Konsol',
+    '/plugins': 'Plugins',
+    '/mods': 'Mods',
+    '/chat': 'Serverchat',
+    '/players': 'Spillere',
+    '/files': 'Filer',
+    '/databases': 'Databaser',
+    '/schedules': 'Planlægning',
+    '/users': 'Brugere',
+    '/backups': 'Backups',
+    '/network': 'Netværk',
+    '/startup': 'Opstart',
+    '/settings': 'Indstillinger',
+    '/activity': 'Aktivitet',
+    '/resources': 'Resources',
+    '/txadmin': 'txAdmin',
+};
 
 export default () => {
     const match = useRouteMatch<{ id: string }>();
@@ -34,6 +91,7 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data?.uuid);
     const inConflictState = ServerContext.useStoreState((state) => state.server.inConflictState);
     const serverId = ServerContext.useStoreState((state) => state.server.data?.internalId);
+    const serverName = ServerContext.useStoreState((state) => state.server.data?.name);
     const pluginManagerEnabled = ServerContext.useStoreState((state) => state.server.data?.pluginManagerEnabled ?? false);
     const isFiveMServer = ServerContext.useStoreState((state) => state.server.data?.isFiveMServer ?? false);
     const modManagerEnabled = ServerContext.useStoreState((state) => state.server.data?.modManagerEnabled ?? false);
@@ -51,14 +109,14 @@ export default () => {
         : routes.server;
 
     const serverRouteName = (path: string, name: string | undefined) => {
-        if (!isFiveMServer) return name;
-        switch (path) {
-            case '/': return 'FiveM Overview';
-            case '/files': return 'Files';
-            case '/startup': return 'FXServer Startup';
-            case '/network': return 'Connections';
-            default: return name;
+        if (isFiveMServer) {
+            switch (path) {
+                case '/': return 'FiveM-oversigt';
+                case '/startup': return 'FXServer-opstart';
+                case '/network': return 'Forbindelser';
+            }
         }
+        return sectionLabels[path] || name;
     };
 
     const to = (value: string, url = false) => {
@@ -103,9 +161,61 @@ export default () => {
         };
     }, [match.params.id]);
 
+    const visibleRoutes = serverRoutes.filter((route) => !!route.name && addonRouteEnabled(route.path));
+    const currentRoute = visibleRoutes
+        .slice()
+        .reverse()
+        .find((route) => (route.path === '/' ? location.pathname.replace(/\/+$/, '') === match.url.replace(/\/+$/, '') : location.pathname.startsWith(to(route.path, true))));
+
+    const sidebar = (
+        <>
+            <SideNavLink to={'/'} exact>
+                <FontAwesomeIcon icon={faArrowLeft} fixedWidth />
+                Alle servere
+            </SideNavLink>
+            {uuid && id && (
+                <>
+                    <ServerSideCard />
+                    <SideHeading>Server</SideHeading>
+                    {visibleRoutes.map((route) => {
+                        const link = (
+                            <SideNavLink key={route.path} to={to(route.path, true)} exact={route.exact}>
+                                <FontAwesomeIcon icon={sectionIcons[route.path] || faTerminal} fixedWidth />
+                                {serverRouteName(route.path, route.name)}
+                            </SideNavLink>
+                        );
+
+                        return route.permission ? (
+                            <Can key={route.path} action={route.permission} matchAny>
+                                {link}
+                            </Can>
+                        ) : (
+                            link
+                        );
+                    })}
+                    {rootAdmin && (
+                        <>
+                            <SideHeading>Admin</SideHeading>
+                            <SideAnchor href={`/admin/servers/view/${serverId}`} target={'_blank'} rel={'noreferrer'}>
+                                <FontAwesomeIcon icon={faExternalLinkAlt} fixedWidth />
+                                Åbn i admin
+                            </SideAnchor>
+                        </>
+                    )}
+                </>
+            )}
+        </>
+    );
+
+    const crumb = (
+        <>
+            Servere / {serverName ? <>{serverName} / </> : null}
+            <b>{currentRoute ? serverRouteName(currentRoute.path, currentRoute.name) : 'Konsol'}</b>
+        </>
+    );
+
     return (
-        <React.Fragment key={'server-router'}>
-            <NavigationBar />
+        <PanelShell key={'server-router'} sidebar={sidebar} crumb={crumb}>
             {!uuid || !id ? (
                 error ? (
                     <ServerError message={error} />
@@ -114,33 +224,6 @@ export default () => {
                 )
             ) : (
                 <>
-                    <CSSTransition timeout={150} classNames={'fade'} appear in>
-                        <SubNavigation>
-                            <div>
-                                {serverRoutes
-                                    .filter((route) => !!route.name && addonRouteEnabled(route.path))
-                                    .map((route) =>
-                                        route.permission ? (
-                                            <Can key={route.path} action={route.permission} matchAny>
-                                                <NavLink to={to(route.path, true)} exact={route.exact}>
-                                                    {serverRouteName(route.path, route.name)}
-                                                </NavLink>
-                                            </Can>
-                                        ) : (
-                                            <NavLink key={route.path} to={to(route.path, true)} exact={route.exact}>
-                                                {serverRouteName(route.path, route.name)}
-                                            </NavLink>
-                                        )
-                                    )}
-                                {rootAdmin && (
-                                    // eslint-disable-next-line react/jsx-no-target-blank
-                                    <a href={`/admin/servers/view/${serverId}`} target={'_blank'}>
-                                        <FontAwesomeIcon icon={faExternalLinkAlt} />
-                                    </a>
-                                )}
-                            </div>
-                        </SubNavigation>
-                    </CSSTransition>
                     <InstallListener />
                     <TransferListener />
                     <WebsocketHandler />
@@ -164,6 +247,6 @@ export default () => {
                     )}
                 </>
             )}
-        </React.Fragment>
+        </PanelShell>
     );
 };
