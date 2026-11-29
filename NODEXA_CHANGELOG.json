@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.33",
+  "latest": "1.7.34",
   "releases": [
+    {
+      "version": "1.7.34",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "Slet ubetalte VPS-ordrer fra adminpanelet",
+      "changes": [
+        "Handlingsmenuen på VPS-listen kan fjerne ubetalte ordrer, hvor en VPS endnu ikke er oprettet.",
+        "Ved sletning annulleres abonnementet og den åbne faktura, og ordren skjules fra VPS-listerne.",
+        "Betalte fejlordrer med tilknyttet checkout har et link til den eksisterende refunderingsproces."
+      ]
+    },
     {
       "version": "1.7.33",
       "date": "2026-11-29",
