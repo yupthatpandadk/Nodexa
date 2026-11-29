@@ -3,7 +3,7 @@
 @section('title', 'Client Area')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=3">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4">
 @endpush
 
 @section('content')
@@ -32,23 +32,6 @@
         'active' => 'Aktiv', 'provisioned' => 'Leveret', 'failed' => 'Fejlet', 'cancelled' => 'Annulleret',
         'refunded' => 'Refunderet', 'wallet_credited' => 'Krediteret',
     ];
-    $navigation = [
-        'Services' => [
-            ['server', 'Mine servere', route('store.client.servers')],
-            ['cloud', 'Mine VPS’er', route('store.client.vps')],
-            ['key', 'CFX EUP Keys', route('store.client.eup-keys')],
-        ],
-        'Konto' => [
-            ['invoice', 'Fakturaer og ordrer', route('store.client.billing')],
-            ['wallet', 'Wallet og betalinger', route('store.client.wallet')],
-            ['support', 'Support', route('store.client.tickets')],
-            ['profile', 'Profil og sikkerhed', route('store.client.profile')],
-        ],
-        'Værktøjer' => [
-            ['hub', 'Services Hub', route('store.client.hub')],
-            ['panel', 'Serverpanel', rtrim(config('app.url'), '/') . '/panel'],
-        ],
-    ];
     $shortcuts = [
         ['cloud', 'Bestil VPS', route('store.vps')],
         ['invoice', 'Se fakturaer', route('store.client.billing') . '#fakturaer'],
@@ -66,41 +49,12 @@
 <div class="container nd-dashboard">
     <a class="nd-skip" href="#client-main">Gå til kundeoversigten</a>
     <div class="nd-shell">
-        <button type="button" class="nd-menu-toggle" id="client-menu-toggle" aria-controls="client-nav" aria-expanded="false" hidden>
-            @include('store.client.dashboard.icon', ['icon' => 'menu']) Kundemenu
-        </button>
-        <aside class="nd-sidebar" id="client-nav">
-            <nav aria-label="Kundemenu">
-                <a class="nd-nav-link" href="{{ route('store.client') }}" aria-current="page">
-                    @include('store.client.dashboard.icon', ['icon' => 'overview']) Oversigt
-                </a>
-                @foreach($navigation as $group => $links)
-                    <h2>{{ $group }}</h2>
-                    @foreach($links as [$icon, $label, $url])
-                        <a class="nd-nav-link" href="{{ $url }}">
-                            @include('store.client.dashboard.icon', ['icon' => $icon])
-                            <span class="nd-nav-label">
-                                {{ $label }}
-                                @if($icon === 'wallet')
-                                    <small class="nd-nav-balance">Saldo · {{ $walletBalance }}</small>
-                                @endif
-                            </span>
-                        </a>
-                    @endforeach
-                @endforeach
-            </nav>
-            <form class="nd-signout" method="POST" action="{{ route('auth.logout') }}">
-                @csrf
-                <button class="nd-nav-link" type="submit">
-                    @include('store.client.dashboard.icon', ['icon' => 'logout']) Log ud
-                </button>
-            </form>
-        </aside>
+        @include('store.client.dashboard.sidebar', ['active' => 'store.client', 'walletBalance' => $walletBalance])
         <main id="client-main" class="nd-main" tabindex="-1">
             <div class="nd-welcome">
                 <div>
-                    <h1>Velkommen, {{ $name }}</h1>
-                    <p>Her er overblikket over dine services og din konto.</p>
+                    <h1>Hej {{ $name }}</h1>
+                    <p>Her er et overblik over din konto.</p>
                 </div>
                 <a class="nd-button" href="{{ route('store.hosting') }}">
                     @include('store.client.dashboard.icon', ['icon' => 'plus']) Bestil ny service
@@ -291,22 +245,6 @@
 
 <script>
     (() => {
-        const nav = document.getElementById('client-nav');
-        const menu = document.getElementById('client-menu-toggle');
-        menu.hidden = false;
-        nav.dataset.collapsible = 'true';
-        menu.addEventListener('click', () => {
-            const open = menu.getAttribute('aria-expanded') !== 'true';
-            menu.setAttribute('aria-expanded', String(open));
-            nav.classList.toggle('is-open', open);
-        });
-        nav.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && menu.getClientRects().length && nav.classList.contains('is-open')) {
-                menu.click();
-                menu.focus();
-            }
-        });
-
         const collection = document.getElementById('clientServicesCollection');
         const viewControls = document.querySelector('.nd-view-controls');
         if (!collection || !viewControls) return;
