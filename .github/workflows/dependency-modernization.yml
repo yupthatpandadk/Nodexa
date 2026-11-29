@@ -2,7 +2,14 @@ name: Nodexa dependency modernization
 on:
   push:
     branches: [modernization/1.9-dependencies]
-    paths: ['.github/workflows/dependency-modernization.yml', 'package.json', 'composer.json']
+    paths:
+      - '.github/workflows/dependency-modernization.yml'
+      - 'package.json'
+      - 'composer.json'
+      - 'resources/scripts/**'
+      - 'tailwind.config.js'
+      - 'webpack.config.js'
+      - 'tests/**'
   workflow_dispatch:
 permissions:
   contents: read
