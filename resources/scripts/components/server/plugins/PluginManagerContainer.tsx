@@ -143,7 +143,7 @@ export default () => {
                     <div css={tw`mb-5 rounded-xl border border-neutral-700 bg-neutral-800 p-4 shadow-md`}>
                         <form css={tw`flex flex-col gap-3 sm:flex-row`} onSubmit={(e) => { e.preventDefault(); browse(); }}>
                             <div css={tw`flex-1`}>
-                                <Input value={query} onChange={(e) => setQuery(e.currentTarget.value)} placeholder={'Søg fx EssentialsX, LuckPerms eller WorldEdit...'} />
+                                <Input value={query} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.currentTarget.value)} placeholder={'Søg fx EssentialsX, LuckPerms eller WorldEdit...'} />
                             </div>
                             <Button type={'submit'}>Søg plugins</Button>
                         </form>
