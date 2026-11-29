@@ -18,7 +18,7 @@ class UpdateController extends Controller
     {
         $installed = $this->installedVersion();
         [$latest, $releases] = $this->checkRelease(includeHistory: true);
-        $error = $latest === null ? 'Kunne ikke bekræfte den seneste Nodexa-version fra GitHub. Prøv igen.' : null;
+        $error = $latest === null ? 'Kunne ikke bekræfte versionen fra GitHub. Kontrollér forbindelsen og læse-tokenen i /etc/nodexa/github-token, hvis repositoryet er privat.' : null;
 
         $log = storage_path('logs/nodexa-update.log');
         $lock = storage_path('app/nodexa-update.lock');
@@ -80,7 +80,7 @@ class UpdateController extends Controller
     {
         [$latest] = $this->checkRelease();
         if ($latest === null) {
-            return [503, 'Kunne ikke bekræfte den seneste Nodexa-version fra GitHub. Prøv igen.'];
+            return [503, 'Kunne ikke bekræfte versionen fra GitHub. Kontrollér forbindelsen og læse-tokenen i /etc/nodexa/github-token, hvis repositoryet er privat.'];
         }
 
         if (!function_exists('exec') || !is_file(base_path('bin/nodexa-update'))) {
@@ -105,70 +105,87 @@ class UpdateController extends Controller
         }
     }
 
+    private function githubToken(): ?string
+    {
+        // The root-owned file is outside the checkout and survives updates and
+        // Laravel config caching. Only root and the web service group can read it.
+        $path = '/etc/nodexa/github-token';
+        $token = is_readable($path) ? trim((string) @file_get_contents($path)) : '';
+        if ($token === '') {
+            $token = trim((string) env('NODEXA_GITHUB_TOKEN', ''));
+        }
+
+        return $token !== '' ? $token : null;
+    }
+
     private function checkRelease(bool $includeHistory = false): array
     {
         $latest = null;
         $releases = [];
-        $raw = 'https://raw.githubusercontent.com/' . self::REPOSITORY . '/main/';
-        // Raw GitHub and API responses can be served from different CDN caches.
-        // Revalidate both sources even if one returns a syntactically valid version.
+        $token = $this->githubToken();
         $nonce = bin2hex(random_bytes(8));
         $headers = [
             'Cache-Control' => 'no-cache, no-store, max-age=0',
             'Pragma' => 'no-cache',
             'User-Agent' => 'Nodexa-Update-Center',
         ];
+        $api = 'https://api.github.com/repos/' . self::REPOSITORY . '/contents/';
+        $raw = 'https://raw.githubusercontent.com/' . self::REPOSITORY . '/main/';
 
-        $acceptVersion = function (?string $candidate) use (&$latest): void {
-            if ($candidate !== null && ($latest === null || version_compare($candidate, $latest, '>'))) {
-                $latest = $candidate;
+        $readApi = function (string $file) use ($token, $nonce, $headers, $api): ?string {
+            try {
+                $request = Http::timeout(5)->withoutRedirecting()->withHeaders(array_merge($headers, [
+                    'Accept' => 'application/vnd.github+json',
+                    'X-GitHub-Api-Version' => '2022-11-28',
+                ]));
+                if ($token !== null) {
+                    $request->withToken($token);
+                }
+                $response = $request->get($api . $file, ['ref' => 'main', '_nodexa' => $nonce]);
+                if ($response->successful() && $response->json('encoding') === 'base64') {
+                    $encoded = $response->json('content');
+                    $decoded = is_string($encoded) ? base64_decode($encoded, true) : false;
+
+                    return is_string($decoded) ? $decoded : null;
+                }
+            } catch (ConnectionException) {
+                // Never log the authenticated request or its headers.
+            }
+
+            return null;
+        };
+
+        $readRaw = function (string $file) use ($nonce, $headers, $raw): ?string {
+            try {
+                $response = Http::timeout(5)->withHeaders($headers)->get($raw . $file, ['_nodexa' => $nonce]);
+
+                return $response->successful() ? $response->body() : null;
+            } catch (ConnectionException) {
+                return null;
             }
         };
 
-        try {
-            $request = Http::timeout(5)->withHeaders(array_merge($headers, [
-                'Accept' => 'application/vnd.github+json',
-                'X-GitHub-Api-Version' => '2022-11-28',
-            ]));
-            if ($token = env('NODEXA_GITHUB_TOKEN')) {
-                $request->withToken($token);
+        $latest = $this->parseVersion($readApi('NODEXA_VERSION'));
+        // Private repositories require the API. Never send the token to the
+        // raw CDN or use an anonymous result when authenticated access failed.
+        if ($token === null) {
+            $rawVersion = $this->parseVersion($readRaw('NODEXA_VERSION'));
+            if ($rawVersion !== null && ($latest === null || version_compare($rawVersion, $latest, '>'))) {
+                $latest = $rawVersion;
             }
-            $response = $request->get('https://api.github.com/repos/' . self::REPOSITORY . '/contents/NODEXA_VERSION', [
-                'ref' => 'main',
-                '_nodexa' => $nonce,
-            ]);
-            if ($response->successful()) {
-                $encoded = $response->json('content');
-                $acceptVersion(is_string($encoded) ? $this->parseVersion(base64_decode($encoded, true)) : null);
-            }
-        } catch (ConnectionException) {
-            // Raw GitHub remains available as an independent source.
         }
 
-        try {
-            $response = Http::timeout(5)->withHeaders($headers)->get($raw . 'NODEXA_VERSION', [
-                '_nodexa' => $nonce,
-            ]);
-            if ($response->successful()) {
-                $acceptVersion($this->parseVersion($response->body()));
+        if ($includeHistory || ($latest === null && $token === null)) {
+            $historyBody = $readApi('NODEXA_CHANGELOG.json');
+            if ($historyBody === null && $token === null) {
+                $historyBody = $readRaw('NODEXA_CHANGELOG.json');
             }
-        } catch (ConnectionException) {
-            // A successful API response is sufficient.
-        }
-
-        if ($includeHistory || $latest === null) {
-            try {
-                $response = Http::timeout(5)->withHeaders($headers)->get($raw . 'NODEXA_CHANGELOG.json', [
-                    '_nodexa' => $nonce,
-                ]);
-                $history = $response->successful() ? $response->json() : null;
-                if (is_array($history)) {
-                    $releases = is_array($history['releases'] ?? null) ? $history['releases'] : [];
-                    // History is a fallback, not authority over a valid version file.
+            $history = is_string($historyBody) ? json_decode($historyBody, true) : null;
+            if (is_array($history)) {
+                $releases = is_array($history['releases'] ?? null) ? $history['releases'] : [];
+                if ($token === null) {
                     $latest ??= $this->parseVersion($history['latest'] ?? $releases[0]['version'] ?? null);
                 }
-            } catch (ConnectionException) {
-                // Release history is optional.
             }
         }
 
