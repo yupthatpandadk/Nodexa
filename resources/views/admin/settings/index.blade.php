@@ -72,6 +72,48 @@
             </div>
         </div>
     </div>
+    @php($customLogo = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url())
+    <div class="box">
+        <div class="box-header with-border">
+            <h3 class="box-title"><i class="fa fa-picture-o"></i> Logo</h3>
+        </div>
+        <div class="box-body">
+            @if($errors->has('logo'))
+                <div class="alert alert-danger">{{ $errors->first('logo') }}</div>
+            @endif
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px">
+                <div style="display:flex;align-items:center;justify-content:center;width:110px;height:76px;border:1px solid var(--nx-border,rgba(128,128,128,.35));border-radius:12px;padding:8px">
+                    @if($customLogo)
+                        <img src="{{ $customLogo }}" alt="Nuværende logo" style="max-width:100%;max-height:100%;object-fit:contain">
+                    @else
+                        <span class="nodexa-brand-mark">N</span>
+                    @endif
+                </div>
+                <div>
+                    <strong>{{ $customLogo ? 'Brugerdefineret logo' : 'Standard-logo' }}</strong>
+                    <p class="text-muted" style="margin:5px 0">Vises i adminpanelet, serverpanelet, login og på hjemmesiden. Favicon ændres ikke.</p>
+                </div>
+            </div>
+            @if(auth()->user()->root_admin || auth()->user()->hasPermission('settings.manage'))
+                <form method="POST" action="{{ route('admin.settings.logo.update') }}" enctype="multipart/form-data">
+                    @csrf
+                    <div class="form-group">
+                        <label for="nodexa-logo-file">Upload nyt logo</label>
+                        <input id="nodexa-logo-file" class="form-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp" required>
+                        <p class="help-block">PNG, JPG eller WebP. Maks. 2 MB og 2048 × 2048 pixels. Transparent PNG anbefales.</p>
+                    </div>
+                    <button type="submit" class="btn btn-primary"><i class="fa fa-upload"></i> Gem logo</button>
+                </form>
+                @if($customLogo)
+                    <form method="POST" action="{{ route('admin.settings.logo.reset') }}" style="margin-top:12px">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-default"><i class="fa fa-undo"></i> Gendan standard-logo</button>
+                    </form>
+                @endif
+            @endif
+        </div>
+    </div>
     @php($customFavicon = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url())
     <div class="box">
         <div class="box-header with-border">
