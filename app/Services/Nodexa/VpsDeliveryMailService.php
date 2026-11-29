@@ -35,29 +35,29 @@ final class VpsDeliveryMailService
      * Never queue, persist, audit or report the password or mail body.
      * Mail failures cannot change provisioning or payment status.
      */
-    public function send(int $serviceId, int $userId, FlaxResellerService $flax): void
+    public function send(int $serviceId, int $userId, FlaxResellerService $flax, bool $manual = false): bool
     {
         try {
             $preferences = $this->preferences();
-            if (!$preferences['enabled']) {
-                return;
+            if (!$manual && !$preferences['enabled']) {
+                return false;
             }
 
             // Avoid log/array/failover transports, which could store secrets.
             if (config('mail.default') !== 'smtp' || config('mail.mailers.smtp.transport') !== 'smtp') {
                 Log::warning('VPS delivery mail skipped: SMTP is not the active mailer', ['service_id' => $serviceId]);
-                return;
+                return false;
             }
 
             $service = DB::table('nodexa_flax_services')->where('id', $serviceId)
                 ->where('user_id', $userId)->where('status', 'active')->first();
             if (!$service || !$service->upstream_server_id || !$service->provisioned_at) {
-                return;
+                return false;
             }
 
             $owner = DB::table('users')->where('id', $userId)->first(['email', 'name_first', 'name_last', 'username']);
             if (!$owner || !filter_var($owner->email, FILTER_VALIDATE_EMAIL)) {
-                return;
+                return false;
             }
 
             $os = (string) DB::table('nodexa_flax_os_templates')
@@ -80,7 +80,8 @@ final class VpsDeliveryMailService
             }
 
             $password = null;
-            if ($preferences['credentials'] && $osUser !== null && !config('app.debug')) {
+            if ($preferences['credentials'] && $osUser !== null && !config('app.debug')
+                && empty($service->credential_reset_pending_at)) {
                 try {
                     $password = $flax->getStoredOsPassword($serviceId, $userId);
                 } catch (\Throwable) {
@@ -111,6 +112,7 @@ final class VpsDeliveryMailService
             });
 
             Log::info('VPS delivery mail submitted to SMTP', ['service_id' => $serviceId]);
+            return true;
         } catch (\Throwable) {
             // Exception messages/arguments from SMTP or rendering may contain
             // message content. Record only a fixed, secret-free diagnostic.
@@ -118,6 +120,49 @@ final class VpsDeliveryMailService
                 Log::warning('VPS delivery mail failed', ['service_id' => $serviceId]);
             } catch (\Throwable) {
             }
+            return false;
+        }
+    }
+
+    /**
+     * Notify the recorded owner of a provider-accepted password reset.
+     * This security notification never contains the actual password and is
+     * independent of the optional VPS delivery email preferences.
+     */
+    public function notifyPasswordReset(int $serviceId, int $userId, string $osUser, bool $queued): void
+    {
+        try {
+            if (config('mail.default') !== 'smtp' || config('mail.mailers.smtp.transport') !== 'smtp') {
+                Log::warning('VPS reset notification skipped: SMTP unavailable', ['service_id' => $serviceId]);
+                return;
+            }
+
+            $service = DB::table('nodexa_flax_services')->where('id', $serviceId)
+                ->where('user_id', $userId)->where('status', 'active')->first(['hostname', 'upstream_server_id']);
+            $owner = DB::table('users')->where('id', $userId)->first(['email', 'name_first', 'name_last', 'username']);
+            if (!$service || !$service->upstream_server_id || !$owner || !filter_var($owner->email, FILTER_VALIDATE_EMAIL)) {
+                return;
+            }
+
+            $name = trim($owner->name_first . ' ' . $owner->name_last) ?: $owner->username;
+            $panel = rtrim((string) config('app.url'), '/') . '/client/vps/' . $serviceId;
+            $state = $queued
+                ? 'Nulstillingen er startet hos vores VPS-udbyder og kan stadig være under behandling. Den nye adgangskode virker først, når nulstillingen er gennemført.'
+                : 'VPS-adgangskoden er blevet nulstillet. Den nye adgangskode er registreret i VPS-systemet.';
+            $subject = ($queued ? 'Password-reset startet' : 'Password-reset gennemført') . ' – VPS #' . $serviceId;
+            $body = "Hej {$name},\n\n{$state}\n\nVPS-ID: #{$serviceId}\nHostname: {$service->hostname}\nUsername: {$osUser}\nTidspunkt: " . now()->format('Y-m-d H:i T')
+                . "\n\nHent din adgangskode i dit VPS-kontrolpanel: {$panel}\n\nHvis du ikke selv har anmodet om nulstillingen, så kontakt Nodexa Support straks.\n\nMed venlig hilsen\n" . config('app.name', 'Nodexa');
+
+            Mail::mailer('smtp')->send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($message) use ($owner, $subject) {
+                $message->to($owner->email)->subject($subject);
+            });
+        } catch (\Throwable) {
+            // Do not change the reset result or log SMTP exception contents.
+            try {
+                Log::warning('VPS reset notification failed', ['service_id' => $serviceId]);
+            } catch (\Throwable) {
+            }
         }
     }
 }
+
