@@ -72,7 +72,9 @@
             </div>
         </div>
     </div>
-    @php($customLogo = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url())
+    @php
+        $customLogo = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url();
+    @endphp
     <div class="box">
         <div class="box-header with-border">
             <h3 class="box-title"><i class="fa fa-picture-o"></i> Logo</h3>
@@ -114,7 +116,9 @@
             @endif
         </div>
     </div>
-    @php($customFavicon = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url())
+    @php
+        $customFavicon = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url();
+    @endphp
     <div class="box">
         <div class="box-header with-border">
             <h3 class="box-title"><i class="fa fa-picture-o"></i> Favicon</h3>

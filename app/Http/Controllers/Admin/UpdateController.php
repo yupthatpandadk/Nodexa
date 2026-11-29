@@ -105,6 +105,25 @@ class UpdateController extends Controller
         }
     }
 
+    /**
+     * Optional admin notice; use the same authenticated version check as Update Center.
+     * Cache the result (including unavailable status) to avoid a request on every page.
+     */
+    public function latestForBanner(): ?string
+    {
+        try {
+            $result = \Illuminate\Support\Facades\Cache::remember('nodexa.update.banner.v2', 60, function () {
+                [$latest] = $this->checkRelease();
+
+                return ['version' => $latest];
+            });
+
+            return $this->parseVersion($result['version'] ?? null);
+        } catch (\Throwable $exception) {
+            return null;
+        }
+    }
+
     private function githubToken(): ?string
     {
         // The root-owned file is outside the checkout and survives updates and
