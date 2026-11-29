@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.39",
+  "latest": "1.7.40",
   "releases": [
+    {
+      "version": "1.7.40",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "Ret HTTP 500 i adminpanelet",
+      "changes": [
+        "Logo- og favicon-skabeloner anvender eksplicitte Blade PHP-blokke, så versionsvariabler ikke forsvinder under kompilering.",
+        "Det fælles adminlayout håndterer manglende versionsstatus uden HTTP 500.",
+        "Opdateringsbanneret bruger samme autentificerede versionskontrol som Update Center med kort cache og sikker fallback."
+      ]
+    },
     {
       "version": "1.7.39",
       "date": "2026-11-29",
