@@ -42,7 +42,15 @@
         <div class="wrapper">
             <header class="main-header">
                 <a href="{{ route('index') }}" class="logo">
-                    <span class="nodexa-brand"><span class="nodexa-brand-mark">N</span><strong>Nodexa</strong></span>
+                    @php($nodexaLogoUrl = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url())
+                    <span class="nodexa-brand">
+                        @if($nodexaLogoUrl)
+                            <img src="{{ $nodexaLogoUrl }}" alt="" style="width:34px;height:34px;object-fit:contain;flex-shrink:0">
+                        @else
+                            <span class="nodexa-brand-mark">N</span>
+                        @endif
+                        <strong>Nodexa</strong>
+                    </span>
                 </a>
                 <nav class="navbar navbar-static-top">
                     <a href="#" class="sidebar-toggle" data-toggle="push-menu" role="button">
