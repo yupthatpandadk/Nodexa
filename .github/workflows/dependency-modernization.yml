@@ -29,29 +29,23 @@ jobs:
           node-version: '22'
       - run: npm install --global yarn@1.22.22
       - name: Resolve compatible PHP upgrades
+        id: php-upgrade
         run: composer update --with-all-dependencies --no-interaction --prefer-dist --no-scripts --no-plugins
       - name: Resolve compatible JavaScript upgrades
+        id: js-upgrade
         run: yarn upgrade --ignore-scripts --non-interactive
       - name: Validate resolved lockfiles
         run: |
           composer validate --no-check-publish
           git diff --stat
           git diff -- composer.json package.json
-      - name: Collect resolved manifests
-        uses: actions/upload-artifact@v4
-        with:
-          name: nodexa-resolved-dependencies
-          path: |
-            composer.json
-            composer.lock
-            package.json
-            yarn.lock
-          if-no-files-found: error
       - name: PHP tests
+        if: ${{ !cancelled() && steps.php-upgrade.outcome == 'success' }}
         run: |
           vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
           vendor/bin/phpunit -c phpunit-support.xml
       - name: Typecheck and production build
+        if: ${{ !cancelled() && steps.js-upgrade.outcome == 'success' }}
         run: |
           yarn install --frozen-lockfile
           yarn tsc
@@ -63,6 +57,16 @@ jobs:
       - name: JavaScript security audit
         if: ${{ !cancelled() }}
         run: yarn audit --level high
+      - name: Collect resolved manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: nodexa-resolved-dependencies
+          path: |
+            composer.json
+            composer.lock
+            package.json
+            yarn.lock
+          if-no-files-found: error
   save-tested-lockfiles:
     needs: resolve
     if: github.repository == 'yupthatpandadk/Nodexa' && github.ref == 'refs/heads/modernization/1.9-dependencies'
