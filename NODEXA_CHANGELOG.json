@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.40",
+  "latest": "1.7.41",
   "releases": [
+    {
+      "version": "1.7.41",
+      "date": "2026-11-29",
+      "type": "feature",
+      "title": "Automatisk VPS-leveringsmail med loginoplysninger",
+      "changes": [
+        "Kunden får en leveringsmail efter vellykket VPS-oprettelse med VPS-ID, hostname, OS, brugernavn og link til kontrolpanelet.",
+        "Mail Center kan aktivere adgangskoden i leveringsmailen. Funktionen er slået fra som standard; hvis adgangskoden ikke er tilgængelig, henvises kunden til kontrolpanelet.",
+        "Mailen bruger eksisterende SMTP og uploadet logo. Mailfejl ændrer ikke VPS- eller betalingsstatus, og adgangskoden gemmes ikke i mailkø eller applikationslog af leveringsfunktionen."
+      ]
+    },
     {
       "version": "1.7.40",
       "date": "2026-11-29",

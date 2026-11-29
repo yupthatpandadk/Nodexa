@@ -8,6 +8,23 @@
 @endsection
 
 @section('content')
+@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+<div class="box box-primary">
+    <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-envelope"></i> VPS delivery email</h3></div>
+    <form method="POST" action="{{ route('admin.mail.vps-delivery') }}">
+        @csrf
+        <div class="box-body">
+            <p class="text-muted">Automatically send a delivery email to the VPS owner after successful provisioning. Uses SMTP, not the log or failover mailer.</p>
+            <div class="checkbox"><label><input type="checkbox" name="enabled" value="1" @if($vpsDeliveryPreferences['enabled']) checked @endif> Send VPS delivery email</label></div>
+            <div class="checkbox"><label><input type="checkbox" name="credentials" value="1" @if($vpsDeliveryPreferences['credentials']) checked @endif> Include available VPS password</label></div>
+            <p class="help-block">Username is included when the OS is recognized. If the password is unavailable, the email links to the customer's VPS panel instead. Passwords sent by email may remain in mailboxes; advise customers to change them after first login.</p>
+        </div>
+        @if(auth()->user()->root_admin || auth()->user()->hasPermission('mail.manage'))
+        <div class="box-footer"><button class="btn btn-primary" type="submit"><i class="fa fa-save"></i> Save VPS email settings</button></div>
+        @endif
+    </form>
+</div>
 <div class="row">
  <div class="col-md-8">
   <div class="box box-primary">
