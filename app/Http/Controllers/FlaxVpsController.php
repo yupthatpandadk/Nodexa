@@ -331,7 +331,7 @@ class FlaxVpsController extends Controller
 
         if (!empty($owned->credential_reset_pending_at)) {
             return back()->withErrors([
-                'vps' => 'En nulstilling afventer stadig. Vent mindst 15 minutter og tryk Hent / Vis for at kontrollere adgangskoden før et nyt forsøg.',
+                'vps' => 'En nulstilling afventer stadig. Hent koden, kontrollér login på VPS'en, og bekræft derefter login. Kontakt support, hvis koden ikke virker.',
             ]);
         }
 
@@ -441,14 +441,8 @@ class FlaxVpsController extends Controller
                 // A timeout or invalid response may occur AFTER the upstream
                 // reset was accepted. Withhold old credentials and prevent
                 // another customer reset until the result is checked.
-                DB::table('nodexa_flax_services')
-                    ->where('id', $service)
-                    ->where('user_id', $request->user()->id)
-                    ->update([
-                        'credential_reset_pending_at' => now(),
-                        'credential_reset_previous_hash' => $previousHash,
-                        'updated_at' => now(),
-                    ]);
+                // resetOsPassword persisted the claim and provider baseline
+                // before dispatch. Do not overwrite that baseline after a timeout.
             }
 
             return redirect()->route('store.client.vps.show', $service)
@@ -545,20 +539,17 @@ class FlaxVpsController extends Controller
                     return 'missing';
                 }
 
-                if (!empty($current->credential_reset_pending_at)
-                    && !empty($current->credential_reset_previous_hash)) {
+                if (!empty($current->credential_reset_pending_at)) {
                     $currentHash = hash_hmac('sha256', $remote, (string) config('app.key'));
-                    if (hash_equals($current->credential_reset_previous_hash, $currentHash)) {
+                    if (empty($current->credential_reset_previous_hash)
+                        || hash_equals($current->credential_reset_previous_hash, $currentHash)) {
                         return 'pending';
                     }
                 }
 
-                // Flax can publish a fresh password before the OS has applied it.
-                // Do not allow another reset immediately just because a new
-                // stored credential is visible. The provider exposes no verified
-                // queue completion API, so retain a minimum 15-minute cooldown.
-                $hold = !empty($current->credential_reset_pending_at)
-                    && \Carbon\Carbon::parse($current->credential_reset_pending_at)->greaterThan(now()->subMinutes(15));
+                // A timeout is not evidence that the OS has applied a credential.
+                // Keep the claim until the owner confirms an actual successful login.
+                $hold = !empty($current->credential_reset_pending_at);
                 DB::table('nodexa_flax_services')
                     ->where('id', $service)
                     ->where('user_id', $userId)
@@ -589,7 +580,7 @@ class FlaxVpsController extends Controller
                 'password' => $remote,
                 'source' => 'provider',
                 'message' => $decision === 'cooldown'
-                    ? 'Ny adgangskode hentet. Nulstillingen kan stadig være under behandling. Ny nulstilling er midlertidigt blokeret.'
+                    ? 'Ny adgangskode hentet. Kontrollér login på VPS'en og bekræft det i panelet, før du nulstiller igen.'
                     : 'Senest gemte VPS-password blev hentet automatisk.',
             ])->header('Cache-Control', 'private, no-store, max-age=0')
                 ->header('Pragma', 'no-cache')
@@ -633,6 +624,38 @@ class FlaxVpsController extends Controller
                 : 'Der er endnu ikke gemt et VPS-password. Kontakt Nodexa Support, hvis du mangler adgang.',
         ], $remoteUnavailable ? 503 : 404)->header('Cache-Control', 'private, no-store, max-age=0')
             ->header('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function confirmPasswordLogin(Request $request, int $service): RedirectResponse
+    {
+        $request->validate(['confirmed_login' => 'accepted']);
+        $owned = $this->ownedPasswordService($request, $service);
+        if (!$this->credentialResetStorageReady() || empty($owned->credential_reset_pending_at)
+            || empty($owned->credential_reset_previous_hash) || empty($owned->credential_password_encrypted)) {
+            return back()->withErrors(['vps' => 'Nulstillingen kan ikke bekræftes automatisk. Kontakt support.']);
+        }
+        if (\Carbon\Carbon::parse($owned->credential_reset_pending_at)->greaterThan(now()->subMinutes(15))) {
+            return back()->withErrors(['vps' => 'Vent mindst 15 minutter efter reset, før du bekræfter login.']);
+        }
+        try {
+            $saved = Crypt::decryptString($owned->credential_password_encrypted);
+            $remote = $this->flax->getStoredOsPassword($service, (int) $request->user()->id);
+            if (!is_string($remote) || $remote === '' || !hash_equals($saved, $remote)
+                || hash_equals($owned->credential_reset_previous_hash, hash_hmac('sha256', $remote, (string) config('app.key')))) {
+                return back()->withErrors(['vps' => 'Hent den nye kode og kontrollér login, før du bekræfter.']);
+            }
+            $updated = DB::table('nodexa_flax_services')->where('id', $service)
+                ->where('user_id', $request->user()->id)
+                ->where('credential_reset_pending_at', $owned->credential_reset_pending_at)
+                ->where('credential_reset_previous_hash', $owned->credential_reset_previous_hash)
+                ->update(['credential_reset_pending_at' => null, 'credential_reset_previous_hash' => null, 'updated_at' => now()]);
+            if (!$updated) {
+                return back()->withErrors(['vps' => 'Status er ændret. Genindlæs siden.']);
+            }
+            return back()->with('success', 'Dit fungerende VPS-login er bekræftet.');
+        } catch (\Throwable) {
+            return back()->withErrors(['vps' => 'Login kunne ikke bekræftes. Kontakt support.']);
+        }
     }
 
     public function deletePassword(Request $request, int $service): RedirectResponse

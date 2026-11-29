@@ -247,7 +247,11 @@
                             </div>
                             @if($passwordResetPending)
                                 <p class="nvp-reset-copy">Den seneste nulstilling er endnu ikke bekræftet. Af sikkerhedshensyn kan du ikke starte en ny nulstilling, før status er undersøgt. Prøv Vis for at kontrollere, om en ny kode er tilgængelig.</p>
-                                <button type="button" class="nvp-action nvp-action-reset" disabled aria-disabled="true">Afventer bekræftelse</button>
+                                <form method="POST" action="{{ route('store.client.vps.password.confirm', $service->id) }}" class="nvp-reset-form">
+                                    @csrf
+                                    <label><input type="checkbox" name="confirmed_login" value="1" required> Jeg har logget ind på VPS'en med den nye adgangskode.</label>
+                                    <button type="submit" class="nvp-action nvp-action-primary">Bekræft fungerende login</button>
+                                </form>
                                 <a class="nvp-password-guide" href="{{ route('store.client.tickets.create') }}">Få hjælp hos Nodexa Support →</a>
                             @elseif($canResetPassword)
                                 <p class="nvp-reset-copy">Nodexa nulstiller serverens password og henter den senest gemte kode automatisk. Hvis nulstillingen stadig behandles, kan du prøve Vis igen. Det kan afbryde eksisterende login-sessioner.</p>

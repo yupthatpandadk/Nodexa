@@ -772,6 +772,22 @@ class FlaxResellerService
             throw new VpsPasswordResetException('lookup_unavailable');
         }
 
+        // Persist the claim and the provider baseline BEFORE sending a reset.
+        // A worker crash or lost response must not permit a second reset.
+        $baseline = $oldPassword !== null
+            ? hash_hmac('sha256', $oldPassword, (string) config('app.key'))
+            : $knownPreviousHash;
+        $claimed = DB::table('nodexa_flax_services')->where('id', $serviceId)
+            ->where('user_id', $userId)->where('status', 'active')
+            ->whereNull('credential_reset_pending_at')->update([
+                'credential_reset_pending_at' => now(),
+                'credential_reset_previous_hash' => $baseline,
+                'updated_at' => now(),
+            ]);
+        if (!$claimed) {
+            throw new RuntimeException('En tidligere password-handling afventer bekræftelse.');
+        }
+
         try {
             // Documented action and parameters: resetPassword, server_id, user.
             // The API uses root by default; specify Administrator for Windows.
@@ -836,13 +852,10 @@ class FlaxResellerService
         // Only a fresh result from get_password counts as the new credential.
         // A reset acknowledgment may precede actual password persistence.
         $password = $changed ? $fetched : null;
-        $queued = data_get($result, 'data.queueId') !== null
-            || data_get($result, 'queueId') !== null
-            || in_array(strtolower((string) data_get($result, 'status')), ['queued', 'pending'], true);
-
         return [
             'password' => $password,
-            'queued' => $queued || $password === null,
+            // Even a changed provider credential does not prove OS login works.
+            'queued' => true,
             'previous_hash' => $previousHash,
         ];
     }

@@ -51,7 +51,7 @@ progress() {
     local temp
     temp="$(mktemp "$STATE_DIR/.nodexa-progress-XXXXXX")" || return 1
     printf '{"percent":%s,"step":%s,"status":%s,"updated_at":%s,"pid":%s}\n' \
-        "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$(date -Is)")" "$" > "$temp"
+        "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$(date -Is)")" "$$" > "$temp"
     chown www-data:www-data "$temp" && chmod 0640 "$temp" && mv -f -- "$temp" "$PROGRESS" || { rm -f -- "$temp"; return 1; }
 }
 
