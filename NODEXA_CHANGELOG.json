@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.37",
+  "latest": "1.7.38",
   "releases": [
+    {
+      "version": "1.7.38",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "Privat GitHub-repository – sikker opdateringsadgang",
+      "changes": [
+        "Update Center læser version og changelog gennem GitHubs autentificerede API med en læse-token i /etc/nodexa/github-token.",
+        "Opdateringstjenesten kan bruge en root-styret Git askpass-hjælper, så tokenen ikke gemmes i Git-URL eller log.",
+        "Tokenen ligger uden for repositoryet og Laravel-konfigurationscachen. SSH-hjælp og fejltekst er tilpasset private repositories."
+      ]
+    },
     {
       "version": "1.7.37",
       "date": "2026-11-29",
