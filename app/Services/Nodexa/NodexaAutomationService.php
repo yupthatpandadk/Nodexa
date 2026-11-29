@@ -403,11 +403,16 @@ class NodexaAutomationService
             ->get();
 
         foreach ($overdue as $invoice) {
-            DB::table('nodexa_invoices')->where('id', $invoice->id)->update([
-                'status' => 'overdue',
-                'overdue_notified_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $updated = DB::table('nodexa_invoices')->where('id', $invoice->id)
+                ->where('status', 'unpaid')
+                ->update([
+                    'status' => 'overdue',
+                    'overdue_notified_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            if ($updated === 0) {
+                continue;
+            }
 
             $this->events->notify(
                 $invoice->user_id,

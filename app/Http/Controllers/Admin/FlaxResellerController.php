@@ -2,6 +2,7 @@
 
 namespace Pterodactyl\Http\Controllers\Admin;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -10,6 +11,8 @@ use Illuminate\View\View;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Services\Nodexa\FlaxResellerService;
 use Pterodactyl\Services\Nodexa\NodexaEventService;
+use Pterodactyl\Services\Nodexa\OrderRemovalService;
+use RuntimeException;
 
 class FlaxResellerController extends Controller
 {
@@ -31,6 +34,7 @@ class FlaxResellerController extends Controller
     public function __construct(
         private FlaxResellerService $flax,
         private NodexaEventService $events,
+        private OrderRemovalService $removal,
     ) {
     }
 
@@ -43,6 +47,8 @@ class FlaxResellerController extends Controller
             ->leftJoin('users as u', 'u.id', '=', 's.user_id')
             ->leftJoin('nodexa_flax_products as p', 'p.id', '=', 's.product_id')
             ->leftJoin('nodexa_subscriptions as sub', 'sub.id', '=', 's.subscription_id')
+            ->leftJoin('nodexa_invoices as i', 'i.id', '=', 's.first_invoice_id')
+            ->where('s.status', '!=', 'cancelled')
             ->select([
                 's.*',
                 'u.email as user_email',
@@ -52,7 +58,20 @@ class FlaxResellerController extends Controller
                 'p.currency as product_currency',
                 'sub.next_invoice_at',
                 'sub.status as subscription_status',
+                'i.status as invoice_status',
+                'i.paid_at as invoice_paid_at',
+                'i.payment_method as invoice_payment_method',
+                'i.payment_reference as invoice_payment_reference',
             ])
+            ->selectSub(
+                DB::table('nodexa_cart_checkout_items as item')
+                    ->select('item.checkout_id')
+                    ->where('item.type', 'flax_vps')
+                    ->whereColumn('item.reference_id', 's.id')
+                    ->orderByDesc('item.checkout_id')
+                    ->limit(1),
+                'checkout_id'
+            )
             ->orderByDesc('s.id')
             ->limit(200)
             ->get();
@@ -60,6 +79,13 @@ class FlaxResellerController extends Controller
         foreach ($services as $service) {
             $service->primary_ip = $this->flax->primaryIp($service->server_info);
             $service->remote_running = $this->flax->remoteRunning($service->server_info);
+            $service->can_remove_order = !$service->checkout_id && $service->subscription_status === 'pending'
+                && $this->removal->canRemoveUnpaidVpsOrder($service, (object) [
+                    'status' => $service->invoice_status,
+                    'paid_at' => $service->invoice_paid_at,
+                    'payment_method' => $service->invoice_payment_method,
+                    'payment_reference' => $service->invoice_payment_reference,
+                ]);
         }
 
         return view('admin.flax-reseller.index', [
@@ -297,8 +323,12 @@ class FlaxResellerController extends Controller
     public function serviceAction(Request $request, int $service): RedirectResponse
     {
         $data = $request->validate([
-            'action' => 'required|in:sync,retry,boot,shutdown,restart,poweroff,suspend,unsuspend,terminate',
+            'action' => 'required|in:sync,retry,boot,shutdown,restart,poweroff,suspend,unsuspend,terminate,remove_order',
         ]);
+
+        if ($data['action'] === 'remove_order') {
+            return $this->removeOrder($request, $service);
+        }
 
         try {
             $this->flax->adminAction($service, $data['action']);
@@ -318,6 +348,32 @@ class FlaxResellerController extends Controller
         );
 
         return back()->with('success', 'VPS-handlingen "' . $data['action'] . '" er udført.');
+    }
+
+    private function removeOrder(Request $request, int $serviceId): RedirectResponse
+    {
+        try {
+            $this->removal->removeUnpaidVpsOrder($serviceId);
+        } catch (QueryException $exception) {
+            report($exception);
+
+            return back()->withErrors(['flax' => 'VPS-ordren kunne ikke slettes. Prøv igen.']);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['flax' => $exception->getMessage()]);
+        }
+
+        $this->events->audit(
+            $request->user()->id,
+            'flax_reseller',
+            'service.order_cancelled',
+            'Unpaid VPS order cancelled',
+            'flax_service',
+            $serviceId,
+            [],
+            $request
+        );
+
+        return back()->with('success', 'VPS-ordren er annulleret og fjernet fra VPS-listen.');
     }
 
     private function validateProduct(Request $request): array

@@ -390,13 +390,19 @@ class OperationsController extends Controller
             ]);
         }
 
-        DB::table('nodexa_invoices')->where('id', $invoice)->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-            'payment_method' => $request->input('payment_method', 'manual'),
-            'payment_reference' => trim((string) $request->input('payment_reference')) ?: null,
-            'updated_at' => now(),
-        ]);
+        $updated = DB::table('nodexa_invoices')->where('id', $invoice)
+            ->whereIn('status', ['unpaid', 'overdue'])
+            ->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+                'payment_method' => $request->input('payment_method', 'manual'),
+                'payment_reference' => trim((string) $request->input('payment_reference')) ?: null,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated === 0) {
+            return back()->withErrors(['billing' => 'Fakturaens status er ændret. Genindlæs siden og kontrollér fakturaen.']);
+        }
 
         $pendingAddons = DB::table('nodexa_service_addons')->where('invoice_id', $invoice)->where('status', 'pending')->get();
         foreach ($pendingAddons as $serviceAddon) {
