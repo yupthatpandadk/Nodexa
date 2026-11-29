@@ -179,8 +179,8 @@
                 <details class="nx-updates__helper" id="nx-ssh-help">
                     <summary><i class="fa fa-life-ring" aria-hidden="true"></i> Problemer med opdateringen?</summary>
                     <div class="nx-updates__helper-body">
-                        <p>Hvis Update Center melder en rettighedsfejl, kan du installere den nyeste version fra din servers SSH-terminal med denne kommando. Det overskriver lokale Git-ændringer.</p>
-                        <code class="nx-updates__command" id="nx-update-command">curl -fsSL https://raw.githubusercontent.com/yupthatpandadk/Nodexa/main/install.sh | sudo bash -s -- update</code>
+                        <p>Hvis Update Center ikke kan kontakte GitHub, skal du først kontrollere læse-tokenen i /etc/nodexa/github-token og den root-styrede Git askpass-konfiguration. Når adgangen er i orden, kan du starte den eksisterende opdateringstjeneste fra SSH. Opdateringen overskriver lokale Git-ændringer.</p>
+                        <code class="nx-updates__command" id="nx-update-command">sudo systemctl start nodexa-update.service</code>
                         <button class="nx-updates__button nx-updates__button-small" style="margin-top:10px" type="button" id="nx-copy-command">
                             <i class="fa fa-clipboard" aria-hidden="true"></i> Kopiér kommando
                         </button>
