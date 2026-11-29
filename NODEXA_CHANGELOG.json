@@ -1,6 +1,17 @@
 {
-  "latest": "1.7.36",
+  "latest": "1.7.37",
   "releases": [
+    {
+      "version": "1.7.37",
+      "date": "2026-11-29",
+      "type": "patch",
+      "title": "Update Center – frisk versionskontrol",
+      "changes": [
+        "Update Center kontrollerer både GitHubs API og den rå versionsfil, også når en kilde returnerer en gyldig, ældre version.",
+        "Versionskontrol bruger cache-brydende forespørgsler og vælger det højeste gyldige versionsnummer fra versionsfilerne.",
+        "Samme kontrol bruges ved visning og installation. Indeholder også Wallet- og favicon-rettelserne fra 1.7.36."
+      ]
+    },
     {
       "version": "1.7.36",
       "date": "2026-11-29",
