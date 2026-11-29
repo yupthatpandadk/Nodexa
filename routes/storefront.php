@@ -69,7 +69,7 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/cart/orders/{checkout}/stripe/cancel', [StripePaymentController::class, 'cancel'])->name('store.cart.stripe.cancel');
     Route::post('/cart/orders/{checkout}/wallet', [CartController::class, 'payWallet'])->name('store.cart.wallet.pay');
     Route::get('/cart/orders/{checkout}/stripe/success', [StripePaymentController::class, 'success'])->name('store.cart.stripe.success');
-    Route::get('/client', [StorefrontController::class, 'dashboard'])->name('store.client');
+    Route::get('/client', [StorefrontController::class, 'dashboard'])->middleware('auth')->name('store.client');
     Route::get('/client/servers', [StorefrontController::class, 'clientServers'])->name('store.client.servers');
     Route::get('/client/billing', [StorefrontController::class, 'clientBilling'])->name('store.client.billing');
     Route::post('/client/billing/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->whereNumber('subscription')->middleware('throttle:5,1')->name('store.client.subscription.cancel');
@@ -112,7 +112,7 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/tickets/{ticket}/reply', [SupportTicketController::class, 'reply'])->name('store.client.tickets.reply');
     Route::post('/client/tickets/{ticket}/close', [SupportTicketController::class, 'close'])->name('store.client.tickets.close');
     Route::get('/client/tickets/{ticket}/attachments/{attachment}', [SupportTicketController::class, 'attachment'])->name('store.client.tickets.attachment');
-    Route::get('/account', [StorefrontController::class, 'dashboard'])->name('store.dashboard');
+    Route::get('/account', [StorefrontController::class, 'dashboard'])->middleware('auth')->name('store.dashboard');
     Route::post('/store/{product:slug}/order', [StorefrontController::class, 'order'])->name('store.order');
     Route::get('/billing/orders', [StorefrontController::class, 'orders'])->name('store.orders');
     Route::get('/billing/orders/{order}/checkout', [StorefrontController::class, 'checkout'])->name('store.checkout');
