@@ -18,6 +18,12 @@ class MailCenterController extends Controller
             'users' => User::query()->orderBy('email')->get(['id', 'email', 'username', 'name_first', 'name_last']),
             'templates' => config('nodexa-mail.templates', []),
             'vpsDeliveryPreferences' => app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->preferences(),
+            'recentVps' => auth()->user()->root_admin || auth()->user()->hasPermission('mail.manage')
+                ? \Illuminate\Support\Facades\DB::table('nodexa_flax_services as s')
+                    ->join('users as u', 'u.id', '=', 's.user_id')
+                    ->where('s.status', 'active')->whereNotNull('s.upstream_server_id')->whereNotNull('s.provisioned_at')
+                    ->orderByDesc('s.id')->select('s.id', 's.hostname', 'u.email', 'u.username')->get()
+                : collect(),
             'recentServers' => Server::query()->with('user')->latest('id')->limit(50)->get(),
         ]);
     }
@@ -34,6 +40,21 @@ class MailCenterController extends Controller
         );
 
         return redirect()->route('admin.mail')->with('success', 'VPS delivery email settings saved.');
+    }
+
+    public function resendVps(Request $request, int $service): RedirectResponse
+    {
+        abort_unless($request->user()->root_admin || $request->user()->hasPermission('mail.manage'), 403);
+        $vps = \Illuminate\Support\Facades\DB::table('nodexa_flax_services')->where('id', $service)
+            ->where('status', 'active')->whereNotNull('upstream_server_id')->whereNotNull('provisioned_at')->first(['user_id']);
+        abort_unless($vps, 404);
+        $sent = app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->send(
+            $service, (int) $vps->user_id, app(\Pterodactyl\Services\Nodexa\FlaxResellerService::class), true
+        );
+        if (!$sent) {
+            return redirect()->route('admin.mail')->withErrors(['mail' => 'VPS email could not be sent. Check SMTP configuration and the VPS owner.']);
+        }
+        return redirect()->route('admin.mail')->with('success', 'VPS delivery email for #' . $service . ' submitted to SMTP.');
     }
 
     public function resendWelcome(User $user): RedirectResponse
