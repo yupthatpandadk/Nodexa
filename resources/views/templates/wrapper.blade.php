@@ -10,7 +10,9 @@
             <meta name="robots" content="noindex">
             <meta name="theme-color" content="#080c18">
             @include('partials.nodexa-favicon')
-            @php($nodexaLogoUrl = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url())
+            @php
+                $nodexaLogoUrl = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url();
+            @endphp
             @if($nodexaLogoUrl)
                 <meta name="nodexa-logo" content="{{ $nodexaLogoUrl }}">
             @endif
