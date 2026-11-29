@@ -110,44 +110,61 @@ class UpdateController extends Controller
         $latest = null;
         $releases = [];
         $raw = 'https://raw.githubusercontent.com/' . self::REPOSITORY . '/main/';
+        // Raw GitHub and API responses can be served from different CDN caches.
+        // Revalidate both sources even if one returns a syntactically valid version.
+        $nonce = bin2hex(random_bytes(8));
+        $headers = [
+            'Cache-Control' => 'no-cache, no-store, max-age=0',
+            'Pragma' => 'no-cache',
+            'User-Agent' => 'Nodexa-Update-Center',
+        ];
+
+        $acceptVersion = function (?string $candidate) use (&$latest): void {
+            if ($candidate !== null && ($latest === null || version_compare($candidate, $latest, '>'))) {
+                $latest = $candidate;
+            }
+        };
 
         try {
-            $response = Http::timeout(5)
-                ->withUserAgent('Nodexa-Update-Center')
-                ->get($raw . 'NODEXA_VERSION');
+            $request = Http::timeout(5)->withHeaders(array_merge($headers, [
+                'Accept' => 'application/vnd.github+json',
+                'X-GitHub-Api-Version' => '2022-11-28',
+            ]));
+            if ($token = env('NODEXA_GITHUB_TOKEN')) {
+                $request->withToken($token);
+            }
+            $response = $request->get('https://api.github.com/repos/' . self::REPOSITORY . '/contents/NODEXA_VERSION', [
+                'ref' => 'main',
+                '_nodexa' => $nonce,
+            ]);
             if ($response->successful()) {
-                $latest = $this->parseVersion($response->body());
+                $encoded = $response->json('content');
+                $acceptVersion(is_string($encoded) ? $this->parseVersion(base64_decode($encoded, true)) : null);
             }
         } catch (ConnectionException) {
-            // The GitHub API can still be reachable when the raw host is not.
+            // Raw GitHub remains available as an independent source.
         }
 
-        if ($latest === null) {
-            try {
-                $request = Http::timeout(5)->withHeaders([
-                    'Accept' => 'application/vnd.github+json',
-                    'User-Agent' => 'Nodexa-Update-Center',
-                    'X-GitHub-Api-Version' => '2022-11-28',
-                ]);
-                if ($token = env('NODEXA_GITHUB_TOKEN')) {
-                    $request->withToken($token);
-                }
-                $response = $request->get('https://api.github.com/repos/' . self::REPOSITORY . '/contents/NODEXA_VERSION', ['ref' => 'main']);
-                if ($response->successful()) {
-                    $encoded = $response->json('content');
-                    $latest = is_string($encoded) ? $this->parseVersion(base64_decode($encoded, true)) : null;
-                }
-            } catch (ConnectionException) {
-                // The changelog is a separate fallback below.
+        try {
+            $response = Http::timeout(5)->withHeaders($headers)->get($raw . 'NODEXA_VERSION', [
+                '_nodexa' => $nonce,
+            ]);
+            if ($response->successful()) {
+                $acceptVersion($this->parseVersion($response->body()));
             }
+        } catch (ConnectionException) {
+            // A successful API response is sufficient.
         }
 
         if ($includeHistory || $latest === null) {
             try {
-                $response = Http::timeout(5)->get($raw . 'NODEXA_CHANGELOG.json');
+                $response = Http::timeout(5)->withHeaders($headers)->get($raw . 'NODEXA_CHANGELOG.json', [
+                    '_nodexa' => $nonce,
+                ]);
                 $history = $response->successful() ? $response->json() : null;
                 if (is_array($history)) {
                     $releases = is_array($history['releases'] ?? null) ? $history['releases'] : [];
+                    // History is a fallback, not authority over a valid version file.
                     $latest ??= $this->parseVersion($history['latest'] ?? $releases[0]['version'] ?? null);
                 }
             } catch (ConnectionException) {
