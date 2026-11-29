@@ -17,8 +17,23 @@ class MailCenterController extends Controller
         return view('admin.mail.index', [
             'users' => User::query()->orderBy('email')->get(['id', 'email', 'username', 'name_first', 'name_last']),
             'templates' => config('nodexa-mail.templates', []),
+            'vpsDeliveryPreferences' => app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->preferences(),
             'recentServers' => Server::query()->with('user')->latest('id')->limit(50)->get(),
         ]);
+    }
+
+    public function saveVpsDelivery(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'enabled' => ['nullable', 'boolean'],
+            'credentials' => ['nullable', 'boolean'],
+        ]);
+        app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->savePreferences(
+            (bool) ($data['enabled'] ?? false),
+            (bool) ($data['credentials'] ?? false),
+        );
+
+        return redirect()->route('admin.mail')->with('success', 'VPS delivery email settings saved.');
     }
 
     public function resendWelcome(User $user): RedirectResponse
