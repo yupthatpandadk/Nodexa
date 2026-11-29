@@ -89,16 +89,20 @@
                                 <i class="fa fa-home"></i> <span>Overview</span>
                             </a>
                         </li>
+                        @if(Auth::user()->root_admin)
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.settings') ?: 'active' }}">
                             <a href="{{ route('admin.settings')}}">
                                 <i class="fa fa-wrench"></i> <span>Settings</span>
                             </a>
                         </li>
+                        @endif
+                        @if(Auth::user()->root_admin)
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.api') ?: 'active' }}">
                             <a href="{{ route('admin.api.index')}}">
                                 <i class="fa fa-gamepad"></i> <span>Application API</span>
                             </a>
                         </li>
+                        @endif
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.mail') ?: 'active' }}">
                             <a href="{{ route('admin.mail') }}">
                                 <i class="fa fa-envelope"></i> <span>Mail Center</span>
@@ -111,11 +115,13 @@
                             </a>
                         </li>
                         @endif
+                        @if(Auth::user()->root_admin)
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.updates') ?: 'active' }}">
                             <a href="{{ route('admin.updates') }}">
                                 <i class="fa fa-cloud-download"></i> <span>Update Center</span>
                             </a>
                         </li>
+                        @endif
                         @if(Auth::user()->hasPermission('site_access.view'))
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.site-access') ?: 'active' }}">
                             <a href="{{ route('admin.site-access') }}">

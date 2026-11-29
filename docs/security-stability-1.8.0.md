@@ -2,7 +2,7 @@
 
 ## Access changes
 
-Root Admin remains the owner role. Delegated roles can access ordinary admin routes based on registered route prefixes, including previously unnamed routes. Role changes, application API changes, updates, infrastructure/node/mount/nest changes and global settings writes are owner-only. A delegated administrator cannot modify or delete an administrator account or grant Root Admin. Wallet permissions are now independent: assign wallet.view and wallet.manage explicitly to authorized finance staff. Existing operations permissions do not grant Wallet access.
+Root Admin remains the owner role. Delegated roles can access ordinary admin routes based on registered route prefixes, including previously unnamed routes. Role changes, application API, updates, global settings, infrastructure/node/mount/nest changes and Wings configuration/settings/server-list pages are owner-only. A delegated administrator cannot modify or delete an administrator account or grant Root Admin. Wallet permissions are now independent: assign wallet.view and wallet.manage explicitly to authorized finance staff. Existing operations permissions do not grant Wallet access.
 
 Database Browser access requires database.read and database.view_password, because arbitrary SQL provides the equivalent of database credentials. Existing database listing and password-rotation permissions remain unchanged.
 

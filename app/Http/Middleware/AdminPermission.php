@@ -71,6 +71,13 @@ class AdminPermission
         $area = self::AREAS[$uri[1] ?? ''] ?? null;
         $action = in_array($request->method(), ['GET', 'HEAD'], true) ? 'view' : 'manage';
 
+        // Node configuration and server-list pages expose Wings credentials.
+        // Application API keys and updater logs are also owner-only.
+        if (in_array($area, ['api', 'updates', 'settings'], true)
+            || ($area === 'nodes' && in_array(end($uri), ['configuration', 'servers', 'settings'], true))) {
+            return false;
+        }
+
         // These operations can grant unrestricted privileges or run code on
         // infrastructure. They remain owner-only, even with a delegated role.
         if ($action === 'manage' && in_array($area, ['roles', 'api', 'updates', 'settings', 'nodes', 'mounts', 'nests'], true)) {

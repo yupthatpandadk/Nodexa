@@ -1,6 +1,19 @@
 {
-  "latest": "1.7.44",
+  "latest": "1.8.0",
   "releases": [
+    {
+      "version": "1.8.0",
+      "date": "2026-11-29",
+      "type": "fix",
+      "title": "Security & Stability Update",
+      "changes": [
+        "Database Browser kræver læse- og passwordrettighed; SQL-resultater begrænses under læsning, og SQL-fejl returnerer HTTP 422.",
+        "Root Admin beskytter privilegerede indstillinger, rolleændringer, API, opdateringer og Wings-hemmeligheder. Wallet får egne rettigheder; kundesider kræver autentifikation.",
+        "Offentlige HTTPS-webhooks valideres og forbindelsen bindes til en offentlig IP; redirects og interne adresser blokeres.",
+        "Uafklarede Flax-betalinger og provisioneringer må ikke gentages; ordrestatus kræver bekræftet levering. Password-handlinger serialiseres.",
+        "Error Center maskerer rå fejltekster; Update Center markerer afbrudt opdatering som fejl. Sletning af konti med uafviklede services eller Wallet-saldo blokeres."
+      ]
+    },
     {
       "version": "1.7.44",
       "date": "2026-11-29",
