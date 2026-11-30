@@ -77,9 +77,9 @@
                             <form method="POST" action="{{ route('admin.operations.components.store') }}" style="margin-top:12px">
                                 @csrf
                                 <div class="nx-st-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
-                                    <div class="nx-st-field"><label>Navn</label><input name="name" required placeholder="Panel"></div>
+                                    <div class="nx-st-field"><label>Navn</label><input type="text" name="name" required placeholder="Panel"></div>
                                     <div class="nx-st-field"><label>Status</label><select name="status">@foreach($compLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
-                                    <div class="nx-st-field"><label>Beskrivelse</label><input name="description"></div>
+                                    <div class="nx-st-field"><label>Beskrivelse</label><input type="text" name="description"></div>
                                     <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" value="0"></div>
                                 </div>
                                 <div class="nx-st-actions" style="margin-top:12px;justify-content:space-between">
@@ -100,7 +100,7 @@
                             <form method="POST" action="{{ route('admin.operations.incidents.store') }}" style="margin:12px 0 16px">
                                 @csrf
                                 <div class="nx-st-grid nx-st-grid--3">
-                                    <div class="nx-st-field"><label>Titel</label><input name="title" required placeholder="Problemer med DK-01"></div>
+                                    <div class="nx-st-field"><label>Titel</label><input type="text" name="title" required placeholder="Problemer med DK-01"></div>
                                     <div class="nx-st-field"><label>Alvor</label><select name="severity">@foreach($sevLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
                                     <div class="nx-st-field"><label>Status</label><select name="status">@foreach($incLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
                                     <div class="nx-st-field nx-st-span"><label>Besked</label><textarea name="message" rows="3" required style="min-height:90px" placeholder="Hvad sker der, og hvad gør I?"></textarea></div>
@@ -127,7 +127,7 @@
                                     <form method="POST" action="{{ route('admin.operations.incidents.update', $incident->id) }}" class="nx-op-update" style="margin-top:10px">
                                         @csrf
                                         <select name="status" aria-label="Ny status">@foreach($incLabel as $s => $l)<option value="{{ $s }}" @selected($incident->status === $s)>{{ $l }}</option>@endforeach</select>
-                                        <input name="message" required placeholder="Statusopdatering…" aria-label="Statusopdatering">
+                                        <input type="text" name="message" required placeholder="Statusopdatering…" aria-label="Statusopdatering">
                                         <button class="nx-st-btn nx-st-btn--sm"><i class="fa fa-paper-plane"></i> Opdatér</button>
                                     </form>
                                 @endunless
@@ -290,9 +290,9 @@
                         <form method="POST" action="{{ route('admin.operations.addons.store') }}" style="margin-top:12px">
                             @csrf
                             <div class="nx-st-grid">
-                                <div class="nx-st-field"><label>Navn</label><input name="name" required placeholder="+2 GB RAM"></div>
+                                <div class="nx-st-field"><label>Navn</label><input type="text" name="name" required placeholder="+2 GB RAM"></div>
                                 <div class="nx-st-field"><label>Pris pr. måned <span class="nx-st-opt">DKK</span></label><input type="number" step=".01" name="price_monthly" required></div>
-                                <div class="nx-st-field nx-st-span"><label>Beskrivelse</label><input name="description"></div>
+                                <div class="nx-st-field nx-st-span"><label>Beskrivelse</label><input type="text" name="description"></div>
                                 <div class="nx-st-field"><label>RAM <span class="nx-st-opt">MB</span></label><input type="number" name="memory_delta" value="0"></div>
                                 <div class="nx-st-field"><label>Disk <span class="nx-st-opt">MB</span></label><input type="number" name="disk_delta" value="0"></div>
                                 <div class="nx-st-field"><label>CPU <span class="nx-st-opt">%</span></label><input type="number" name="cpu_delta" value="0"></div>

@@ -15,7 +15,7 @@
     $levels = array_count_values(array_column($logs, 'level'));
     $relative = function ($time) { try { return \Carbon\Carbon::parse($time)->locale('da')->diffForHumans(); } catch (\Throwable) { return $time; } };
 @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3">
 <link rel="stylesheet" href="{{ asset('css/nodexa-error-center.css') }}?v=1">
 
 <div class="nx-st nx-ec">

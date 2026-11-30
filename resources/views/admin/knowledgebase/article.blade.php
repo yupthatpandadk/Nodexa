@@ -20,6 +20,12 @@
         </div>
     </div>
 
+    @if($categories->isEmpty())
+        <div class="nx-st-alert nx-st-alert--warn">
+            <i class="fa fa-folder-open-o"></i>
+            <p><strong>Opret først en kategori.</strong> En artikel skal ligge i en kategori, før den kan gemmes. <a href="{{ route('admin.knowledgebase') }}#ny-kategori">Opret kategori</a></p>
+        </div>
+    @endif
     <form method="POST" action="{{ $article->exists ? route('admin.knowledgebase.articles.update', $article) : route('admin.knowledgebase.articles.store') }}" data-nx-dirty>
         @csrf
         @if($article->exists) @method('PATCH') @endif
@@ -92,8 +98,8 @@
                     <div class="nx-st-card-body" style="display:grid;gap:12px">
                         <div class="nx-st-field">
                             <label for="kb-cat">Kategori</label>
-                            <select id="kb-cat" name="category_id" required>
-                                <option value="">Vælg kategori</option>
+                            <select id="kb-cat" name="category_id" required @disabled($categories->isEmpty())>
+                                <option value="">{{ $categories->isEmpty() ? 'Ingen kategorier endnu' : 'Vælg kategori' }}</option>
                                 @foreach($categories as $category)
                                     <option value="{{ $category->id }}" @selected((string) old('category_id', $article->category_id) === (string) $category->id)>{{ $category->icon }} {{ $category->name }}</option>
                                 @endforeach
@@ -123,7 +129,7 @@
 
         <div class="nx-st-savebar">
             <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">{{ $article->exists ? 'Alle ændringer er gemt.' : 'Ikke oprettet endnu.' }}</span></p>
-            <div class="nx-st-actions"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> {{ $article->exists ? 'Gem artikel' : 'Opret artikel' }}</button></div>
+            <div class="nx-st-actions"><button class="nx-st-btn nx-st-btn--primary" @disabled($categories->isEmpty()) @if($categories->isEmpty()) title="Opret først en kategori" @endif><i class="fa fa-check"></i> {{ $article->exists ? 'Gem artikel' : 'Opret artikel' }}</button></div>
         </div>
     </form>
 

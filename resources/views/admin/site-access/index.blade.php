@@ -11,7 +11,7 @@
     $mtOn = (bool) old('maintenance_enabled', $maintenanceEnabled);
     $brand = config('app.name', 'Nodexa');
 @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3">
 <link rel="stylesheet" href="{{ asset('css/nodexa-site-access.css') }}?v=1">
 
 <div class="nx-st nx-sa">

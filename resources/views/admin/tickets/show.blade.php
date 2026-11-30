@@ -137,7 +137,7 @@
                         <div class="nx-st-field"><label for="ticket-department">Afdeling</label><select name="department" id="ticket-department">@foreach($departments as $d)<option value="{{ $d->key }}" @selected($ticket->department === $d->key)>{{ $d->name }}{{ $d->enabled ? '' : ' (slået fra)' }}</option>@endforeach</select>
                             <p class="nx-st-hint">Ved flytning: gem først, og vælg derefter en medarbejder i den nye afdeling.</p></div>
                         <div class="nx-st-field"><label for="ticket-assignee">Ansvarlig</label><select name="assigned_to" id="ticket-assignee"><option value="">Ikke tildelt</option>@foreach($staff as $u)<option value="{{ $u->id }}" @selected($ticket->assigned_to === $u->id)>{{ $u->username }}</option>@endforeach</select></div>
-                        <div class="nx-st-field"><label for="tk-tags">Tags <span class="nx-st-opt">valgfri</span></label><input id="tk-tags" name="tags" value="{{ $ticket->tags }}" maxlength="500" placeholder="fx betaling, minecraft"></div>
+                        <div class="nx-st-field"><label for="tk-tags">Tags <span class="nx-st-opt">valgfri</span></label><input type="text" id="tk-tags" name="tags" value="{{ $ticket->tags }}" maxlength="500" placeholder="fx betaling, minecraft"></div>
                     </div>
                     <div class="nx-st-card-foot"><p class="nx-st-note"><span class="nx-st-dot"></span><span data-nx-dirty-text="Ikke gemt">Gemt</span></p><button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-check"></i> Opdatér</button></div>
                 </form>
