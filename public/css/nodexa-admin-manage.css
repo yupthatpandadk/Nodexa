@@ -160,3 +160,51 @@
 .nx-ad-egg > span:last-child { min-width: 0; }
 .nx-ad-egg strong { display: block; color: var(--st-text); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nx-ad-egg small { display: block; color: var(--st-dim); font-size: 11.5px; }
+
+/* Nest page */
+.nx-eg-list { display: grid; gap: 8px; }
+.nx-eg-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-field); }
+.nx-eg-row:hover { border-color: var(--st-line2); }
+.nx-eg-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; color: inherit !important; text-decoration: none !important; }
+.nx-eg-main > span:last-child { min-width: 0; }
+.nx-eg-main strong { display: block; color: var(--st-text); font-size: 14px; }
+.nx-eg-main strong small { color: var(--st-dim); font-weight: 500; }
+.nx-eg-main:hover strong { color: var(--st-accent); }
+.nx-eg-desc { display: -webkit-box !important; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--st-muted); font-size: 12px; line-height: 1.5; }
+
+/* Egg pages (legacy markup under .nx-skin) */
+.nx-egg .alert-warning, .nx-egg .callout-warning { border: 1px solid rgba(250,204,21,.35) !important; background: rgba(250,204,21,.07) !important; color: var(--st-text) !important; border-radius: 12px; }
+.nx-egg .alert-warning p, .nx-egg .callout-warning p { color: var(--st-text) !important; }
+.nx-egg .box-danger { border-color: rgba(248,113,113,.35) !important; }
+.nx-egg .btn-danger { background: rgba(248,113,113,.12) !important; border: 1px solid rgba(248,113,113,.4) !important; color: var(--st-bad) !important; box-shadow: none !important; }
+.nx-egg .btn-danger.muted { opacity: 1 !important; }
+.nx-egg .btn-info { background: var(--st-card2) !important; border: 1px solid var(--st-line2) !important; color: var(--st-text) !important; }
+.nx-egg .btn-default { background: var(--st-card2) !important; border: 1px solid var(--st-line) !important; color: var(--st-text) !important; }
+.nx-egg input[type=file].form-control { padding: 8px !important; margin-left: 0 !important; border: 1.5px dashed var(--st-line2) !important; background: var(--st-field) !important; }
+.nx-egg textarea.form-control { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important; font-size: 12.5px !important; line-height: 1.6 !important; }
+.nx-egg textarea[name=description] { font-family: inherit !important; font-size: 13.5px !important; }
+.nx-egg .box-footer .btn + .btn { margin-left: 6px; }
+.nx-egg .select2-container--default .select2-selection--multiple { padding: 4px 6px; }
+.nx-egg .select2-container--default .select2-selection--multiple .select2-selection__choice { margin-top: 4px; padding: 3px 8px; }
+.nx-egg .select2-container--default .select2-selection--multiple .select2-selection__choice__remove { color: var(--st-dim); margin-right: 4px; }
+.nx-egg .col-sm-6 > .box, .nx-egg .col-md-6 > .box { height: calc(100% - 18px); }
+.nx-egg a:not(.nx-st-btn):not(.nx-st-tab):not(.btn) { color: var(--st-accent); }
+.nx-st-crumb a { color: var(--st-muted) !important; }
+
+/* Dark install-script editor (only the chrome Ace theme ships with the panel) */
+.nx-egg .ace-chrome { border: 1px solid var(--st-line); border-radius: 12px; background: #050506 !important; color: #e4e4e7 !important; font-size: 12.5px !important; }
+.nx-egg .ace-chrome .ace_gutter { background: #0c0c0f !important; color: #52525b !important; }
+.nx-egg .ace-chrome .ace_gutter-active-line, .nx-egg .ace-chrome .ace_marker-layer .ace_active-line { background: rgba(255,255,255,.04) !important; }
+.nx-egg .ace-chrome .ace_cursor { color: var(--st-accent) !important; }
+.nx-egg .ace-chrome .ace_marker-layer .ace_selection { background: color-mix(in srgb, var(--st-accent) 30%, transparent) !important; }
+.nx-egg .ace-chrome .ace_print-margin { background: transparent !important; }
+.nx-egg .ace-chrome .ace_keyword, .nx-egg .ace-chrome .ace_meta, .nx-egg .ace-chrome .ace_support.ace_function { color: #c084fc !important; }
+.nx-egg .ace-chrome .ace_string { color: #86efac !important; }
+.nx-egg .ace-chrome .ace_comment { color: #71717a !important; font-style: italic; }
+.nx-egg .ace-chrome .ace_variable, .nx-egg .ace-chrome .ace_variable.ace_language { color: #fdba74 !important; }
+.nx-egg .ace-chrome .ace_constant, .nx-egg .ace-chrome .ace_constant.ace_numeric { color: #60a5fa !important; }
+.nx-egg .ace-chrome .ace_identifier, .nx-egg .ace-chrome .ace_text-layer { color: #e4e4e7 !important; }
+.nx-egg .ace-chrome .ace_marker-layer .ace_bracket { border-color: var(--st-line2) !important; }
+.nx-egg .box-body.no-padding:has(> #editor_install) { padding: 14px 20px 0 !important; }
+.nx-egg #editor_install { height: 440px !important; }
+@media (max-width: 767px) { .nx-egg #editor_install { height: 340px !important; } }
