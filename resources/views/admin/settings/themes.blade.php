@@ -10,6 +10,9 @@
 @php
     $selectedTheme = old('theme', $themeState['selected']);
     $preview = $presets[$selectedTheme] ?? $themeState['colors'];
+    if (! empty($themeState['accent']) && ! in_array($selectedTheme, \Pterodactyl\Services\Nodexa\ThemeService::SEASONAL, true)) {
+        $preview = \Pterodactyl\Services\Nodexa\ThemeService::withAccent($preview, $themeState['accent']);
+    }
     $seasonal = ['halloween', 'christmas'];
     $selectedFront = old('frontend_theme', $frontendSelected);
 @endphp
@@ -72,7 +75,7 @@
             <div class="nx-st-card-head">
                 <span class="nx-st-card-icon"><i class="fa fa-paint-brush"></i></span>
                 <div><h2>Farvetema</h2><p>Gælder hjemmesiden, Client Area og Admin Area. Skifter uden genstart.</p></div>
-                <span class="nx-st-badge nx-st-badge--accent">Vist nu: {{ $presets[$themeState['active']]['name'] }}</span>
+                <span class="nx-st-badge nx-st-badge--accent">Vist nu: {{ $presets[$themeState['active']]['name'] }}{{ $themeState['accent'] ? ' + egen farve' : '' }}</span>
             </div>
             <div class="nx-st-card-body">
                 <div class="nx-st-palette-hero" id="nxThemePreview"
@@ -109,6 +112,45 @@
                     </div>
                 @endforeach
 
+                @php
+                    $customOn = (bool) old('accent_custom', $themeState['accent'] !== null);
+                    $customHex = old('accent', $themeState['accent'] ?? $preview['accent']);
+                    $suggest = ['#F97316' => 'Orange', '#EF4444' => 'Rød', '#EC4899' => 'Pink', '#A855F7' => 'Lilla', '#6366F1' => 'Indigo', '#3B82F6' => 'Blå', '#06B6D4' => 'Cyan', '#14B8A6' => 'Turkis', '#22C55E' => 'Grøn', '#84CC16' => 'Lime', '#EAB308' => 'Gul', '#F43F5E' => 'Rosa'];
+                @endphp
+                <p class="nx-st-subhead" style="margin-top:22px">Egen farve</p>
+                <div class="nx-st-accent" id="nxAccent">
+                    <label class="nx-st-switch">
+                        <span><strong>Brug min egen accentfarve</strong><small>Erstatter temaets farve på knapper, faner, links og markeringer. Baggrunden følger stadig det valgte tema.</small></span>
+                        <input type="hidden" name="accent_custom" value="0">
+                        <input type="checkbox" name="accent_custom" value="1" id="nxAccentOn" @checked($customOn)>
+                        <span class="nx-st-toggle" aria-hidden="true"></span>
+                    </label>
+                    <div class="nx-st-accent-body" id="nxAccentBody" @if(!$customOn) hidden @endif>
+                        <div class="nx-st-accent-swatches" role="group" aria-label="Forslag">
+                            @foreach($suggest as $hex => $label)
+                                <button type="button" class="nx-st-accent-sw" style="--c:{{ $hex }}" data-hex="{{ $hex }}" title="{{ $label }}" aria-label="{{ $label }}"></button>
+                            @endforeach
+                        </div>
+                        <div class="nx-st-accent-pick">
+                            <label class="nx-st-accent-color" title="Vælg en vilkårlig farve">
+                                <input type="color" id="nxAccentColor" value="{{ strtolower($customHex) }}" aria-label="Vælg farve">
+                                <i class="fa fa-eyedropper"></i>
+                            </label>
+                            <div class="nx-st-input-icon" style="flex:1">
+                                <i class="fa fa-hashtag"></i>
+                                <input type="text" name="accent" id="nxAccentHex" value="{{ $customHex }}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" spellcheck="false" autocomplete="off" class="nx-st-mono" aria-label="Hex-farve">
+                            </div>
+                        </div>
+                        <div class="nx-st-accent-demo" aria-hidden="true">
+                            <span class="nx-st-accent-btn">Gem ændringer</span>
+                            <span class="nx-st-accent-chip"><i class="fa fa-check"></i> Aktiv</span>
+                            <span class="nx-st-accent-link">Et link</span>
+                            <span class="nx-st-accent-bar"><i></i></span>
+                        </div>
+                        <p class="nx-st-hint">Teksten på knapper skifter selv mellem lys og mørk, så den altid kan læses. Halloween og Jul bruger stadig deres egne farver.</p>
+                    </div>
+                </div>
+
                 <p class="nx-st-subhead" style="margin-top:22px">Sæson</p>
                 <label class="nx-st-switch">
                     <span><strong>Automatisk sæsontema</strong><small>Halloween i oktober og jul i december. Resten af året bruges dit valgte farvetema.</small></span>
@@ -132,6 +174,46 @@
 </div>
 
 <script>
+(function () {
+    var on = document.getElementById('nxAccentOn'), body = document.getElementById('nxAccentBody');
+    var color = document.getElementById('nxAccentColor'), hex = document.getElementById('nxAccentHex');
+    var box = document.getElementById('nxAccent'), preview = document.getElementById('nxThemePreview');
+    if (!on) return;
+    var valid = function (v) { return /^#[0-9a-fA-F]{6}$/.test(v); };
+    function onColor(v) {
+        var c = [1, 3, 5].map(function (i) { var x = parseInt(v.substr(i, 2), 16) / 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); });
+        return (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) > .18 ? '#0B0B0D' : '#FFFFFF';
+    }
+    function mixWhite(v, w) {
+        return '#' + [1, 3, 5].map(function (i) { var x = parseInt(v.substr(i, 2), 16); return ('0' + Math.round(x * (1 - w) + 255 * w).toString(16)).slice(-2); }).join('');
+    }
+    function apply(v, from) {
+        if (!valid(v)) { hex.classList.add('is-bad'); return; }
+        hex.classList.remove('is-bad');
+        v = v.toUpperCase();
+        if (from !== 'hex') hex.value = v;
+        if (from !== 'color') color.value = v.toLowerCase();
+        box.style.setProperty('--pick', v);
+        box.style.setProperty('--pick-on', onColor(v));
+        if (on.checked && preview) { preview.style.setProperty('--p-accent', v); preview.style.setProperty('--p-secondary', mixWhite(v, .25)); }
+        document.querySelectorAll('.nx-st-accent-sw').forEach(function (b) { b.classList.toggle('is-active', b.getAttribute('data-hex') === v); });
+    }
+    on.addEventListener('change', function () {
+        body.hidden = !on.checked;
+        if (on.checked) { apply(hex.value); }
+        else { var picked = document.querySelector('input[name="theme"]:checked'); if (picked) picked.dispatchEvent(new Event('change')); }
+    });
+    color.addEventListener('input', function () { apply(color.value, 'color'); hex.dispatchEvent(new Event('change', { bubbles: true })); });
+    hex.addEventListener('input', function () { var v = hex.value.trim(); if (v && v[0] !== '#') { v = '#' + v; } apply(v, 'hex'); });
+    hex.addEventListener('blur', function () { var v = hex.value.trim(); if (v && v[0] !== '#') v = '#' + v; if (valid(v)) hex.value = v.toUpperCase(); });
+    document.querySelectorAll('.nx-st-accent-sw').forEach(function (b) {
+        b.addEventListener('click', function () { apply(b.getAttribute('data-hex')); hex.dispatchEvent(new Event('change', { bubbles: true })); });
+    });
+    document.querySelectorAll('input[name="theme"]').forEach(function (r) {
+        r.addEventListener('change', function () { if (on.checked) setTimeout(function () { apply(hex.value); }, 0); });
+    });
+    apply(hex.value);
+})();
 (function () {
     // Load live previews lazily; keep the drawn layout if framing is blocked.
     var frames = document.querySelectorAll('iframe.nx-front-real-preview[data-src]');
