@@ -1,47 +1,38 @@
 @extends('layouts.admin')
 
 @section('title')
-    New Nest
+    Ny nest
 @endsection
 
 @section('content-header')
-    <h1>New Nest<small>Configure a new nest to deploy to all nodes.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.nests') }}">Nests</a></li>
-        <li class="active">New</li>
-    </ol>
 @endsection
 
 @section('content')
-<form action="{{ route('admin.nests.new') }}" method="POST">
-    <div class="row">
-        <div class="col-md-12">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">New Nest</h3>
-                </div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label class="control-label">Name</label>
-                        <div>
-                            <input type="text" name="name" class="form-control" value="{{ old('name') }}" />
-                            <p class="text-muted"><small>This should be a descriptive category name that encompasses all of the eggs within the nest.</small></p>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label">Description</label>
-                        <div>
-                            <textarea name="description" class="form-control" rows="6">{{ old('description') }}</textarea>
-                        </div>
-                    </div>
-                </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-primary pull-right">Save</button>
-                </div>
+@include('partials.admin.manage-assets')
+<div class="nx-st nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.nests') }}">Nests</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
+            <h1>Ny nest</h1>
+            <p>En kategori til eggs, fx "Survival-spil". Bagefter kan du importere eller oprette eggs i den.</p>
+        </div>
+        <a href="{{ route('admin.nests') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Alle nests</a>
+    </div>
+    <form action="{{ route('admin.nests.new') }}" method="POST" class="nx-st-card" style="max-width:720px">
+        @csrf
+        <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-th-large"></i></span><div><h2>Detaljer</h2></div></div>
+        <div class="nx-st-card-body" style="display:grid;gap:14px">
+            <div class="nx-st-field">
+                <label for="nest-name">Navn</label>
+                <input type="text" id="nest-name" name="name" value="{{ old('name') }}" required maxlength="191" placeholder="fx Survival-spil">
+                <p class="nx-st-hint">Et beskrivende navn, der dækker alle eggs i nesten.</p>
+            </div>
+            <div class="nx-st-field">
+                <label for="nest-desc">Beskrivelse <span class="nx-st-opt">valgfri</span></label>
+                <textarea id="nest-desc" name="description" rows="4" style="min-height:110px">{{ old('description') }}</textarea>
             </div>
         </div>
-    </div>
-</form>
+        <div class="nx-st-card-foot"><span></span><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Opret nest</button></div>
+    </form>
+</div>
 @endsection
