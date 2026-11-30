@@ -120,7 +120,9 @@
         @endphp
         <ol class="nx-uc-stages" id="nx-uc-stages">
             @foreach($ucStages as $i => [$min, $label])
-                @php($next = $ucStages[$i + 1][0] ?? 101)
+                @php
+                    $next = $ucStages[$i + 1][0] ?? 101;
+                @endphp
                 <li data-min="{{ $min }}" data-max="{{ $next }}" @class(['is-done' => $progressValue >= $next, 'is-current' => $progressValue >= $min && $progressValue < $next])><i aria-hidden="true"></i><span>{{ $label }}</span></li>
             @endforeach
         </ol>
