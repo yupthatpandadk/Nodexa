@@ -1,6 +1,20 @@
 {
-  "latest": "1.9.7",
+  "latest": "1.9.8",
   "releases": [
+    {
+      "version": "1.9.8",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nye indstillinger og Mail Center under Settings",
+      "changes": [
+        "Nyt design af alle Settings-sider: Generelt, Mail, Avanceret, Temaer og Navigation med faner med ikoner, kort, kontakter og en gem-bjælke, der viser ikke-gemte ændringer.",
+        "Mail Center er flyttet ind under Settings → Mail med underfanerne Send mail, Gensend, Automatiske mails og SMTP.",
+        "Send mail har live forhåndsvisning, variabler med ét tryk, søgning efter kunder og bekræftelse før masseudsendelse.",
+        "Gensend samler velkomst-, server- og VPS-mails i én liste med søgning.",
+        "Det gamle link /admin/mail sender videre til Settings → Mail. Admins med mail-rettighed kan stadig åbne siden, men SMTP kan kun ændres af ejeren.",
+        "Temaer: de rigtige forsider vises igen som live forhåndsvisning (før var de grå bokse). Kan browseren ikke vise dem, vises en tegnet skitse. reCAPTCHA-nøglen er skjult som standard."
+      ]
+    },
     {
       "version": "1.9.7",
       "date": "2026-11-30",

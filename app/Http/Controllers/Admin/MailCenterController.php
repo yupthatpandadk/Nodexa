@@ -5,17 +5,28 @@ namespace Pterodactyl\Http\Controllers\Admin;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\View\View;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Models\User;
 use Pterodactyl\Models\Server;
 
 class MailCenterController extends Controller
 {
-    public function index(): View
+    /** The old Mail Center address now opens Settings -> Mail. */
+    public function index(): RedirectResponse
     {
-        return view('admin.mail.index', [
-            'users' => User::query()->orderBy('email')->get(['id', 'email', 'username', 'name_first', 'name_last']),
+        return redirect()->to(self::page('send'));
+    }
+
+    public static function page(string $tab): string
+    {
+        return route('admin.settings.mail') . '#' . $tab;
+    }
+
+    /** Data for the Mail Center tabs on Settings -> Mail. */
+    public static function data(): array
+    {
+        return [
+            'users' => User::query()->orderBy('email')->get(['id', 'email', 'username', 'name_first', 'name_last', 'root_admin']),
             'templates' => config('nodexa-mail.templates', []),
             'vpsDeliveryPreferences' => app(\Pterodactyl\Services\Nodexa\VpsDeliveryMailService::class)->preferences(),
             'recentVps' => auth()->user()->root_admin || auth()->user()->hasPermission('mail.manage')
@@ -25,7 +36,7 @@ class MailCenterController extends Controller
                     ->orderByDesc('s.id')->select('s.id', 's.hostname', 'u.email', 'u.username')->get()
                 : collect(),
             'recentServers' => Server::query()->with('user')->latest('id')->limit(50)->get(),
-        ]);
+        ];
     }
 
     public function saveVpsDelivery(Request $request): RedirectResponse
@@ -39,7 +50,7 @@ class MailCenterController extends Controller
             (bool) ($data['credentials'] ?? false),
         );
 
-        return redirect()->route('admin.mail')->with('success', 'VPS delivery email settings saved.');
+        return redirect()->to(self::page('auto'))->with('success', 'VPS-leveringsmail er gemt.');
     }
 
     public function resendVps(Request $request, int $service): RedirectResponse
@@ -52,9 +63,9 @@ class MailCenterController extends Controller
             $service, (int) $vps->user_id, app(\Pterodactyl\Services\Nodexa\FlaxResellerService::class), true
         );
         if (!$sent) {
-            return redirect()->route('admin.mail')->withErrors(['mail' => 'VPS email could not be sent. Check SMTP configuration and the VPS owner.']);
+            return redirect()->to(self::page('resend'))->withErrors(['mail' => 'VPS email could not be sent. Check SMTP configuration and the VPS owner.']);
         }
-        return redirect()->route('admin.mail')->with('success', 'VPS delivery email for #' . $service . ' submitted to SMTP.');
+        return redirect()->to(self::page('resend'))->with('success', 'VPS delivery email for #' . $service . ' submitted to SMTP.');
     }
 
     public function resendWelcome(User $user): RedirectResponse
@@ -66,7 +77,7 @@ class MailCenterController extends Controller
             $mail->to($user->email)->subject('Welcome to Nodexa');
         });
 
-        return redirect()->route('admin.mail')->with('success', 'Welcome email resent to ' . $user->email . '.');
+        return redirect()->to(self::page('resend'))->with('success', 'Welcome email resent to ' . $user->email . '.');
     }
 
     public function resendServer(Server $server): RedirectResponse
@@ -82,7 +93,7 @@ class MailCenterController extends Controller
             $mail->to($user->email)->subject('Your Nodexa server is ready: ' . $server->name);
         });
 
-        return redirect()->route('admin.mail')->with('success', 'Server assignment email resent to ' . $user->email . '.');
+        return redirect()->to(self::page('resend'))->with('success', 'Server assignment email resent to ' . $user->email . '.');
     }
 
     public function test(Request $request): RedirectResponse
@@ -106,7 +117,7 @@ class MailCenterController extends Controller
             $mail->to($data['test_email'])->subject('[TEST] ' . $data['subject']);
         });
 
-        return redirect()->route('admin.mail')->with('success', 'Test email sent to ' . $data['test_email'] . '.');
+        return redirect()->to(self::page('send'))->with('success', 'Test email sent to ' . $data['test_email'] . '.');
     }
 
     public function send(Request $request): RedirectResponse
@@ -138,6 +149,6 @@ class MailCenterController extends Controller
             $sent++;
         }
 
-        return redirect()->route('admin.mail')->with('success', "Mail sent to {$sent} recipient(s).");
+        return redirect()->to(self::page('send'))->with('success', "Mail sent to {$sent} recipient(s).");
     }
 }

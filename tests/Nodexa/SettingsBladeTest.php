@@ -1,0 +1,55 @@
+<?php
+
+namespace Pterodactyl\Tests\Nodexa;
+
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\View\Compilers\BladeCompiler;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
+
+final class SettingsBladeTest extends TestCase
+{
+    public static function views(): array
+    {
+        return [
+            'general' => ['admin/settings/index.blade.php', 'nx-st-savebar'],
+            'mail' => ['admin/settings/mail.blade.php', 'nx-panel-resend'],
+            'advanced' => ['admin/settings/advanced.blade.php', 'recaptcha:enabled'],
+            'themes' => ['admin/settings/themes.blade.php', 'nx-st-wire'],
+            'navigation' => ['admin/settings/navigation.blade.php', 'nxNavRows'],
+            'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
+        ];
+    }
+
+    #[DataProvider('views')]
+    public function test_settings_view_compiles_to_valid_php(string $view, string $marker): void
+    {
+        $file = dirname(__DIR__, 2) . '/resources/views/' . $view;
+        $compiler = new BladeCompiler(new Filesystem(), sys_get_temp_dir());
+        $compiled = $compiler->compileString(file_get_contents($file));
+        $temp = tempnam(sys_get_temp_dir(), 'nodexa-settings-view-');
+        self::assertNotFalse($temp);
+        try {
+            file_put_contents($temp, $compiled);
+            $process = new Process([PHP_BINARY, '-l', $temp]);
+            $process->run();
+            self::assertTrue($process->isSuccessful(), $process->getOutput() . $process->getErrorOutput());
+            self::assertStringNotContainsString('@endphp', $compiled);
+            self::assertStringContainsString($marker, $compiled);
+        } finally {
+            unlink($temp);
+        }
+    }
+
+    public function test_mail_center_lives_under_settings(): void
+    {
+        $root = dirname(__DIR__, 2);
+        self::assertFileDoesNotExist($root . '/resources/views/admin/mail/index.blade.php');
+        $mail = file_get_contents($root . '/resources/views/admin/settings/mail.blade.php');
+        foreach (['admin.mail.send', 'admin.mail.test', 'admin.mail.resend-welcome', 'admin.mail.resend-server', 'admin.mail.resend-vps', 'admin.mail.vps-delivery'] as $route) {
+            self::assertStringContainsString($route, $mail);
+        }
+        self::assertStringNotContainsString("route('admin.mail')", file_get_contents($root . '/app/Http/Controllers/Admin/MailCenterController.php'));
+    }
+}

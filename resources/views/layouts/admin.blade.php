@@ -103,11 +103,14 @@
                             </a>
                         </li>
                         @endif
-                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.mail') ?: 'active' }}">
-                            <a href="{{ route('admin.mail') }}">
-                                <i class="fa fa-envelope"></i> <span>Mail Center</span>
+                        @if(! Auth::user()->root_admin && Auth::user()->hasPermission('mail.view'))
+                        {{-- Owners reach Mail via Settings -> Mail; delegated mail admins get a direct link. --}}
+                        <li class="{{ Route::currentRouteName() !== 'admin.settings.mail' ?: 'active' }}">
+                            <a href="{{ route('admin.settings.mail') }}">
+                                <i class="fa fa-envelope"></i> <span>Mail</span>
                             </a>
                         </li>
+                        @endif
                         @if(Auth::user()->hasPermission('errors.view'))
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.errors') ?: 'active' }}">
                             <a href="{{ route('admin.errors') }}">

@@ -32,6 +32,14 @@ class SetSecurityHeaders
     {
         $response = $next($request);
 
+        // Settings -> Themes shows live storefront previews in iframes. Only
+        // root admins get the preview layout, and only the panel itself may
+        // frame it; every other response keeps X-Frame-Options: DENY.
+        if ($this->isFramablePreview($request)) {
+            $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+            $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'");
+        }
+
         foreach (static::$headers as $key => $value) {
             if (! $response->headers->has($key)) {
                 $response->headers->set($key, $value);
@@ -39,5 +47,18 @@ class SetSecurityHeaders
         }
 
         return $response;
+    }
+
+    private function isFramablePreview(Request $request): bool
+    {
+        if (! $request->isMethod('GET') || ! is_string($request->query('frontend_theme_preview'))) {
+            return false;
+        }
+
+        try {
+            return (bool) $request->user()?->root_admin;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 }

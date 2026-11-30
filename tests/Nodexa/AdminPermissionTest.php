@@ -50,4 +50,14 @@ final class AdminPermissionTest extends TestCase
         self::assertFalse(AdminPermission::allows($this->makeRequest('POST', 'admin/wallet/credit', ['operations.manage'])));
         self::assertTrue(AdminPermission::allows($this->makeRequest('POST', 'admin/wallet/credit', ['wallet.manage'])));
     }
+
+    public function test_mail_admins_can_open_settings_mail_but_not_change_smtp(): void
+    {
+        self::assertTrue(AdminPermission::allows($this->makeRequest('GET', 'admin/settings/mail', ['mail.view'])));
+        self::assertFalse(AdminPermission::allows($this->makeRequest('GET', 'admin/settings/mail', [])));
+        self::assertFalse(AdminPermission::allows($this->makeRequest('PATCH', 'admin/settings/mail', ['mail.manage', 'settings.manage'])));
+        self::assertFalse(AdminPermission::allows($this->makeRequest('POST', 'admin/settings/mail/test', ['mail.manage'])));
+        self::assertFalse(AdminPermission::allows($this->makeRequest('GET', 'admin/settings', ['mail.view'])));
+        self::assertTrue(AdminPermission::allows($this->makeRequest('POST', 'admin/mail/send', ['mail.manage'])));
+    }
 }
