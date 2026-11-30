@@ -1,6 +1,20 @@
 {
-  "latest": "1.14.0",
+  "latest": "1.15.0",
   "releases": [
+    {
+      "version": "1.15.0",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Ny side for hver node",
+      "changes": [
+        "Nodens sider (Oversigt, Indstillinger, Konfiguration, Porte og Servere) har fået nyt design med fælles top: live status, Wings-version, flag, adresse og faner med ikoner.",
+        "Oversigt: RAM- og diskbjælker i procent, live systeminfo, genveje og en tydelig \"Slet node\"-boks.",
+        "Indstillinger: samme felter med valgknapper i stedet for radioknapper, GiB-visning og bekræftelse før nulstilling af daemon-nøglen.",
+        "Konfiguration: tokenet i config.yml er skjult som standard, og filen kan kopieres eller downloades. Deploy-kommandoen vises direkte på siden med kopiér-knap.",
+        "Porte: ny liste med ledig/i brug-filter, søgning, valg af flere porte til sletning og en dialog til at fjerne alle porte på en IP.",
+        "Sikkerhed: Servere-fanen sendte nodens hemmelige daemon-token med i sidens JavaScript uden grund. Det sker ikke længere."
+      ]
+    },
     {
       "version": "1.14.0",
       "date": "2026-11-30",

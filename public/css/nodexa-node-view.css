@@ -1,0 +1,71 @@
+/* Nodexa node detail pages (V3). Builds on settings/manage CSS. */
+.nx-nv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 6px 0 18px; }
+.nx-nv-id { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.nx-nv-id h1 { margin: 4px 0 6px; font-size: clamp(24px, 2.6vw, 30px); font-weight: 750; letter-spacing: -.03em; color: var(--st-text); }
+.nx-nv-status { position: relative; display: grid; place-items: center; flex: 0 0 58px; width: 58px; height: 58px; border-radius: 17px; background: var(--st-card); border: 1px solid var(--st-line); color: var(--st-muted); font-size: 22px; }
+.nx-nv-status .nx-mg-dot { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border: 3px solid #09090b; box-sizing: content-box; }
+.nx-nv-status.is-ok { color: var(--st-good); border-color: rgba(74,222,128,.35); background: rgba(74,222,128,.08); }
+.nx-nv-status.is-bad { color: var(--st-bad); border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.08); }
+.nx-nv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; color: var(--st-muted); font-size: 12.5px; }
+.nx-nv-meta > span { display: inline-flex; align-items: center; gap: 6px; }
+.nx-nv-flag { flex-basis: 22px !important; width: 22px !important; height: 22px !important; border-radius: 6px !important; font-size: 14px !important; }
+.nx-nv-flag .fa { font-size: 11px !important; }
+.nx-nv-tabs .nx-st-tab { min-height: 46px; }
+.nx-nv-tabs .nx-st-tab-icon { width: 28px; height: 28px; flex-basis: 28px; font-size: 12px; }
+
+/* About */
+.nx-nv-meters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+.nx-nv-meter { padding: 16px; border: 1px solid var(--st-line); border-radius: 16px; background: var(--st-card); min-width: 0; }
+.nx-nv-meter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--st-dim); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.nx-nv-meter-top i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: var(--st-accent-soft); color: var(--st-accent); font-size: 13px; }
+.nx-nv-meter strong { display: block; margin-top: 8px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--st-text); }
+.nx-nv-meter strong small { font-size: 13px; font-weight: 600; color: var(--st-dim); letter-spacing: 0; }
+.nx-nv-bar { height: 7px; margin-top: 12px; border-radius: 7px; background: var(--st-field); overflow: hidden; }
+.nx-nv-bar i { display: block; height: 100%; border-radius: 7px; background: var(--st-good); }
+.nx-nv-bar i.is-yellow { background: var(--st-warn); } .nx-nv-bar i.is-red { background: var(--st-bad); }
+.nx-nv-meter p { margin: 8px 0 0; color: var(--st-muted); font-size: 12px; }
+.nx-nv-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.nx-nv-facts > div { padding: 12px 14px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-field); min-width: 0; }
+.nx-nv-facts dt { color: var(--st-dim); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.nx-nv-facts dd { margin: 3px 0 0; color: var(--st-text); font-weight: 600; overflow-wrap: anywhere; }
+.nx-nv-danger { border-color: rgba(248,113,113,.35) !important; }
+.nx-nv-danger .nx-st-card-icon { background: rgba(248,113,113,.12); color: var(--st-bad); }
+.nx-nv-desc { margin: 0; white-space: pre-wrap; color: var(--st-muted); }
+
+/* Configuration */
+.nx-nv-code { position: relative; margin: 0; padding: 16px; border-radius: 12px; background: #050506; border: 1px solid var(--st-line); color: #e4e4e7; font: 12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow-x: auto; max-height: 520px; }
+.nx-nv-code .k { color: #fdba74; }
+.nx-nv-cmd { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 12px; background: #050506; border: 1px solid rgba(74,222,128,.35); }
+.nx-nv-cmd code { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #e4e4e7; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
+.nx-nv-steps { margin: 0; padding-left: 20px; color: var(--st-muted); font-size: 12.5px; display: grid; gap: 6px; }
+
+/* Allocation */
+.nx-nv-alloc { display: grid; grid-template-columns: auto minmax(0, 1.1fr) minmax(0, 1.2fr) 80px minmax(0, 1.2fr) auto; gap: 12px; align-items: center; padding: 8px 12px; border-top: 1px solid var(--st-line); background: var(--st-field); }
+.nx-nv-alloc:first-child { border-top: 0; }
+.nx-nv-alloc--head { background: var(--st-card); color: var(--st-dim); font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; min-height: 40px; }
+.nx-nv-alloc > * { min-width: 0; }
+.nx-nv-alloc input[type=checkbox] { accent-color: var(--st-accent); width: 16px; height: 16px; }
+.nx-nv-alloc input[type=text] { min-height: 34px !important; padding: 5px 10px !important; font-size: 12.5px !important; }
+.nx-nv-alloc input.is-ok { border-color: var(--st-good) !important; }
+.nx-nv-alloc input.is-bad { border-color: var(--st-bad) !important; }
+.nx-nv-alloc .nx-st-mono { color: var(--st-text); }
+.nx-nv-alloc a { color: var(--st-text); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.nx-nv-alloc a:hover { color: var(--st-accent); }
+.nx-nv-alloc.is-free .nx-nv-free { color: var(--st-good); font-size: 12px; font-weight: 650; }
+.nx-nv-alloc.is-gone { opacity: .35; pointer-events: none; }
+.nx-nv-allocs { border: 1px solid var(--st-line); border-radius: 14px; overflow: hidden; }
+.nx-nv-bulk { position: sticky; bottom: 14px; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px 10px 16px; border: 1px solid color-mix(in srgb, var(--st-bad) 45%, transparent); border-radius: 14px; background: color-mix(in srgb, var(--st-card) 94%, transparent); backdrop-filter: blur(10px); box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.nx-nv-bulk p { margin: 0; color: var(--st-text); font-weight: 600; }
+
+@media (max-width: 900px) {
+    .nx-nv-meters { grid-template-columns: 1fr; }
+    .nx-nv-alloc { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "c ip del" "c alias alias" "c srv srv"; }
+    .nx-nv-alloc--head { display: none; }
+    .nx-nv-alloc > :nth-child(1) { grid-area: c; align-self: start; padding-top: 4px; }
+    .nx-nv-alloc > :nth-child(2) { grid-area: ip; }
+    .nx-nv-alloc > :nth-child(3) { grid-area: alias; }
+    .nx-nv-alloc > :nth-child(4) { display: none; }
+    .nx-nv-alloc > :nth-child(5) { grid-area: srv; }
+    .nx-nv-alloc > :nth-child(6) { grid-area: del; }
+}
+@media (max-width: 767px) { .nx-nv-facts { grid-template-columns: 1fr; } }

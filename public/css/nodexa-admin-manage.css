@@ -127,3 +127,5 @@
     .nx-skin .box-body { padding: 16px !important; }
 }
 .nx-skin textarea { min-height: 96px; }
+.nx-skin .nx-st-seg label, .nx-skin .nx-st-switch, .nx-skin .nx-st-chip, .nx-skin .nx-st-field > label { margin-bottom: 0; }
+.nx-skin .nx-st-field > label { margin-bottom: 7px; }
