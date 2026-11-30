@@ -51,9 +51,14 @@ class ThemesController extends Controller
             'theme' => ['required', 'string', Rule::in(array_keys(ThemeService::presets()))],
             'automatic' => ['nullable', 'boolean'],
             'snowfall' => ['nullable', 'boolean'],
+            'accent_custom' => ['nullable', 'boolean'],
+            'accent' => ['nullable', 'required_if_accepted:accent_custom', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ], [
+            'accent.regex' => 'Farven skal være en hex-farve som #3B82F6.',
         ]);
 
-        $this->themes->save($values['theme'], $request->boolean('automatic'), $request->boolean('snowfall'));
+        $accent = $request->boolean('accent_custom') ? ($values['accent'] ?? null) : null;
+        $this->themes->save($values['theme'], $request->boolean('automatic'), $request->boolean('snowfall'), $accent);
         $this->alert->success('Temaet er gemt og er nu aktivt på Nodexa.')->flash();
 
         return redirect()->route('admin.settings.themes');

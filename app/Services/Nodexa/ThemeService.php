@@ -9,12 +9,14 @@ use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
  * Global Nodexa website theme settings.
  *
  * Only hard-coded palette values are rendered into CSS. The database stores
- * a preset ID, never arbitrary CSS or user-provided markup.
+ * a preset ID and, optionally, one custom accent colour that must be a
+ * strict #RRGGBB hex value; never arbitrary CSS or user-provided markup.
  */
 class ThemeService
 {
     private const PREFIX = 'nodexa::theme.';
     public const DEFAULT_THEME = 'ember';
+    public const SEASONAL = ['halloween', 'christmas'];
 
     private ?array $resolved = null;
 
@@ -48,8 +50,10 @@ class ThemeService
         $selected = self::DEFAULT_THEME;
         $automatic = false;
         $snowfall = false;
+        $accent = null;
 
         try {
+            $accent = self::normalizeAccent($this->settings->get(self::PREFIX . 'accent', ''));
             $selected = (string) $this->settings->get(self::PREFIX . 'selected', self::DEFAULT_THEME);
             $automatic = filter_var($this->settings->get(self::PREFIX . 'automatic', '0'), FILTER_VALIDATE_BOOLEAN);
             $snowfall = filter_var($this->settings->get(self::PREFIX . 'snowfall', '0'), FILTER_VALIDATE_BOOLEAN);
@@ -72,24 +76,84 @@ class ThemeService
             }
         }
 
+        $colors = $presets[$active];
+        // A custom accent recolours the chosen palette; seasonal themes keep their own colours.
+        if ($accent !== null && !in_array($active, self::SEASONAL, true)) {
+            $colors = self::withAccent($colors, $accent);
+        }
+        $colors['onAccent'] = self::onColor($colors['accent']);
+
         return $this->resolved = [
             'selected' => $selected,
             'active' => $active,
             'automatic' => $automatic,
             'snowfall' => $snowfall,
-            'colors' => $presets[$active],
+            'accent' => $accent,
+            'colors' => $colors,
         ];
     }
 
-    public function save(string $selected, bool $automatic, bool $snowfall): void
+    public function save(string $selected, bool $automatic, bool $snowfall, ?string $accent = null): void
     {
         if (!array_key_exists($selected, self::presets())) {
             throw new \InvalidArgumentException('Unknown theme preset.');
         }
 
+        $accent = $accent === null || $accent === '' ? '' : self::normalizeAccent($accent);
+        if ($accent === null) {
+            throw new \InvalidArgumentException('Invalid accent colour.');
+        }
+        $this->settings->set(self::PREFIX . 'accent', $accent);
+
         $this->settings->set(self::PREFIX . 'selected', $selected);
         $this->settings->set(self::PREFIX . 'automatic', $automatic ? '1' : '0');
         $this->settings->set(self::PREFIX . 'snowfall', $snowfall ? '1' : '0');
         $this->resolved = null;
+    }
+
+    /** Returns an upper-case #RRGGBB value, or null when the input is not a strict hex colour. */
+    public static function normalizeAccent(mixed $value): ?string
+    {
+        if (!is_string($value) || !preg_match('/^#[0-9a-fA-F]{6}$/', $value)) {
+            return null;
+        }
+
+        return strtoupper($value);
+    }
+
+    /** Applies a custom accent: secondary becomes a lighter tint of it. */
+    public static function withAccent(array $colors, string $accent): array
+    {
+        $colors['accent'] = $accent;
+        $colors['secondary'] = self::mix($accent, '#FFFFFF', 0.25);
+
+        return $colors;
+    }
+
+    /** Dark text on light accents, white text on dark accents (WCAG relative luminance). */
+    public static function onColor(string $hex): string
+    {
+        [$r, $g, $b] = array_map(function ($c) {
+            $c /= 255;
+
+            return $c <= 0.03928 ? $c / 12.92 : (($c + 0.055) / 1.055) ** 2.4;
+        }, self::rgb($hex));
+        $luminance = 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
+
+        // Contrast vs. white (1.05/(L+0.05)) beats contrast vs. near-black once L is low.
+        return $luminance > 0.18 ? '#0B0B0D' : '#FFFFFF';
+    }
+
+    private static function mix(string $a, string $b, float $weight): string
+    {
+        $x = self::rgb($a);
+        $y = self::rgb($b);
+
+        return sprintf('#%02X%02X%02X', ...array_map(fn ($i) => (int) round($x[$i] * (1 - $weight) + $y[$i] * $weight), [0, 1, 2]));
+    }
+
+    private static function rgb(string $hex): array
+    {
+        return [hexdec(substr($hex, 1, 2)), hexdec(substr($hex, 3, 2)), hexdec(substr($hex, 5, 2))];
     }
 }

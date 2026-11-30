@@ -51,4 +51,44 @@ class ThemeServiceEmberTest extends TestCase
 
         $this->assertSame('ember', $state['active']);
     }
+
+    public function test_custom_accent_overrides_palette(): void
+    {
+        $state = (new ThemeService($this->settings(['nodexa::theme.accent' => '#3b82f6'])))->current();
+
+        $this->assertSame('#3B82F6', $state['accent']);
+        $this->assertSame('#3B82F6', $state['colors']['accent']);
+        $this->assertSame('#09090B', $state['colors']['bg']);
+        $this->assertSame('#0B0B0D', $state['colors']['onAccent']);
+    }
+
+    public function test_dark_custom_accent_gets_white_text(): void
+    {
+        $state = (new ThemeService($this->settings(['nodexa::theme.accent' => '#1E3A8A'])))->current();
+
+        $this->assertSame('#FFFFFF', $state['colors']['onAccent']);
+    }
+
+    public function test_invalid_custom_accent_is_ignored(): void
+    {
+        foreach (['red', '#fff', '#12345g', '#123456;}body{', ''] as $bad) {
+            $state = (new ThemeService($this->settings(['nodexa::theme.accent' => $bad])))->current();
+            $this->assertNull($state['accent'], $bad);
+            $this->assertSame('#F97316', $state['colors']['accent'], $bad);
+        }
+    }
+
+    public function test_seasonal_theme_keeps_its_own_accent(): void
+    {
+        $state = (new ThemeService($this->settings(['nodexa::theme.selected' => 'halloween', 'nodexa::theme.accent' => '#3B82F6'])))->current();
+
+        $this->assertSame('#F18C35', $state['colors']['accent']);
+    }
+
+    public function test_save_rejects_invalid_accent(): void
+    {
+        $settings = $this->createMock(SettingsRepositoryInterface::class);
+        $this->expectException(\InvalidArgumentException::class);
+        (new ThemeService($settings))->save('ember', false, false, 'url(x)');
+    }
 }

@@ -22,6 +22,7 @@
     --nx-accent2: {{ $nodexaThemeColors['success'] }};
     --nodexa-theme-accent: {{ $nodexaThemeColors['accent'] }};
     --nodexa-theme-secondary: {{ $nodexaThemeColors['secondary'] }};
+    --nx-on-accent: {{ $nodexaThemeColors['onAccent'] ?? '#0B0B0D' }};
     @if($nodexaThemeState['active'] !== 'classic')
     --nodexa-panel-bg: {{ $nodexaThemeColors['bg'] }};
     --nodexa-panel-surface: {{ $nodexaThemeColors['surface'] }};

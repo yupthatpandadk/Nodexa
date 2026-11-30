@@ -17,7 +17,7 @@ html[data-nodexa-frontend-style="ember"] {
     --e-dim: #71717a;
     --e-accent: var(--nodexa-theme-accent, #f97316);
     --e-accent-soft: color-mix(in srgb, var(--e-accent) 15%, transparent);
-    --e-on-accent: #0b0b0d;
+    --e-on-accent: var(--nx-on-accent, #0b0b0d);
     --e-good: #4ade80;
     --e-warn: #facc15;
     --e-bad: #f87171;

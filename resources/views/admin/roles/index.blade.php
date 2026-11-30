@@ -25,7 +25,7 @@
     $editors = $roles->map(fn ($r) => ['id' => 'role-' . $r->id, 'role' => $r])->all();
     if ($canEdit) { $editors[] = ['id' => 'new', 'role' => null]; }
 @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3a">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=accent1">
 <link rel="stylesheet" href="{{ asset('css/nodexa-roles.css') }}?v=1a">
 
 <div class="nx-st nx-ro">

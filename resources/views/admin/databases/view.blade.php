@@ -9,7 +9,7 @@
 
 @section('content')
 @php $node = $host->node_id ? $locations->flatMap->nodes->firstWhere('id', $host->node_id) : null; @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3a">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=accent1">
 <link rel="stylesheet" href="{{ asset('css/nodexa-databases.css') }}?v=1a">
 
 <div class="nx-st nx-db">
