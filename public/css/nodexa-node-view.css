@@ -34,7 +34,7 @@
 
 /* Configuration */
 .nx-nv-code { position: relative; margin: 0; padding: 16px; border-radius: 12px; background: #050506; border: 1px solid var(--st-line); color: #e4e4e7; font: 12.5px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre; overflow-x: auto; max-height: 520px; }
-.nx-nv-code .k { color: #fdba74; }
+.nx-nv-code .k { color: color-mix(in srgb, var(--st-accent, var(--nx-accent, #f97316)) 70%, white); }
 .nx-nv-cmd { display: flex; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 12px; background: #050506; border: 1px solid rgba(74,222,128,.35); }
 .nx-nv-cmd code { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #e4e4e7; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
 .nx-nv-steps { margin: 0; padding-left: 20px; color: var(--st-muted); font-size: 12.5px; display: grid; gap: 6px; }

@@ -6,7 +6,7 @@
 
 @section('scripts')
     @parent
-    <link rel="stylesheet" href="{{ asset('css/nodexa-admin-dashboard.css') }}?v=1">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-admin-dashboard.css') }}?v=1a">
 @endsection
 
 @section('content-header')
