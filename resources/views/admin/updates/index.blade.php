@@ -4,7 +4,7 @@
 
 @section('scripts')
     @parent
-    <link rel="stylesheet" href="{{ asset('css/nodexa-update-center.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-update-center.css') }}?v=2a">
 @endsection
 
 @section('content-header')

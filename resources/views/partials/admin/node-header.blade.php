@@ -1,6 +1,6 @@
 {{-- Shared header + tabs for admin/nodes/view/*. Expects $node and $nodeTab. --}}
 @include('partials.admin.manage-assets')
-<link rel="stylesheet" href="{{ asset('css/nodexa-node-view.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/nodexa-node-view.css') }}?v=1a">
 @php
     $nxNodeTabs = [
         'about' => ['admin.nodes.view', 'info-circle', 'Oversigt'],
