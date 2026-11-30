@@ -1,6 +1,18 @@
 {
-  "latest": "1.17.1",
+  "latest": "1.17.2",
   "releases": [
+    {
+      "version": "1.17.2",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Ny nest-side og egg-sider",
+      "changes": [
+        "Nest-siden: nøgletal, eggs som en liste med kort beskrivelse, antal servere og download-knap, samt detaljer og info i en sidekolonne. Slet er spærret, så længe nesten har eggs.",
+        "Egg-siderne (Konfiguration, Variabler, Installationsscript) har fået ny top med faner med ikoner, antal servere, download-knap og en advarsel på officielle eggs.",
+        "Installationsscriptet vises nu i en mørk editor og er højere.",
+        "Alle felter og funktioner på egg-siderne virker som før."
+      ]
+    },
     {
       "version": "1.17.1",
       "date": "2026-11-30",

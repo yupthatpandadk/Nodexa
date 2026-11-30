@@ -5,15 +5,19 @@
 @endsection
 
 @section('content-header')
-    <h1>New Egg<small>Create a new Egg to assign to servers.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.nests') }}">Nests</a></li>
-        <li class="active">New Egg</li>
-    </ol>
 @endsection
 
 @section('content')
+@include('partials.admin.manage-assets')
+<div class="nx-st nx-mg nx-skin nx-egg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.nests') }}">Nests</a><i class="fa fa-angle-right"></i><span>Nyt egg</span></div>
+            <h1>Nyt egg</h1>
+            <p>Lav et egg fra bunden. Det er ofte nemmere at importere et færdigt egg som JSON.</p>
+        </div>
+        <a href="{{ route('admin.nests') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Nests</a>
+    </div>
 <form action="{{ route('admin.nests.egg.new') }}" method="POST">
     <div class="row">
         <div class="col-xs-12">
@@ -138,6 +142,7 @@
         </div>
     </div>
 </form>
+</div>
 @endsection
 
 @section('footer-scripts')

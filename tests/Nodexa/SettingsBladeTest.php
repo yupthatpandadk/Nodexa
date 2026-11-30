@@ -55,6 +55,12 @@ final class SettingsBladeTest extends TestCase
             'addon' => ['admin/addons/show.blade.php', 'nx-ad-eggs'],
             'nests' => ['admin/nests/index.blade.php', 'nx-egg-dialog'],
             'new nest' => ['admin/nests/new.blade.php', 'nest-name'],
+            'nest' => ['admin/nests/view.blade.php', 'nx-eg-list'],
+            'egg config' => ['admin/eggs/view.blade.php', 'egg-header'],
+            'egg variables' => ['admin/eggs/variables.blade.php', 'egg-header'],
+            'egg scripts' => ['admin/eggs/scripts.blade.php', 'egg-header'],
+            'new egg' => ['admin/eggs/new.blade.php', 'nx-egg'],
+            'egg header' => ['partials/admin/egg-header.blade.php', 'nx-st-tabs'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }
