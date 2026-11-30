@@ -23,6 +23,9 @@ final class SettingsBladeTest extends TestCase
             'roles' => ['admin/roles/index.blade.php', 'nx-ro-matrix'],
             'database hosts' => ['admin/databases/index.blade.php', 'nx-db-dialog'],
             'database host' => ['admin/databases/view.blade.php', 'nx-db-table'],
+            'locations' => ['admin/locations/index.blade.php', 'nx-lo-dialog'],
+            'location' => ['admin/locations/view.blade.php', 'nx-lo-nodes'],
+            'location flag' => ['partials/admin/location-flag.blade.php', 'nx-lo-flag'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }

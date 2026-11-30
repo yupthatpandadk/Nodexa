@@ -1,69 +1,92 @@
 @extends('layouts.admin')
 
 @section('title')
-    Locations &rarr; View &rarr; {{ $location->short }}
+    Locations &rarr; {{ $location->short }}
 @endsection
 
 @section('content-header')
-    <h1>{{ $location->short }}<small>{{ str_limit($location->long, 75) }}</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.locations') }}">Locations</a></li>
-        <li class="active">{{ $location->short }}</li>
-    </ol>
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-sm-6">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title">Location Details</h3>
+@php $serverTotal = $location->nodes->sum(fn ($n) => $n->servers->count()); @endphp
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/nodexa-databases.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/nodexa-locations.css') }}?v=1">
+
+<div class="nx-st nx-db nx-lo">
+    <div class="nx-st-head">
+        <div class="nx-lo-title">
+            @include('partials.admin.location-flag', ['short' => $location->short, 'class' => 'nx-lo-flag--lg'])
+            <div>
+                <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.locations') }}">Locations</a><i class="fa fa-angle-right"></i><span>{{ $location->short }}</span></div>
+                <h1>{{ $location->short }}</h1>
+                <p>{{ $location->long ?: 'Ingen beskrivelse' }}</p>
             </div>
-            <form action="{{ route('admin.locations.view', $location->id) }}" method="POST">
-                <div class="box-body">
-                    <div class="form-group">
-                        <label for="pShort" class="form-label">Short Code</label>
-                        <input type="text" id="pShort" name="short" class="form-control" value="{{ $location->short }}" />
-                    </div>
-                    <div class="form-group">
-                        <label for="pLong" class="form-label">Description</label>
-                        <textarea id="pLong" name="long" class="form-control" rows="4">{{ $location->long }}</textarea>
-                    </div>
-                </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    {!! method_field('PATCH') !!}
-                    <button name="action" value="edit" class="btn btn-sm btn-primary pull-right">Save</button>
-                    <button name="action" value="delete" class="btn btn-sm btn-danger pull-left muted muted-hover"><i class="fa fa-trash-o"></i></button>
-                </div>
-            </form>
         </div>
+        <a href="{{ route('admin.locations') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Alle locations</a>
     </div>
-    <div class="col-sm-6">
-        <div class="box">
-            <div class="box-header with-border">
-                <h3 class="box-title">Nodes</h3>
+
+    <div class="nx-db-kpis">
+        <div class="nx-db-kpi"><i class="fa fa-hashtag"></i><span><small>ID</small><strong>{{ $location->id }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-sitemap"></i><span><small>Nodes</small><strong>{{ $location->nodes->count() }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-gamepad"></i><span><small>Servere</small><strong>{{ $serverTotal }}</strong></span></div>
+    </div>
+
+    <div class="nx-st-cols">
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-sitemap"></i></span>
+                <div><h2>Nodes</h2><p>Nodes placeret i denne location.</p></div>
+                <a href="{{ route('admin.nodes.new') }}" class="nx-st-btn nx-st-btn--sm"><i class="fa fa-plus"></i> Ny node</a>
             </div>
-            <div class="box-body table-responsive no-padding">
-                <table class="table table-hover">
-                    <tr>
-                        <th>ID</th>
-                        <th>Name</th>
-                        <th>FQDN</th>
-                        <th>Servers</th>
-                    </tr>
-                    @foreach($location->nodes as $node)
-                        <tr>
-                            <td><code>{{ $node->id }}</code></td>
-                            <td><a href="{{ route('admin.nodes.view', $node->id) }}">{{ $node->name }}</a></td>
-                            <td><code>{{ $node->fqdn }}</code></td>
-                            <td>{{ $node->servers->count() }}</td>
-                        </tr>
-                    @endforeach
-                </table>
+            <div class="nx-st-card-body">
+                @if($location->nodes->isEmpty())
+                    <div class="nx-st-empty"><i class="fa fa-sitemap"></i>Ingen nodes her endnu. Vælg denne location, når du opretter eller redigerer en node.</div>
+                @else
+                    <div class="nx-lo-nodes">
+                        @foreach($location->nodes as $node)
+                            <a href="{{ route('admin.nodes.view', $node->id) }}" class="nx-st-row">
+                                <span class="nx-st-row-avatar"><i class="fa fa-server"></i></span>
+                                <span class="nx-st-row-main"><strong>{{ $node->name }}</strong><small class="nx-st-mono">{{ $node->fqdn }}</small></span>
+                                <span class="nx-st-badge">{{ $node->servers->count() }} {{ $node->servers->count() === 1 ? 'server' : 'servere' }}</span>
+                                <i class="fa fa-angle-right" style="color:var(--st-dim)"></i>
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
             </div>
-        </div>
+        </section>
+
+        <form action="{{ route('admin.locations.view', $location->id) }}" method="POST" class="nx-st-card" data-nx-dirty>
+            @csrf
+            @method('PATCH')
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-pencil"></i></span>
+                <div><h2>Detaljer</h2><p>Kode og beskrivelse.</p></div>
+            </div>
+            <div class="nx-st-card-body">
+                <div class="nx-st-field">
+                    <label for="pShort">Kode</label>
+                    <input type="text" id="pShort" name="short" maxlength="60" required value="{{ old('short', $location->short) }}" spellcheck="false">
+                </div>
+                <div class="nx-st-field" style="margin-top:14px">
+                    <label for="pLong">Beskrivelse</label>
+                    <textarea id="pLong" name="long" rows="3" maxlength="190" style="min-height:90px">{{ old('long', $location->long) }}</textarea>
+                </div>
+            </div>
+            <div class="nx-st-card-foot">
+                <button name="action" value="delete" class="nx-st-btn nx-st-btn--ghost nx-st-btn--danger nx-st-btn--sm"
+                        @if($location->nodes->count()) disabled title="Flyt de {{ $location->nodes->count() }} nodes først" @else onclick="return confirm('Slet location {{ addslashes($location->short) }}?');" @endif>
+                    <i class="fa fa-trash-o"></i> Slet
+                </button>
+                <button name="action" value="edit" class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-check"></i> Gem</button>
+            </div>
+        </form>
     </div>
 </div>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=2" defer></script>
 @endsection

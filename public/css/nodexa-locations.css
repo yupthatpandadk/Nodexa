@@ -1,0 +1,13 @@
+/* Nodexa Locations (V3). Builds on nodexa-admin-settings.css and nodexa-databases.css. */
+.nx-lo-flag { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; background: var(--st-field); border: 1px solid var(--st-line); font-size: 24px; line-height: 1; color: var(--st-accent); }
+.nx-lo-flag .fa { font-size: 18px; }
+.nx-lo-flag--lg { flex-basis: 56px; width: 56px; height: 56px; border-radius: 16px; font-size: 32px; }
+.nx-lo-desc { margin: 0; color: var(--st-muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.9em; }
+.nx-lo-title { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.nx-lo-preview { display: flex; align-items: center; gap: 14px; padding: 14px; margin-bottom: 18px; border: 1px dashed var(--st-line2); border-radius: 14px; background: var(--st-field); }
+.nx-lo-preview strong { display: block; color: var(--st-text); font-size: 15px; }
+.nx-lo-preview small { display: block; color: var(--st-muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.nx-lo-nodes { display: grid; gap: 8px; }
+.nx-lo-nodes .nx-st-row { text-decoration: none !important; color: inherit !important; }
+.nx-lo-nodes .nx-st-row:hover { border-color: var(--st-line2); }
+.nx-lo .nx-st-card-foot { justify-content: space-between; }
