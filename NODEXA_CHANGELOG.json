@@ -1,6 +1,19 @@
 {
-  "latest": "1.9.8",
+  "latest": "1.9.9",
   "releases": [
+    {
+      "version": "1.9.9",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nyt Error Center",
+      "changes": [
+        "Error Center har fået nyt design med en statusbanner øverst (alt OK eller antal problemer), nøgletal og en knap til at tjekke igen.",
+        "Systemtjek vises som kort med ikon og svartid for database, storage og hver node.",
+        "Fejllisten kan søges og filtreres efter niveau, viser den rigtige fejlbesked med årsag og forslag, og kan kopieres med ét tryk.",
+        "Rettet: listen viste årsagen i stedet for selve fejlbeskeden.",
+        "Værktøjer: kopiér kommandoen til at rydde cache og kør web-reparationstesten."
+      ]
+    },
     {
       "version": "1.9.8",
       "date": "2026-11-30",

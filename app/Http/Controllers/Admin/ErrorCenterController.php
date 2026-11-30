@@ -11,23 +11,29 @@ class ErrorCenterController extends Controller {
  public function index(){
   $checks=$this->checks();
   $logs=$this->recentErrors();
-  return view('admin.errors.index',compact('checks','logs'));
+  $checkedAt=now();
+  $since=now()->subDay();
+  $last24h=count(array_filter($logs,function($e)use($since){try{return \Carbon\Carbon::parse($e['time'])->gte($since);}catch(\Throwable){return false;}}));
+  return view('admin.errors.index',compact('checks','logs','checkedAt','last24h'));
  }
  private function checks(): array {
   $out=[];
-  try{DB::select('select 1');$out[]=$this->ok('database','Database','Databaseforbindelsen svarer normalt.');}catch(\Throwable $e){$out[]=$this->bad('database','Database',$this->reason($e->getMessage()),'Kontrollér DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME og at MariaDB kører.');}
+  $t=microtime(true);
+  try{DB::select('select 1');$out[]=$this->ok('database','Database','Databaseforbindelsen svarer normalt.')+['type'=>'database','ms'=>$this->ms($t)];}catch(\Throwable $e){$out[]=$this->bad('database','Database',$this->reason($e->getMessage()),'Kontrollér DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME og at MariaDB kører.')+['type'=>'database','ms'=>$this->ms($t)];}
+  $t=microtime(true);
   $writable=is_writable(storage_path())&&is_writable(base_path('bootstrap/cache'));
-  $out[]=$writable?$this->ok('permissions','Storage & cache','Laravel kan skrive til storage og bootstrap/cache.'):$this->bad('permissions','Storage & cache','En eller flere Laravel-mapper er ikke skrivbare.','Ret ejerskab/rettigheder på storage og bootstrap/cache.');
-  foreach(Node::query()->get() as $node){try{$info=$this->wings->setNode($node)->getSystemInformation();$out[]=$this->ok('node-'.$node->id,'Node: '.$node->name,'Wings '.($info['version']??''). ' svarer.');}catch(\Throwable $e){$out[]=$this->bad('node-'.$node->id,'Node: '.$node->name,$this->reason($e->getMessage()),'Kontrollér Wings service, node FQDN, SSL, port '.$node->daemonListen.' og firewall.');}}
+  $out[]=($writable?$this->ok('permissions','Storage & cache','Laravel kan skrive til storage og bootstrap/cache.'):$this->bad('permissions','Storage & cache','En eller flere Laravel-mapper er ikke skrivbare.','Ret ejerskab/rettigheder på storage og bootstrap/cache.'))+['type'=>'storage','ms'=>$this->ms($t)];
+  foreach(Node::query()->get() as $node){$t=microtime(true);try{$info=$this->wings->setNode($node)->getSystemInformation();$out[]=$this->ok('node-'.$node->id,'Node: '.$node->name,'Wings '.($info['version']??''). ' svarer.')+['type'=>'node','ms'=>$this->ms($t)];}catch(\Throwable $e){$out[]=$this->bad('node-'.$node->id,'Node: '.$node->name,$this->reason($e->getMessage()),'Kontrollér Wings service, node FQDN, SSL, port '.$node->daemonListen.' og firewall.')+['type'=>'node','ms'=>$this->ms($t)];}}
   return $out;
  }
+ private function ms(float $start): int {return (int) round((microtime(true)-$start)*1000);}
  private function ok($id,$name,$detail){return compact('id','name','detail')+['status'=>'ok','fix'=>null];}
  private function bad($id,$name,$detail,$fix){return compact('id','name','detail','fix')+['status'=>'error'];}
  private function recentErrors(): array {
   $file=storage_path('logs/laravel.log');if(!is_file($file))return [];
   $size=filesize($file);$h=@fopen($file,'rb');if(!$h)return [];if($size>200000)fseek($h,-200000,SEEK_END);$raw=stream_get_contents($h);fclose($h);
   preg_match_all('/\[(.*?)\] .*?\.(ERROR|CRITICAL|ALERT|EMERGENCY): (.*?)(?=\n\[|\z)/s',$raw,$m,PREG_SET_ORDER);
-  return array_slice(array_reverse(array_map(function($x){$message=trim(preg_split('/\n/',$x[3])[0]);return ['time'=>$x[1],'level'=>$x[2],'message'=>$this->reason($message),'reason'=>$this->reason($message),'fix'=>$this->fix($message)];},$m)) ,0,30);
+  return array_slice(array_reverse(array_map(function($x){$message=trim(preg_split('/\n/',$x[3])[0]);return ['time'=>$x[1],'level'=>$x[2],'message'=>mb_strimwidth($message,0,400,'…'),'reason'=>$this->reason($message),'fix'=>$this->fix($message)];},$m)) ,0,30);
  }
  private function reason(string $m): string {
   $s=strtolower($m);
