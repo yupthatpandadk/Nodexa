@@ -1,6 +1,16 @@
 {
-  "latest": "1.9.5",
+  "latest": "1.9.6",
   "releases": [
+    {
+      "version": "1.9.6",
+      "date": "2026-11-30",
+      "type": "patch",
+      "title": "Nyt admin-overblik (genudgivelse)",
+      "changes": [
+        "Genudgiver det nye admin-overblik fra 1.9.5: nøgletal, omsætningsgraf, \"Kræver handling\", seneste ordrer, åbne tickets, noder og platform.",
+        "Omsætningsgrafen fylder nu hele rækkens højde ved siden af \"Kræver handling\"."
+      ]
+    },
     {
       "version": "1.9.5",
       "date": "2026-11-30",
