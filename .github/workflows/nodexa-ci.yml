@@ -45,6 +45,7 @@ jobs:
           node-version: '22'
       - run: npm install --global yarn@1.22.22
       - run: yarn install --frozen-lockfile
+      - run: node --test tests/Frontend/update-progress.test.cjs
       - run: yarn tsc
       - run: yarn build:production
       - run: test -s public/assets/manifest.json

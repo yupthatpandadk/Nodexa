@@ -72,10 +72,11 @@ class UpdateController extends Controller
 
     public function install(Request $request): JsonResponse|RedirectResponse
     {
-        [$status, $message] = $this->startUpdate();
+        $result = $this->startUpdate();
+        [$status, $message] = $result;
 
         if ($request->expectsJson()) {
-            return response()->json(['message' => $message, 'queued' => $status === 202], $status);
+            return response()->json(['message' => $message, 'queued' => $status === 202, 'attempt_id' => $result[2] ?? null], $status);
         }
 
         return redirect()->route('admin.updates')->with($status < 400 ? 'success' : 'error', $message);
@@ -262,7 +263,8 @@ class UpdateController extends Controller
         if (@file_put_contents($lock, now()->toIso8601String()) === false) {
             return [500, 'Update Center kan ikke skrive i storage/app.'];
         }
-        if (!$this->writeProgress(1, 'Venter på Nodexas opdateringstjeneste…', 'queued')) {
+        $attemptId = bin2hex(random_bytes(16));
+        if (!$this->writeProgress(1, 'Venter på Nodexas opdateringstjeneste…', 'queued', $attemptId)) {
             @unlink($lock);
             return [500, 'Update Center kan ikke gemme status i storage/app.'];
         }
@@ -272,16 +274,16 @@ class UpdateController extends Controller
         exec('sudo -n /usr/bin/systemctl start --no-block nodexa-update.service 2>&1', $output, $exitCode);
 
         if ($exitCode !== 0) {
-            $this->writeProgress(1, 'Nodexas opdateringstjeneste kunne ikke startes.', 'failed');
+            $this->writeProgress(1, 'Nodexas opdateringstjeneste kunne ikke startes.', 'failed', $attemptId);
             @unlink($lock);
 
             return [503, 'Opdateringstjenesten kunne ikke starte. Kontrollér den via SSH, eller kør Nodexa-installeren med sudo for at konfigurere den.'];
         }
 
-        return [202, 'Opdateringen er sat i kø.'];
+        return [202, 'Opdateringen er sat i kø.', $attemptId];
     }
 
-    private function writeProgress(int $percent, string $step, string $status): bool
+    private function writeProgress(int $percent, string $step, string $status, string $attemptId): bool
     {
         $path = storage_path('app/nodexa-update-progress.json');
         $temp = @tempnam(dirname($path), '.nodexa-progress-');
@@ -292,6 +294,7 @@ class UpdateController extends Controller
             'percent' => $percent,
             'step' => $step,
             'status' => $status,
+            'attempt_id' => $attemptId,
             'updated_at' => now()->toIso8601String(),
         ])) !== false;
         if (!$written || !@rename($temp, $path)) {

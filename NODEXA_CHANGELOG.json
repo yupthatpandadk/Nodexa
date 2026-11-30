@@ -1,6 +1,18 @@
 {
-  "latest": "1.9.0",
+  "latest": "1.9.1",
   "releases": [
+    {
+      "version": "1.9.1",
+      "date": "2026-11-30",
+      "type": "fix",
+      "title": "Live Update Progress under vedligeholdelse",
+      "changes": [
+        "Update Center kan følge fremdrift via en statisk statusfil, når Laravel midlertidigt er utilgængelig.",
+        "Statusfilen indeholder kun procent, tilstand, tidspunkt og et tilfældigt forsøgs-ID; ingen loglinjer eller adgangskoder.",
+        "Automatisk genforbindelse og genindlæsning efter bekræftet afslutning; gamle statusdata afvises.",
+        "Funktionen anvendes fra næste opdatering efter installation af 1.9.1. Webserveren skal fortsat være tilgængelig."
+      ]
+    },
     {
       "version": "1.9.0",
       "date": "2026-11-30",

@@ -145,7 +145,7 @@
                 <div class="nx-updates__track" id="nodexa-progress-track" role="progressbar" aria-label="Opdateringsfremdrift" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $progressValue }}">
                     <div class="nx-updates__track-fill" id="nodexa-progress-bar" style="width:{{ $progressValue }}%"></div>
                 </div>
-                <p class="nx-updates__progress-note" id="nodexa-progress-note">Fremdriften opdateres automatisk. Status kan midlertidigt være utilgængelig under vedligeholdelse.</p>
+                <p class="nx-updates__progress-note" id="nodexa-progress-note">Fremdriften opdateres automatisk, også under vedligeholdelse. Behold denne fane åben.</p>
             </div>
         </section>
 
@@ -243,11 +243,16 @@
     </section>
 </div>
 
+<script src="{{ asset('js/nodexa-update-progress.js') }}?v=1"></script>
 <script>
 (function () {
     'use strict';
     var running = @json($running);
     var url = @json(route('admin.updates.progress'));
+    var staticUrl = @json(asset('nodexa-update-status.json'));
+    var attemptId = @json($progressDetails['attempt_id'] ?? null);
+    var lastValue = @json($progressValue);
+    var lastSnapshotTime = 0;
     var wrapper = document.getElementById('nodexa-update-progress');
     var step = document.getElementById('nodexa-progress-step');
     var percent = document.getElementById('nodexa-progress-percent');
@@ -264,54 +269,78 @@
         status.className = 'nx-updates__state nx-updates__state--' + variant;
     }
 
+    function renderProgress(value, label) {
+        lastValue = value;
+        if (wrapper) wrapper.style.display = 'block';
+        if (bar) bar.style.width = value + '%';
+        if (track) track.setAttribute('aria-valuenow', String(value));
+        if (step) step.textContent = label;
+        if (percent) percent.textContent = value + '%';
+    }
+
+    function renderFailure(value, label) {
+        renderProgress(value, label);
+        if (wrapper) wrapper.classList.add('is-error');
+        if (percent) percent.textContent = value < 100 ? 'Fejlet ved ' + value + ' %' : 'Fejlet';
+        updateState('Opdatering fejlede', 'error');
+    }
+
+    function pollStatic() {
+        if (!attemptId || !window.NodexaUpdateProgress) return Promise.reject(new Error('No matching update attempt'));
+        return window.NodexaUpdateProgress.fetchJson(staticUrl, 2500).then(function (data) {
+            var snapshot = window.NodexaUpdateProgress.validateSnapshot(data, attemptId, lastSnapshotTime, lastValue);
+            if (!snapshot) throw new Error('No fresh matching status');
+            lastSnapshotTime = snapshot.timestamp;
+            if (snapshot.status === 'failed') {
+                renderFailure(snapshot.percent, 'Opdateringen er stoppet. Kontrollér loggen, når panelet er tilbage.');
+            } else if (snapshot.status === 'completed') {
+                renderProgress(100, 'Installationen er gennemført. Venter på kontrolpanelet…');
+                updateState('Afventer panelet', 'running');
+            } else {
+                renderProgress(snapshot.percent, window.NodexaUpdateProgress.stage(snapshot.percent));
+                updateState('Opdaterer', 'running');
+            }
+            if (note) note.textContent = 'Direkte opdateringsstatus · seneste trin ' + new Date(snapshot.timestamp).toLocaleTimeString() + '. Panelet kan være midlertidigt offline.';
+        });
+    }
+
     function pollProgress() {
-        fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' }, cache: 'no-store' })
-            .then(function (response) {
-                if (response.redirected || response.status === 401 || response.status === 403 || response.status === 419) {
-                    if (note) note.textContent = 'Status kræver en aktiv administratorsession. Genindlæs siden.';
-                    return null;
-                }
-                if (!response.ok) throw new Error('Could not retrieve update progress');
-                return response.json();
-            })
-            .then(function (data) {
-                if (!data) return;
-                var value = Math.max(0, Math.min(100, Number.parseInt(data.percent, 10) || 0));
-                if (wrapper) wrapper.style.display = 'block';
-                if (bar) bar.style.width = value + '%';
-                if (track) track.setAttribute('aria-valuenow', String(value));
-                if (step) step.textContent = data.step || 'Opdaterer Nodexa…';
-                if (percent) percent.textContent = value + '%';
-
-                if (data.status === 'failed' || (!data.running && (data.status === 'queued' || data.status === 'running'))) {
-                    if (wrapper) wrapper.classList.add('is-error');
-                    if (percent) percent.textContent = value < 100 ? 'Fejlet ved ' + value + ' %' : 'Fejlet';
-                    if (data.status !== 'failed' && step) step.textContent = 'Opdateringen stoppede uventet. Kontrollér loggen.';
-                    updateState('Opdatering fejlede', 'error');
-                    window.setTimeout(function () { window.location.reload(); }, 1200);
-                    return;
-                }
-
-                if (data.status === 'completed' && !data.running) {
-                    updateState('Opdateret', 'success');
-                    if (step) step.textContent = 'Opdateringen er gennemført. Genindlæser…';
-                    window.setTimeout(function () { window.location.reload(); }, 1200);
-                    return;
-                }
-
-                if (data.running || data.status === 'queued') {
-                    if (note) note.textContent = 'Fremdriften opdateres automatisk.';
-                    updateState('Opdaterer', 'running');
-                    window.setTimeout(pollProgress, 1200);
-                    return;
-                }
-
-                window.location.reload();
-            })
-            .catch(function () {
-                if (note) note.textContent = 'Venter på forbindelse til panelet. Status hentes igen automatisk.';
-                window.setTimeout(pollProgress, 3000);
+        window.NodexaUpdateProgress.fetchJson(url, 3500).then(function (data) {
+            if (!data || !['queued', 'running', 'completed', 'failed', 'idle'].includes(data.status)) throw new Error('Invalid status');
+            if (attemptId && data.attempt_id !== attemptId) throw new Error('Different attempt');
+            if (!attemptId && data.attempt_id) attemptId = data.attempt_id;
+            var value = Math.max(0, Math.min(100, Number.parseInt(data.percent, 10) || 0));
+            renderProgress(value, data.step || 'Opdaterer Nodexa…');
+            if (data.status === 'failed' || (!data.running && (data.status === 'queued' || data.status === 'running'))) {
+                renderFailure(value, data.status === 'failed' ? (data.step || 'Opdateringen fejlede') : 'Opdateringen stoppede uventet. Kontrollér loggen.');
+                window.setTimeout(function () { window.location.reload(); }, 1200);
+                return;
+            }
+            if (data.status === 'completed' && !data.running) {
+                updateState('Opdateret', 'success');
+                if (step) step.textContent = 'Opdateringen er gennemført. Genindlæser…';
+                window.setTimeout(function () { window.location.reload(); }, 1200);
+                return;
+            }
+            if (data.running || data.status === 'queued') {
+                if (note) note.textContent = 'Fremdriften opdateres automatisk.';
+                updateState('Opdaterer', 'running');
+                window.setTimeout(pollProgress, 1200);
+                return;
+            }
+            window.location.reload();
+        }).catch(function (error) {
+            if (error && error.authRequired) {
+                if (note) note.textContent = 'Status kræver en aktiv administratorsession. Genindlæs siden.';
+                return;
+            }
+            pollStatic().catch(function () {
+                if (note) note.textContent = 'Status midlertidigt utilgængelig. Viser senest bekræftede trin og prøver igen.';
+            }).then(function () {
+                // A static completion never triggers navigation until Laravel responds.
+                window.setTimeout(pollProgress, 2500);
             });
+        });
     }
 
     function attachCopy(buttonId, sourceId, successText) {
@@ -357,6 +386,11 @@
             }).then(function (data) {
                 startMessage.textContent = data.message;
                 if (data.queued) {
+                    attemptId = data.attempt_id || null;
+                    lastValue = 0;
+                    lastSnapshotTime = 0;
+                    if (wrapper) wrapper.classList.remove('is-error');
+                    renderProgress(1, 'Opdateringen er sat i kø…');
                     updateState('Opdaterer', 'running');
                     pollProgress();
                     return;

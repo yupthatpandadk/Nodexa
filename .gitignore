@@ -35,3 +35,7 @@ resources/lang/locales.js
 /public/build
 /public/hot
 result
+
+# Runtime-only, sanitized maintenance progress
+/public/nodexa-update-status.json
+/public/.nodexa-status-*
