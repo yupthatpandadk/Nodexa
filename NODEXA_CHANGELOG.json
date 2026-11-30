@@ -12,7 +12,7 @@
         "Send mail har live forhåndsvisning, variabler med ét tryk, søgning efter kunder og bekræftelse før masseudsendelse.",
         "Gensend samler velkomst-, server- og VPS-mails i én liste med søgning.",
         "Det gamle link /admin/mail sender videre til Settings → Mail. Admins med mail-rettighed kan stadig åbne siden, men SMTP kan kun ændres af ejeren.",
-        "Temaer viser nu tegnede layout-forhåndsvisninger i stedet for tomme grå bokse, og reCAPTCHA-nøglen er skjult som standard."
+        "Temaer: de rigtige forsider vises igen som live forhåndsvisning (før var de grå bokse). Kan browseren ikke vise dem, vises en tegnet skitse. reCAPTCHA-nøglen er skjult som standard."
       ]
     },
     {

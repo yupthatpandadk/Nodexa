@@ -38,6 +38,10 @@
                                         <div class="nx-st-wire-copy"><s></s><b></b><b></b><i></i><u></u></div>
                                         <div class="nx-st-wire-card"></div>
                                     </div>
+                                    {{-- Live page; shown only if the browser may frame it, else the drawing stays. --}}
+                                    <iframe class="nx-front-real-preview" title="Forhåndsvisning af {{ $preset['name'] }}"
+                                            data-src="{{ route('store.home', ['frontend_theme_preview' => $key]) }}"
+                                            tabindex="-1" referrerpolicy="same-origin"></iframe>
                                 </div>
                                 <div class="nx-st-pick-meta">
                                     <strong>{{ $preset['name'] }}</strong>
@@ -128,6 +132,23 @@
 </div>
 
 <script>
+(function () {
+    // Load live previews lazily; keep the drawn layout if framing is blocked.
+    var frames = document.querySelectorAll('iframe.nx-front-real-preview[data-src]');
+    function fit(frame) { var w = frame.parentNode.clientWidth; if (w) frame.style.transform = 'scale(' + (w / 1200) + ')'; }
+    frames.forEach(function (frame) {
+        frame.addEventListener('load', function () {
+            var ok = false;
+            try { ok = !!(frame.contentDocument && frame.contentDocument.body && frame.contentDocument.body.children.length); } catch (e) { ok = false; }
+            if (ok) { fit(frame); frame.parentNode.classList.add('is-live'); } else { frame.remove(); }
+        });
+    });
+    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) { if (entry.isIntersecting) { entry.target.src = entry.target.getAttribute('data-src'); entry.target.removeAttribute('data-src'); io.unobserve(entry.target); } });
+    }, { rootMargin: '200px' }) : null;
+    frames.forEach(function (frame) { if (io) io.observe(frame); else frame.src = frame.getAttribute('data-src'); });
+    window.addEventListener('resize', function () { document.querySelectorAll('.nx-st-wire.is-live iframe').forEach(fit); });
+})();
 (function () {
     var preview = document.getElementById('nxThemePreview');
     var title = document.getElementById('nxThemePreviewName');

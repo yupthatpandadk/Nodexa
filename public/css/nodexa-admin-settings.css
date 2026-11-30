@@ -250,6 +250,11 @@
 .nx-st-pick-foot a { color: var(--st-muted) !important; font-size: 12px; font-weight: 600; text-decoration: none; position: relative; z-index: 2; }
 .nx-st-pick-foot a:hover { color: var(--st-accent) !important; }
 
+/* Live storefront preview over the drawing (shown once it loads). */
+.nx-st-wire iframe { position: absolute; top: 0; left: 0; width: 1200px; height: 760px; border: 0; transform-origin: 0 0; opacity: 0; pointer-events: none; user-select: none; transition: opacity .25s; }
+.nx-st-wire.is-live iframe { opacity: 1; }
+.nx-st-wire.is-live > :not(iframe) { visibility: hidden; }
+
 /* Drawn storefront previews (iframes are blocked by X-Frame-Options). */
 .nx-st-wire { --w-bg: #0b0d12; --w-sf: #151821; --w-ac: #f97316; --w-se: #fb923c; position: relative; height: 148px; padding: 10px 12px; border-radius: 10px; overflow: hidden; background: var(--w-bg); border: 1px solid color-mix(in srgb, var(--w-ac) 22%, transparent); }
 .nx-st-wire-nav { display: flex; align-items: center; gap: 6px; height: 16px; }
