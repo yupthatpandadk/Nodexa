@@ -19,6 +19,7 @@ final class SettingsBladeTest extends TestCase
             'themes' => ['admin/settings/themes.blade.php', 'nx-st-wire'],
             'navigation' => ['admin/settings/navigation.blade.php', 'nxNavRows'],
             'error center' => ['admin/errors/index.blade.php', 'nx-ec-hero'],
+            'site access' => ['admin/site-access/index.blade.php', 'nx-sa-state'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }
