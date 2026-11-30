@@ -1,356 +1,230 @@
 @extends('layouts.admin')
 
 @section('title')
-    {{ $node->name }}: Allocations
+    {{ $node->name }}: Porte
 @endsection
 
 @section('content-header')
-    <h1>{{ $node->name }}<small>Control allocations available for servers on this node.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.nodes') }}">Nodes</a></li>
-        <li><a href="{{ route('admin.nodes.view', $node->id) }}">{{ $node->name }}</a></li>
-        <li class="active">Allocations</li>
-    </ol>
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li class="active"><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
+@php
+    $totalAllocs = $node->allocations->total();
+    $usedAllocs = \Pterodactyl\Models\Allocation::query()->where('node_id', $node->id)->whereNotNull('server_id')->count();
+@endphp
+<div class="nx-st nx-db nx-mg nx-nv nx-skin">
+    @include('partials.admin.node-header', ['nodeTab' => 'allocation'])
+
+    <div class="nx-db-kpis">
+        <div class="nx-db-kpi"><i class="fa fa-plug"></i><span><small>Porte i alt</small><strong>{{ $totalAllocs }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-gamepad"></i><span><small>I brug</small><strong>{{ $usedAllocs }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-check-circle"></i><span><small>Ledige</small><strong>{{ max(0, $totalAllocs - $usedAllocs) }}</strong></span></div>
     </div>
-</div>
-<div class="row">
-    <div class="col-sm-8">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title">Existing Allocations</h3>
+
+    <div class="nx-st-cols">
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-list"></i></span>
+                <div><h2>Porte</h2><p>Alias gemmes automatisk, mens du skriver.</p></div>
+                @if($allocations->count())
+                    <button type="button" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost nx-st-btn--danger" data-dlg-open="nx-block-dialog"><i class="fa fa-minus-square"></i> Fjern IP</button>
+                @endif
             </div>
-            <div class="box-body table-responsive no-padding" style="overflow-x: visible">
-                <table class="table table-hover" style="margin-bottom:0;">
-                    <tr>
-                        <th>
-                            <input type="checkbox" class="select-all-files hidden-xs" data-action="selectAll">
-                        </th>
-                        <th>IP Address <i class="fa fa-fw fa-minus-square" style="font-weight:normal;color:#d9534f;cursor:pointer;" data-toggle="modal" data-target="#allocationModal"></i></th>
-                        <th>IP Alias</th>
-                        <th>Port</th>
-                        <th>Assigned To</th>
-                        <th>
-                            <div class="btn-group hidden-xs">
-                                <button type="button" id="mass_actions" class="btn btn-sm btn-default dropdown-toggle disabled"
-                                        data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Mass Actions <span class="caret"></span>
-                                </button>
-                                <ul class="dropdown-menu dropdown-massactions">
-                                    <li><a href="#" id="selective-deletion" data-action="selective-deletion">Delete <i class="fa fa-fw fa-trash-o"></i></a></li>
-                                </ul>
+            <div class="nx-st-card-body">
+                @if($node->allocations->isEmpty())
+                    <div class="nx-st-empty"><i class="fa fa-plug"></i>Ingen porte endnu. Tilføj dem i formularen.</div>
+                @else
+                    <div class="nx-st-toolbar">
+                        <div class="nx-st-seg" role="radiogroup" aria-label="Vis">
+                            <label><input type="radio" name="nx-al-filter" value="all" checked><span>Alle</span></label>
+                            <label><input type="radio" name="nx-al-filter" value="free"><span>Ledige</span></label>
+                            <label><input type="radio" name="nx-al-filter" value="used"><span>I brug</span></label>
+                        </div>
+                        <div class="nx-st-input-icon"><i class="fa fa-search"></i><input type="search" id="nx-al-search" placeholder="Søg port, alias eller server" autocomplete="off"></div>
+                    </div>
+                    <div class="nx-nv-allocs" id="nx-al-list">
+                        <div class="nx-nv-alloc nx-nv-alloc--head">
+                            <span><input type="checkbox" id="nx-al-all" aria-label="Vælg alle ledige"></span>
+                            <span>IP:port</span><span>Alias</span><span>Port</span><span>Server</span><span></span>
+                        </div>
+                        @foreach($node->allocations as $allocation)
+                            @php $free = is_null($allocation->server_id); @endphp
+                            <div @class(['nx-nv-alloc', 'is-free' => $free]) data-id="{{ $allocation->id }}" data-addr="{{ $allocation->ip }}:{{ $allocation->port }}"
+                                 data-search="{{ mb_strtolower($allocation->ip . ':' . $allocation->port . ' ' . $allocation->ip_alias . ' ' . ($allocation->server->name ?? '')) }}">
+                                <span><input type="checkbox" class="nx-al-pick" aria-label="Vælg {{ $allocation->ip }}:{{ $allocation->port }}" @disabled(! $free)></span>
+                                <span class="nx-st-mono">{{ $allocation->ip }}:{{ $allocation->port }}</span>
+                                <span><input type="text" value="{{ $allocation->ip_alias }}" data-action="set-alias" data-id="{{ $allocation->id }}" placeholder="Intet alias" aria-label="Alias for {{ $allocation->ip }}:{{ $allocation->port }}"></span>
+                                <span class="nx-st-mono">{{ $allocation->port }}</span>
+                                <span>
+                                    @if($allocation->server)
+                                        <a href="{{ route('admin.servers.view', $allocation->server_id) }}"><i class="fa fa-gamepad" style="color:var(--st-dim)"></i> {{ $allocation->server->name }}</a>
+                                    @else
+                                        <span class="nx-nv-free"><i class="fa fa-circle-o"></i> Ledig</span>
+                                    @endif
+                                </span>
+                                <span>
+                                    @if($free)
+                                        <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost nx-st-btn--danger" data-action="deallocate" data-id="{{ $allocation->id }}" aria-label="Slet port {{ $allocation->port }}"><i class="fa fa-trash-o"></i></button>
+                                    @endif
+                                </span>
                             </div>
-                        </th>
-                    </tr>
-                    @foreach($node->allocations as $allocation)
-                        <tr>
-                            <td class="middle min-size" data-identifier="type">
-                                @if(is_null($allocation->server_id))
-                                <input type="checkbox" class="select-file hidden-xs" data-action="addSelection">
-                                @else
-                                <input disabled="disabled" type="checkbox" class="select-file hidden-xs" data-action="addSelection">
-                                @endif
-                            </td>
-                            <td class="col-sm-3 middle" data-identifier="ip">{{ $allocation->ip }}</td>
-                            <td class="col-sm-3 middle">
-                                <input class="form-control input-sm" type="text" value="{{ $allocation->ip_alias }}" data-action="set-alias" data-id="{{ $allocation->id }}" placeholder="none" />
-                                <span class="input-loader"><i class="fa fa-refresh fa-spin fa-fw"></i></span>
-                            </td>
-                            <td class="col-sm-2 middle" data-identifier="port">{{ $allocation->port }}</td>
-                            <td class="col-sm-3 middle">
-                                @if(! is_null($allocation->server))
-                                    <a href="{{ route('admin.servers.view', $allocation->server_id) }}">{{ $allocation->server->name }}</a>
-                                @endif
-                            </td>
-                            <td class="col-sm-1 middle">
-                                @if(is_null($allocation->server_id))
-                                    <button data-action="deallocate" data-id="{{ $allocation->id }}" class="btn btn-sm btn-danger"><i class="fa fa-trash-o"></i></button>
-                                @endif
-                            </td>
-                        </tr>
-                    @endforeach
-                </table>
+                        @endforeach
+                    </div>
+                    <div class="nx-st-empty" id="nx-al-none" hidden style="margin-top:10px"><i class="fa fa-search"></i>Ingen porte matcher på denne side.</div>
+                    @if($node->allocations->hasPages())
+                        <div class="nx-mg-pages">{!! $node->allocations->render() !!}</div>
+                    @endif
+                    <div class="nx-nv-bulk" id="nx-al-bulk" hidden>
+                        <p><span id="nx-al-count">0</span> ledige porte valgt</p>
+                        <div class="nx-st-actions">
+                            <button type="button" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost" id="nx-al-clear">Fravælg</button>
+                            <button type="button" class="nx-st-btn nx-st-btn--sm nx-st-btn--danger" id="nx-al-delete"><i class="fa fa-trash-o"></i> Slet valgte</button>
+                        </div>
+                    </div>
+                @endif
             </div>
-            @if($node->allocations->hasPages())
-                <div class="box-footer text-center">
-                    {{ $node->allocations->render() }}
+        </section>
+
+        <form action="{{ route('admin.nodes.view.allocation', $node->id) }}" method="POST" class="nx-st-card">
+            @csrf
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-plus"></i></span>
+                <div><h2>Tilføj porte</h2><p>Én IP og et eller flere porte/intervaller.</p></div>
+            </div>
+            <div class="nx-st-card-body">
+                <div class="nx-st-field">
+                    <label for="pAllocationIP">IP-adresse</label>
+                    <select name="allocation_ip" id="pAllocationIP" multiple>
+                        @foreach($allocations as $allocation)
+                            <option value="{{ $allocation->ip }}">{{ $allocation->ip }}</option>
+                        @endforeach
+                    </select>
+                    <p class="nx-st-hint">Vælg en eksisterende IP eller skriv en ny.</p>
                 </div>
-            @endif
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <form action="{{ route('admin.nodes.view.allocation', $node->id) }}" method="POST">
-            <div class="box box-success">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Assign New Allocations</h3>
+                <div class="nx-st-field" style="margin-top:14px">
+                    <label for="pAllocationAlias">Alias <span class="nx-st-opt">valgfri</span></label>
+                    <input type="text" id="pAllocationAlias" name="allocation_alias" placeholder="Fx play.nordicnode.org">
+                    <p class="nx-st-hint">Vises for kunden i stedet for IP'en.</p>
                 </div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label for="pAllocationIP" class="control-label">IP Address</label>
-                        <div>
-                            <select class="form-control" name="allocation_ip" id="pAllocationIP" multiple>
-                                @foreach($allocations as $allocation)
-                                    <option value="{{ $allocation->ip }}">{{ $allocation->ip }}</option>
-                                @endforeach
-                            </select>
-                            <p class="text-muted small">Enter an IP address to assign ports to here.</p>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="pAllocationIP" class="control-label">IP Alias</label>
-                        <div>
-                            <input type="text" id="pAllocationAlias" class="form-control" name="allocation_alias" placeholder="alias" />
-                            <p class="text-muted small">If you would like to assign a default alias to these allocations enter it here.</p>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="pAllocationPorts" class="control-label">Ports</label>
-                        <div>
-                            <select class="form-control" name="allocation_ports[]" id="pAllocationPorts" multiple></select>
-                            <p class="text-muted small">Enter individual ports or port ranges here separated by commas or spaces.</p>
-                        </div>
-                    </div>
+                <div class="nx-st-field" style="margin-top:14px">
+                    <label for="pAllocationPorts">Porte</label>
+                    <select name="allocation_ports[]" id="pAllocationPorts" multiple></select>
+                    <p class="nx-st-hint">Skriv porte eller intervaller adskilt af komma eller mellemrum, fx <code>25565</code> eller <code>25565-25600</code>.</p>
                 </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-success btn-sm pull-right">Submit</button>
-                </div>
+            </div>
+            <div class="nx-st-card-foot">
+                <span></span>
+                <button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-plus"></i> Tilføj porte</button>
             </div>
         </form>
     </div>
 </div>
-<div class="modal fade" id="allocationModal" tabindex="-1" role="dialog">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                <h4 class="modal-title">Delete Allocations for IP Block</h4>
-            </div>
-            <form action="{{ route('admin.nodes.view.allocation.removeBlock', $node->id) }}" method="POST">
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <select class="form-control" name="ip">
-                                @foreach($allocations as $allocation)
-                                    <option value="{{ $allocation->ip }}">{{ $allocation->ip }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    {{{ csrf_field() }}}
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-danger">Delete Allocations</button>
-                </div>
-            </form>
+
+<dialog class="nx-st nx-db-dialog" id="nx-block-dialog" aria-labelledby="nx-block-title">
+    <form action="{{ route('admin.nodes.view.allocation.removeBlock', $node->id) }}" method="POST" class="nx-st-card" onsubmit="return confirm('Slet alle ledige porte på den valgte IP?');">
+        @csrf
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon" style="background:rgba(248,113,113,.12);color:var(--st-bad)"><i class="fa fa-minus-square"></i></span>
+            <div><h2 id="nx-block-title">Fjern alle porte på en IP</h2><p>Porte, der bruges af servere, bliver ikke slettet.</p></div>
+            <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" data-dlg-close aria-label="Luk"><i class="fa fa-times"></i></button>
         </div>
-    </div>
-</div>
+        <div class="nx-st-card-body">
+            <div class="nx-st-field">
+                <label for="nx-block-ip">IP-adresse</label>
+                <select id="nx-block-ip" name="ip">
+                    @foreach($allocations as $allocation)
+                        <option value="{{ $allocation->ip }}">{{ $allocation->ip }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="nx-st-card-foot">
+            <button type="button" class="nx-st-btn nx-st-btn--ghost" data-dlg-close>Annuller</button>
+            <button type="submit" class="nx-st-btn nx-st-btn--danger"><i class="fa fa-trash-o"></i> Slet porte</button>
+        </div>
+    </form>
+</dialog>
 @endsection
 
 @section('footer-scripts')
     @parent
+    @stack('nx-node-scripts')
     <script>
-    $('[data-action="addSelection"]').on('click', function () {
-        updateMassActions();
-    });
+    (function () {
+        var nodeId = {{ (int) $node->id }};
+        var token = $('meta[name="_token"]').attr('content');
 
-    $('[data-action="selectAll"]').on('click', function () {
-        $('input.select-file').not(':disabled').prop('checked', function (i, val) {
-            return !val;
-        });
+        $('#pAllocationIP').select2({ tags: true, maximumSelectionLength: 1, selectOnClose: true, tokenSeparators: [',', ' '] });
+        $('#pAllocationPorts').select2({ tags: true, selectOnClose: true, tokenSeparators: [',', ' '] });
 
-        updateMassActions();
-    });
+        // Dialog
+        var dlg = document.getElementById('nx-block-dialog');
+        document.querySelectorAll('[data-dlg-open]').forEach(function (b) { b.addEventListener('click', function () { dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); }); });
+        dlg.querySelectorAll('[data-dlg-close]').forEach(function (b) { b.addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); }); });
 
-    $('[data-action="selective-deletion"]').on('mousedown', function () {
-        deleteSelected();
-    });
-
-    $('#pAllocationIP').select2({
-        tags: true,
-        maximumSelectionLength: 1,
-        selectOnClose: true,
-        tokenSeparators: [',', ' '],
-    });
-
-    $('#pAllocationPorts').select2({
-        tags: true,
-        selectOnClose: true,
-        tokenSeparators: [',', ' '],
-    });
-
-    $('button[data-action="deallocate"]').click(function (event) {
-        event.preventDefault();
-        var element = $(this);
-        var allocation = $(this).data('id');
-        swal({
-            title: '',
-            text: 'Are you sure you want to delete this allocation?',
-            type: 'warning',
-            showCancelButton: true,
-            allowOutsideClick: true,
-            closeOnConfirm: false,
-            confirmButtonText: 'Delete',
-            confirmButtonColor: '#d9534f',
-            showLoaderOnConfirm: true
-        }, function () {
-            $.ajax({
-                method: 'DELETE',
-                url: '/admin/nodes/view/' + {{ $node->id }} + '/allocation/remove/' + allocation,
-                headers: { 'X-CSRF-TOKEN': $('meta[name="_token"]').attr('content') },
-            }).done(function (data) {
-                element.parent().parent().addClass('warning').delay(100).fadeOut();
-                swal({ type: 'success', title: 'Port Deleted!' });
-            }).fail(function (jqXHR) {
-                console.error(jqXHR);
-                swal({
-                    title: 'Whoops!',
-                    text: jqXHR.responseJSON.error,
-                    type: 'error'
-                });
+        // Filter + search
+        var rows = function () { return document.querySelectorAll('#nx-al-list .nx-nv-alloc[data-id]'); };
+        function filter() {
+            var mode = ($('input[name="nx-al-filter"]:checked').val() || 'all'), t = ($('#nx-al-search').val() || '').trim().toLowerCase(), n = 0;
+            rows().forEach(function (r) {
+                var free = r.classList.contains('is-free');
+                var on = (mode === 'all' || (mode === 'free' ? free : !free)) && (!t || r.getAttribute('data-search').indexOf(t) !== -1) && !r.classList.contains('is-gone');
+                r.hidden = !on; if (on) n++;
             });
-        });
-    });
-
-    var typingTimer;
-    $('input[data-action="set-alias"]').keyup(function () {
-        clearTimeout(typingTimer);
-        $(this).parent().removeClass('has-error has-success');
-        typingTimer = setTimeout(sendAlias, 250, $(this));
-    });
-
-    var fadeTimers = [];
-    function sendAlias(element) {
-        element.parent().find('.input-loader').show();
-        clearTimeout(fadeTimers[element.data('id')]);
-        $.ajax({
-            method: 'POST',
-            url: '/admin/nodes/view/' + {{ $node->id }} + '/allocation/alias',
-            headers: { 'X-CSRF-TOKEN': $('meta[name="_token"]').attr('content') },
-            data: {
-                alias: element.val(),
-                allocation_id: element.data('id'),
-            }
-        }).done(function () {
-            element.parent().addClass('has-success');
-        }).fail(function (jqXHR) {
-            console.error(jqXHR);
-            element.parent().addClass('has-error');
-        }).always(function () {
-            element.parent().find('.input-loader').hide();
-            fadeTimers[element.data('id')] = setTimeout(clearHighlight, 2500, element);
-        });
-    }
-
-    function clearHighlight(element) {
-        element.parent().removeClass('has-error has-success');
-    }
-
-    function updateMassActions() {
-        if ($('input.select-file:checked').length > 0) {
-            $('#mass_actions').removeClass('disabled');
-        } else {
-            $('#mass_actions').addClass('disabled');
+            $('#nx-al-none').prop('hidden', n > 0);
         }
-    }
+        $('input[name="nx-al-filter"]').on('change', filter);
+        $('#nx-al-search').on('input', filter);
 
-    function deleteSelected() {
-        var selectedIds = [];
-        var selectedItems = [];
-        var selectedItemsElements = [];
+        // Selection
+        function picked() { return $('.nx-al-pick:checked').filter(function () { return !$(this).closest('.nx-nv-alloc').prop('hidden'); }); }
+        function syncBulk() { var n = picked().length; $('#nx-al-count').text(n); $('#nx-al-bulk').prop('hidden', n === 0); }
+        $(document).on('change', '.nx-al-pick', syncBulk);
+        $('#nx-al-all').on('change', function () {
+            var on = this.checked;
+            $('.nx-al-pick:not(:disabled)').each(function () { if (!$(this).closest('.nx-nv-alloc').prop('hidden')) this.checked = on; });
+            syncBulk();
+        });
+        $('#nx-al-clear').on('click', function () { $('.nx-al-pick, #nx-al-all').prop('checked', false); syncBulk(); });
 
-        $('input.select-file:checked').each(function () {
-            var $parent = $($(this).closest('tr'));
-            var id = $parent.find('[data-action="deallocate"]').data('id');
-            var $ip = $parent.find('td[data-identifier="ip"]');
-            var $port = $parent.find('td[data-identifier="port"]');
-            var block = `${$ip.text()}:${$port.text()}`;
+        function gone(row) { $(row).addClass('is-gone').find('input').prop('checked', false); setTimeout(function () { $(row).remove(); filter(); syncBulk(); }, 300); }
 
-            selectedIds.push({
-                id: id
+        // Single delete
+        $(document).on('click', 'button[data-action="deallocate"]', function () {
+            var row = $(this).closest('.nx-nv-alloc'), id = $(this).data('id');
+            swal({ title: '', text: 'Slet porten ' + row.data('addr') + '?', type: 'warning', showCancelButton: true, closeOnConfirm: false, confirmButtonText: 'Slet', cancelButtonText: 'Annuller', confirmButtonColor: '#ef4444', showLoaderOnConfirm: true }, function () {
+                $.ajax({ method: 'DELETE', url: '/admin/nodes/view/' + nodeId + '/allocation/remove/' + id, headers: { 'X-CSRF-TOKEN': token } })
+                    .done(function () { gone(row); swal({ type: 'success', title: 'Porten er slettet' }); })
+                    .fail(function (x) { swal({ title: 'Fejl', text: (x.responseJSON && x.responseJSON.error) || 'Kunne ikke slette porten.', type: 'error' }); });
             });
-            selectedItems.push(block);
-            selectedItemsElements.push($parent);
         });
 
-        if (selectedItems.length !== 0) {
-            var formattedItems = "";
-            var i = 0;
-            $.each(selectedItems, function (key, value) {
-                formattedItems += ("<code>" + value + "</code>, ");
-                i++;
-                return i < 5;
+        // Bulk delete
+        $('#nx-al-delete').on('click', function () {
+            var sel = picked().closest('.nx-nv-alloc'), ids = [], names = [];
+            sel.each(function () { ids.push({ id: $(this).data('id') }); names.push($(this).data('addr')); });
+            if (!ids.length) return;
+            var list = names.slice(0, 5).join(', ') + (names.length > 5 ? ' og ' + (names.length - 5) + ' mere' : '');
+            swal({ type: 'warning', title: '', text: 'Slet ' + ids.length + ' porte: ' + list + '?', showCancelButton: true, closeOnConfirm: false, confirmButtonText: 'Slet', cancelButtonText: 'Annuller', confirmButtonColor: '#ef4444', showLoaderOnConfirm: true }, function () {
+                $.ajax({ method: 'DELETE', url: '/admin/nodes/view/' + nodeId + '/allocations', headers: { 'X-CSRF-TOKEN': token }, data: JSON.stringify({ allocations: ids }), contentType: 'application/json', processData: false })
+                    .done(function () { sel.each(function () { gone(this); }); $('#nx-al-all').prop('checked', false); swal({ type: 'success', title: 'Portene er slettet' }); })
+                    .fail(function () { swal({ type: 'error', title: 'Fejl', text: 'Kunne ikke slette portene. Prøv igen.' }); });
             });
+        });
 
-            formattedItems = formattedItems.slice(0, -2);
-            if (selectedItems.length > 5) {
-                formattedItems += ', and ' + (selectedItems.length - 5) + ' other(s)';
-            }
-
-            swal({
-                type: 'warning',
-                title: '',
-                text: 'Are you sure you want to delete the following allocations: ' + formattedItems + '?',
-                html: true,
-                showCancelButton: true,
-                showConfirmButton: true,
-                closeOnConfirm: false,
-                showLoaderOnConfirm: true
-            }, function () {
-                $.ajax({
-                    method: 'DELETE',
-                    url: '/admin/nodes/view/' + {{ $node->id }} + '/allocations',
-                    headers: {'X-CSRF-TOKEN': $('meta[name="_token"]').attr('content')},
-                    data: JSON.stringify({
-                        allocations: selectedIds
-                    }),
-                    contentType: 'application/json',
-                    processData: false
-                }).done(function () {
-                    $('#file_listing input:checked').each(function () {
-                        $(this).prop('checked', false);
-                    });
-
-                    $.each(selectedItemsElements, function () {
-                        $(this).addClass('warning').delay(200).fadeOut();
-                    });
-
-                    swal({
-                        type: 'success',
-                        title: 'Allocations Deleted'
-                    });
-                }).fail(function (jqXHR) {
-                    console.error(jqXHR);
-                    swal({
-                        type: 'error',
-                        title: 'Whoops!',
-                        html: true,
-                        text: 'An error occurred while attempting to delete these allocations. Please try again.',
-                    });
-                });
-            });
-        } else {
-            swal({
-                type: 'warning',
-                title: '',
-                text: 'Please select allocation(s) to delete.',
-            });
-        }
-    }
+        // Alias autosave
+        var timers = {};
+        $(document).on('input', 'input[data-action="set-alias"]', function () {
+            var el = $(this), id = el.data('id');
+            el.removeClass('is-ok is-bad');
+            clearTimeout(timers[id]);
+            timers[id] = setTimeout(function () {
+                $.ajax({ method: 'POST', url: '/admin/nodes/view/' + nodeId + '/allocation/alias', headers: { 'X-CSRF-TOKEN': token }, data: { alias: el.val(), allocation_id: id } })
+                    .done(function () { el.addClass('is-ok'); })
+                    .fail(function () { el.addClass('is-bad'); })
+                    .always(function () { setTimeout(function () { el.removeClass('is-ok is-bad'); }, 2500); });
+            }, 400);
+        });
+    })();
     </script>
 @endsection

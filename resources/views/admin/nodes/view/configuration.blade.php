@@ -1,184 +1,102 @@
 @extends('layouts.admin')
 
 @section('title')
-    {{ $node->name }}: Configuration
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
+    {{ $node->name }}: Konfiguration
 @endsection
 
 @section('content-header')
-    <h1>{{ $node->name }}<small>Your daemon configuration file.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.nodes') }}">Nodes</a></li>
-        <li><a href="{{ route('admin.nodes.view', $node->id) }}">{{ $node->name }}</a></li>
-        <li class="active">Configuration</li>
-    </ol>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="nav-tabs-custom nav-tabs-floating">
-            <ul class="nav nav-tabs">
-                <li><a href="{{ route('admin.nodes.view', $node->id) }}">About</a></li>
-                <li><a href="{{ route('admin.nodes.view.settings', $node->id) }}">Settings</a></li>
-                <li class="active"><a href="{{ route('admin.nodes.view.configuration', $node->id) }}">Configuration</a></li>
-                <li><a href="{{ route('admin.nodes.view.allocation', $node->id) }}">Allocation</a></li>
-                <li><a href="{{ route('admin.nodes.view.servers', $node->id) }}">Servers</a></li>
-            </ul>
-        </div>
+@php
+    $yaml = $node->getYamlConfiguration();
+    $masked = preg_replace('/^(token:\s*).+$/m', '$1•••••••••••••••• (skjult)', $yaml);
+@endphp
+<div class="nx-st nx-db nx-mg nx-nv">
+    @include('partials.admin.node-header', ['nodeTab' => 'configuration'])
+
+    <div class="nx-st-cols">
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-file-code-o"></i></span>
+                <div><h2>config.yml</h2><p>Læg filen i <code>/etc/pterodactyl/config.yml</code> på noden.</p></div>
+            </div>
+            <div class="nx-st-card-body">
+                <div class="nx-st-alert nx-st-alert--warn" style="margin-bottom:12px"><i class="fa fa-lock"></i><p>Filen indeholder nodens hemmelige token. Den er skjult her, men med når du kopierer eller downloader.</p></div>
+                <pre class="nx-nv-code" id="nx-cfg" aria-label="Konfigurationsfil">{{ $masked }}</pre>
+                <template id="nx-cfg-full">{{ $yaml }}</template>
+                <div class="nx-st-actions" style="margin-top:12px">
+                    <button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-cfg-reveal" aria-pressed="false"><i class="fa fa-eye"></i> Vis token</button>
+                    <button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-cfg-copy"><i class="fa fa-clone"></i> Kopiér</button>
+                    <button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-cfg-download"><i class="fa fa-download"></i> Download config.yml</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-rocket"></i></span>
+                <div><h2>Auto-deploy</h2><p>Opsæt Wings med én kommando.</p></div>
+            </div>
+            <div class="nx-st-card-body">
+                <ol class="nx-nv-steps">
+                    <li>Installér Wings på noden.</li>
+                    <li>Lav en kommando herunder. Den virker kun i kort tid.</li>
+                    <li>Kør den som root på noden, og start Wings.</li>
+                </ol>
+                <button type="button" id="configTokenBtn" class="nx-st-btn nx-st-btn--primary" style="width:100%;margin-top:14px"><i class="fa fa-magic"></i> Lav deploy-kommando</button>
+                <div id="nx-deploy" hidden style="margin-top:14px">
+                    <div class="nx-nv-cmd"><code id="deployCommand"></code><button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-deploy-copy" aria-label="Kopiér kommando"><i class="fa fa-clone"></i></button></div>
+                    <p class="nx-st-hint"><i class="fa fa-exclamation-triangle" style="color:var(--st-warn)"></i> Del ikke kommandoen. Den giver adgang til at konfigurere noden.</p>
+                </div>
+            </div>
+        </section>
     </div>
 </div>
-<div class="row">
-    <div class="col-sm-8">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title">Configuration File</h3>
-            </div>
-            <div class="box-body">
-                <pre class="no-margin">{{ $node->getYamlConfiguration() }}</pre>
-            </div>
-            <div class="box-footer">
-                <p class="no-margin">This file should be placed in your daemon's root directory (usually <code>/etc/pterodactyl</code>) in a file called <code>config.yml</code>.</p>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-4">
-        <div class="box box-success">
-            <div class="box-header with-border">
-                <h3 class="box-title">Auto-Deploy</h3>
-            </div>
-            <div class="box-body">
-                <p class="text-muted small">
-                    Use the button below to generate a custom deployment command that can be used to configure
-                    wings on the target server with a single command.
-                </p>
-            </div>
-            <div class="box-footer">
-                <button type="button" id="configTokenBtn" class="btn btn-sm btn-default" style="width:100%;">Generate Token</button>
-            </div>
-        </div>
-    </div>
-</div>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
 @endsection
 
 @section('footer-scripts')
     @parent
+    @stack('nx-node-scripts')
     <script>
-    $('#configTokenBtn').on('click', function (event) {
-        $.ajax({
-            method: 'POST',
-            url: '{{ route('admin.nodes.view.configuration.token', $node->id) }}',
-            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
-        }).done(function (data) {
-            swal({
-                type: 'success',
-                title: 'Token created.',
-                text: '<p>To auto-configure your node, click the command below to copy it:</p><pre id="deployCommand" style="cursor:pointer;white-space:pre-wrap;" title="Click to copy">cd /etc/pterodactyl && sudo wings configure --panel-url {{ config('app.url') }} --token ' + data.token + ' --node ' + data.node + '{{ config('app.debug') ? ' --allow-insecure' : '' }}</pre><small>Click command to copy</small>',
-                html: true
-            })
-        }).fail(function () {
-            swal({
-                title: 'Error',
-                text: 'Something went wrong creating your token.',
-                type: 'error'
-            });
+    (function () {
+        var pre = document.getElementById('nx-cfg'), masked = pre.textContent;
+        var full = document.getElementById('nx-cfg-full').content.textContent;
+        function copy(text, btn) {
+            var i = btn.querySelector('i'), done = function () { i.className = 'fa fa-check'; setTimeout(function () { i.className = 'fa fa-clone'; }, 1500); };
+            if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done);
+        }
+        document.getElementById('nx-cfg-reveal').addEventListener('click', function () {
+            var show = this.getAttribute('aria-pressed') !== 'true';
+            pre.textContent = show ? full : masked;
+            this.setAttribute('aria-pressed', show ? 'true' : 'false');
+            this.innerHTML = show ? '<i class="fa fa-eye-slash"></i> Skjul token' : '<i class="fa fa-eye"></i> Vis token';
         });
-    });
+        document.getElementById('nx-cfg-copy').addEventListener('click', function () { copy(full, this); });
+        document.getElementById('nx-cfg-download').addEventListener('click', function () {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([full], { type: 'text/yaml' }));
+            a.download = 'config.yml'; document.body.appendChild(a); a.click();
+            setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+        });
+
+        $('#configTokenBtn').on('click', function () {
+            var btn = $(this).prop('disabled', true).html('<i class="fa fa-refresh fa-spin"></i> Laver kommando…');
+            $.ajax({
+                method: 'POST',
+                url: @json(route('admin.nodes.view.configuration.token', $node->id)),
+                headers: { 'X-CSRF-TOKEN': @json(csrf_token()) },
+            }).done(function (data) {
+                var cmd = 'cd /etc/pterodactyl && sudo wings configure --panel-url ' + @json(config('app.url')) + ' --token ' + data.token + ' --node ' + data.node + @json(config('app.debug') ? ' --allow-insecure' : '');
+                $('#deployCommand').text(cmd);
+                $('#nx-deploy').prop('hidden', false);
+                btn.html('<i class="fa fa-refresh"></i> Lav ny kommando');
+            }).fail(function () {
+                swal({ title: 'Fejl', text: 'Kunne ikke lave en deploy-kommando.', type: 'error' });
+                btn.html('<i class="fa fa-magic"></i> Lav deploy-kommando');
+            }).always(function () { btn.prop('disabled', false); });
+        });
+        document.getElementById('nx-deploy-copy').addEventListener('click', function () { copy(document.getElementById('deployCommand').textContent, this); });
+    })();
     </script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
-<script>
-$(document).on('click', '#deployCommand', function () {
-    navigator.clipboard.writeText($(this).text()).then(() => {
-        $(this).css('opacity', '0.6');
-        setTimeout(() => $(this).css('opacity', '1'), 300);
-    });
-});
-</script>
 @endsection

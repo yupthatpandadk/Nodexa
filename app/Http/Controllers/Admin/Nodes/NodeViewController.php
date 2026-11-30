@@ -85,11 +85,8 @@ class NodeViewController extends Controller
      */
     public function servers(Request $request, Node $node): View
     {
-        $this->plainInject([
-            'node' => Collection::make([$node->makeVisible(['daemon_token_id', 'daemon_token'])])
-                ->only(['scheme', 'fqdn', 'daemonListen', 'daemon_token_id', 'daemon_token']),
-        ]);
-
+        // The daemon token used to be injected into the page here for old
+        // websocket JS. Nothing on the page uses it, so it is no longer exposed.
         return view('admin.nodes.view.servers', [
             'node' => $node,
             'servers' => $this->serverRepository->loadAllServersForNode($node->id, 25),

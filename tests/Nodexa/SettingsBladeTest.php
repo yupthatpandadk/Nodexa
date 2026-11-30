@@ -33,6 +33,12 @@ final class SettingsBladeTest extends TestCase
             'users' => ['admin/users/index.blade.php', 'nx-mg-row--user'],
             'new user' => ['admin/users/new.blade.php', 'nu-gen'],
             'proxmox' => ['admin/proxmox/index.blade.php', 'nx-pve-banner'],
+            'node about' => ['admin/nodes/view/index.blade.php', 'nx-nv-meters'],
+            'node settings' => ['admin/nodes/view/settings.blade.php', 'reset_secret'],
+            'node configuration' => ['admin/nodes/view/configuration.blade.php', 'nx-cfg-full'],
+            'node allocation' => ['admin/nodes/view/allocation.blade.php', 'nx-al-list'],
+            'node servers' => ['admin/nodes/view/servers.blade.php', 'nx-nv-list'],
+            'node header' => ['partials/admin/node-header.blade.php', 'nx-nv-status'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }
