@@ -4,6 +4,18 @@
     {
       "version": "1.9.5",
       "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nyt admin-overblik",
+      "changes": [
+        "Admin → Overview har fået nyt design og layout med rigtige tal fra Nodexa.",
+        "Nøgletal: omsætning denne måned (med ændring mod sidste måned), månedlig tilbagevendende omsætning, ubetalte og forfaldne fakturaer samt kunder.",
+        "Omsætningsgraf for de seneste 6 måneder, \"Kræver handling\", seneste ordrer, åbne tickets, nodebelastning og platformsversion.",
+        "Knapper til \"Kør automatisering\" og \"Ny server\". Hvert felt vises kun for administratorer med adgang til området."
+      ]
+    },
+    {
+      "version": "1.9.5",
+      "date": "2026-11-30",
       "type": "fix",
       "title": "Rettet 500-fejl i Update Center",
       "changes": [
