@@ -55,3 +55,24 @@ version and the updater reports completion.
   backup is created first.
 - Rollback and system-level operations should be performed over SSH with
   administrator access, not via the web button.
+
+## Progress during maintenance
+
+Keep the Update Center tab open. The authenticated status API is preferred.
+While PHP-FPM or Laravel is unavailable, the browser reads the static file
+`public/nodexa-update-status.json` through the normal web document root.
+The updater atomically publishes only percentage, fixed state, timestamp and
+an opaque attempt identifier. No logs, paths, version, credentials or user data
+are published. This limited status is publicly readable. A matching attempt is
+required to avoid showing a prior installation. Completion reloads the admin
+page only after the authenticated API responds again. If the web server or
+network is offline, the UI retains the last confirmed progress; it cannot
+confirm a killed updater until Laravel or the service is reachable again.
+
+The public document root must be a root-owned, non-symlink directory with no
+group/other write permission. Serve existing static files directly (e.g. normal
+Nginx try_files or Apache existing-file rules). Do not expose storage/app or
+storage/logs. For deployments with aggressive CDN caching, bypass caching for
+/nodexa-update-status.json; requests include a cache-busting query parameter.
+The first update from an older version still uses the old updater process;
+the feature applies to subsequent updates once installed.

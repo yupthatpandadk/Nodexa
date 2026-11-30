@@ -5,6 +5,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_DIR="$ROOT/storage/app"
 LOG="$ROOT/storage/logs/nodexa-update.log"
 PROGRESS="$STATE_DIR/nodexa-update-progress.json"
+PUBLIC_PROGRESS="$ROOT/public/nodexa-update-status.json"
+ATTEMPT_ID=""
 LOCK="$STATE_DIR/nodexa-update.lock"
 PIDFILE="$STATE_DIR/nodexa-update.pid"
 BACKUP="$STATE_DIR/nodexa-update-backup-$(date +%Y%m%d-%H%M%S)"
@@ -29,6 +31,9 @@ json_escape() {
     php -r 'echo json_encode($argv[1], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);' "$1"
 }
 
+# Match the administrator's queued attempt; manual SSH updates get their own ID.
+# Only accept a recent, fixed-format identifier. Never use file contents as shell code.
+ATTEMPT_ID="$(php -r '$p=json_decode((string) @file_get_contents($argv[1]),true); if(is_array($p) && ($p["status"]??null)==="queued" && preg_match("/\\A[0-9a-f]{32}\\z/",(string)($p["attempt_id"]??"")) && abs(time()-(int)strtotime((string)($p["updated_at"]??"")))<=180) echo $p["attempt_id"]; else echo bin2hex(random_bytes(16));' "$PROGRESS")"
 LAST_PERCENT=0
 LAST_STEP="Forbereder opdatering…"
 
@@ -38,8 +43,31 @@ progress() {
         LAST_PERCENT="$percent"
         LAST_STEP="$step"
     fi
-    printf '{"percent":%s,"step":%s,"status":%s,"updated_at":%s,"pid":%s}\n' \
-        "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$(date -Is)")" "$$" > "$PROGRESS"
+    local stamp temp
+    stamp="$(date -Is)"
+    temp="$(mktemp "$STATE_DIR/.nodexa-progress-XXXXXX")" || return 1
+    printf '{"percent":%s,"step":%s,"status":%s,"updated_at":%s,"pid":%s,"attempt_id":%s}\n' \
+        "$percent" "$(json_escape "$step")" "$(json_escape "$status")" "$(json_escape "$stamp")" "$$" "$(json_escape "$ATTEMPT_ID")" > "$temp"
+    chown www-data:www-data "$temp" && chmod 0640 "$temp" && mv -fT -- "$temp" "$PROGRESS" || { rm -f -- "$temp"; return 1; }
+    # The public snapshot contains ONLY an opaque attempt ID, a percentage,
+    # a fixed state and timestamp. Never expose the private progress or log.
+    publish_public_progress "$percent" "$status" "$stamp" || log "WARNING: static progress unavailable; authenticated status remains available when Laravel is online."
+}
+
+publish_public_progress() {
+    local percent="$1" status="$2" stamp="$3" dir="$ROOT/public" temp mode
+    [[ "$percent" =~ ^[0-9]{1,3}$ && "$percent" -le 100 ]] || return 1
+    case "$status" in running|failed|completed) ;; *) return 1 ;; esac
+    # Refuse an unsafe public directory instead of changing its ownership.
+    [[ -d "$dir" && ! -L "$dir" && "$(stat -c %u "$dir")" == 0 ]] || return 1
+    mode="$(stat -c %a "$dir")" || return 1
+    (( (8#$mode & 0022) == 0 )) || return 1
+    temp="$(mktemp "$dir/.nodexa-status-XXXXXX")" || return 1
+    if ! printf '{"attempt_id":"%s","percent":%s,"status":"%s","updated_at":"%s"}\n' \
+        "$ATTEMPT_ID" "$percent" "$status" "$stamp" > "$temp" || ! chmod 0644 "$temp" || ! mv -fT -- "$temp" "$PUBLIC_PROGRESS"; then
+        rm -f -- "$temp"
+        return 1
+    fi
 }
 
 log() { echo "[$(date -Is)] $*"; }
