@@ -138,7 +138,7 @@
     @endif
 </div>
 
-<script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
+<script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
 <script>
 (function(){
     var editor=document.getElementById('kb-content');

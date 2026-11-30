@@ -170,7 +170,7 @@
 @section('footer-scripts')
     @parent
     @stack('nx-node-scripts')
-    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <script>
     (function () {
         document.querySelectorAll('[data-gib-for]').forEach(function (hint) {

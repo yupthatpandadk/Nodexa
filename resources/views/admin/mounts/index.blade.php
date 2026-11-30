@@ -1,4 +1,3 @@
-
 @extends('layouts.admin')
 
 @section('title')
@@ -6,139 +5,107 @@
 @endsection
 
 @section('content-header')
-    <h1>Mounts<small>Configure and manage additional mount points for servers.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Mounts</li>
-    </ol>
 @endsection
 
 @section('content')
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Mount List</h3>
+@php $reopen = $errors->any() || old('name') !== null; @endphp
+@include('partials.admin.manage-assets')
 
-                    <div class="box-tools">
-                        <button class="btn btn-sm btn-primary" data-toggle="modal" data-target="#newMountModal">Create New</button>
-                    </div>
-                </div>
-
-                <div class="box-body table-responsive no-padding">
-                    <table class="table table-hover">
-                        <tbody>
-                            <tr>
-                                <th>ID</th>
-                                <th>Name</th>
-                                <th>Source</th>
-                                <th>Target</th>
-                                <th class="text-center">Eggs</th>
-                                <th class="text-center">Nodes</th>
-                                <th class="text-center">Servers</th>
-                            </tr>
-
-                            @foreach ($mounts as $mount)
-                                <tr>
-                                    <td><code>{{ $mount->id }}</code></td>
-                                    <td><a href="{{ route('admin.mounts.view', $mount->id) }}">{{ $mount->name }}</a></td>
-                                    <td><code>{{ $mount->source }}</code></td>
-                                    <td><code>{{ $mount->target }}</code></td>
-                                    <td class="text-center">{{ $mount->eggs_count }}</td>
-                                    <td class="text-center">{{ $mount->nodes_count }}</td>
-                                    <td class="text-center">{{ $mount->servers_count }}</td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+<div class="nx-st nx-db nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Mounts</span></div>
+            <h1>Mounts</h1>
+            <p>Mapper fra noden, der deles ind i servernes containere.</p>
         </div>
+        <button type="button" class="nx-st-btn nx-st-btn--primary" data-dlg-open><i class="fa fa-plus"></i> Nyt mount</button>
     </div>
 
-    <div class="modal fade" id="newMountModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <form action="{{ route('admin.mounts') }}" method="POST">
-                    <div class="modal-header">
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                            <span aria-hidden="true" style="color: #FFFFFF">&times;</span>
-                        </button>
-
-                        <h4 class="modal-title">Create Mount</h4>
+    @if($mounts->isEmpty())
+        <section class="nx-st-card"><div class="nx-st-card-body"><div class="nx-db-empty">
+            <span><i class="fa fa-magic"></i></span>
+            <h2>Ingen mounts endnu</h2>
+            <p>Et mount gør en mappe på noden, fx <code>/srv/shared</code>, tilgængelig inde i serverne, fx som <code>/home/container/shared</code>.</p>
+            <button type="button" class="nx-st-btn nx-st-btn--primary" data-dlg-open><i class="fa fa-plus"></i> Opret mount</button>
+        </div></div></section>
+    @else
+        <div class="nx-db-grid">
+            @foreach($mounts as $mount)
+                <a href="{{ route('admin.mounts.view', $mount->id) }}" class="nx-db-host">
+                    <div class="nx-db-host-top">
+                        <span class="nx-db-host-icon"><i class="fa fa-folder-open"></i></span>
+                        <span class="nx-db-host-name"><strong>{{ $mount->name }}</strong><small>ID {{ $mount->id }}</small></span>
+                        @if($mount->read_only)<span class="nx-st-badge"><i class="fa fa-lock"></i> Kun læse</span>@endif
+                        @if($mount->user_mountable)<span class="nx-st-badge nx-st-badge--accent"><i class="fa fa-user"></i> Kunder</span>@endif
                     </div>
-
-                    <div class="modal-body">
-                        <div class="row">
-                            <div class="col-md-12">
-                                <label for="pName" class="form-label">Name</label>
-                                <input type="text" id="pName" name="name" class="form-control" />
-                                <p class="text-muted small">Unique name used to separate this mount from another.</p>
-                            </div>
-
-                            <div class="col-md-12">
-                                <label for="pDescription" class="form-label">Description</label>
-                                <textarea id="pDescription" name="description" class="form-control" rows="4"></textarea>
-                                <p class="text-muted small">A longer description for this mount, must be less than 191 characters.</p>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="pSource" class="form-label">Source</label>
-                                <input type="text" id="pSource" name="source" class="form-control" />
-                                <p class="text-muted small">File path on the host system to mount to a container.</p>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label for="pTarget" class="form-label">Target</label>
-                                <input type="text" id="pTarget" name="target" class="form-control" />
-                                <p class="text-muted small">Where the mount will be accessible inside a container.</p>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">Read Only</label>
-
-                                <div>
-                                    <div class="radio radio-success radio-inline">
-                                        <input type="radio" id="pReadOnlyFalse" name="read_only" value="0" checked>
-                                        <label for="pReadOnlyFalse">False</label>
-                                    </div>
-
-                                    <div class="radio radio-warning radio-inline">
-                                        <input type="radio" id="pReadOnly" name="read_only" value="1">
-                                        <label for="pReadOnly">True</label>
-                                    </div>
-                                </div>
-
-                                <p class="text-muted small">Is the mount read only inside the container?</p>
-                            </div>
-
-                            <div class="col-md-6">
-                                <label class="form-label">User Mountable</label>
-
-                                <div>
-                                    <div class="radio radio-success radio-inline">
-                                        <input type="radio" id="pUserMountableFalse" name="user_mountable" value="0" checked>
-                                        <label for="pUserMountableFalse">False</label>
-                                    </div>
-
-                                    <div class="radio radio-warning radio-inline">
-                                        <input type="radio" id="pUserMountable" name="user_mountable" value="1">
-                                        <label for="pUserMountable">True</label>
-                                    </div>
-                                </div>
-
-                                <p class="text-muted small">Should users be able to mount this themselves?</p>
-                            </div>
-                        </div>
+                    <div class="nx-mt-path">
+                        <code title="Kilde på noden">{{ $mount->source }}</code>
+                        <i class="fa fa-long-arrow-right"></i>
+                        <code title="Mål i containeren">{{ $mount->target }}</code>
                     </div>
-
-                    <div class="modal-footer">
-                        {!! csrf_field() !!}
-                        <button type="button" class="btn btn-default btn-sm pull-left" data-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success btn-sm">Create</button>
-                    </div>
-                </form>
-            </div>
+                    <dl class="nx-db-facts" style="grid-template-columns:repeat(3,1fr)">
+                        <div><dt>Eggs</dt><dd>{{ $mount->eggs_count }}</dd></div>
+                        <div><dt>Nodes</dt><dd>{{ $mount->nodes_count }}</dd></div>
+                        <div><dt>Servere</dt><dd>{{ $mount->servers_count }}</dd></div>
+                    </dl>
+                    <span class="nx-db-host-open">Åbn mount <i class="fa fa-arrow-right"></i></span>
+                </a>
+            @endforeach
         </div>
-    </div>
+    @endif
+</div>
+
+<dialog class="nx-st nx-db-dialog" id="nx-mt-dialog" aria-labelledby="nx-mt-title" @if($reopen) data-open-on-load @endif>
+    <form action="{{ route('admin.mounts') }}" method="POST" class="nx-st-card">
+        @csrf
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon"><i class="fa fa-folder-open"></i></span>
+            <div><h2 id="nx-mt-title">Nyt mount</h2><p>Del en mappe fra noden med serverne.</p></div>
+            <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" data-dlg-close aria-label="Luk"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="nx-st-card-body" style="display:grid;gap:14px">
+            @if($errors->any())<div class="nx-st-alert nx-st-alert--bad" style="margin:0"><i class="fa fa-exclamation-circle"></i><p>{{ $errors->first() }}</p></div>@endif
+            <div class="nx-st-field"><label for="pName">Navn</label><input type="text" id="pName" name="name" value="{{ old('name') }}" required placeholder="fx Delte maps"><p class="nx-st-hint">Unikt navn.</p></div>
+            <div class="nx-st-field"><label for="pDescription">Beskrivelse <span class="nx-st-opt">valgfri</span></label><textarea id="pDescription" name="description" rows="2" maxlength="190" style="min-height:70px">{{ old('description') }}</textarea></div>
+            <div class="nx-st-grid">
+                <div class="nx-st-field"><label for="pSource">Kilde <span class="nx-st-opt">på noden</span></label><input type="text" id="pSource" name="source" value="{{ old('source') }}" required class="nx-st-mono" placeholder="/srv/shared"></div>
+                <div class="nx-st-field"><label for="pTarget">Mål <span class="nx-st-opt">i containeren</span></label><input type="text" id="pTarget" name="target" value="{{ old('target') }}" required class="nx-st-mono" placeholder="/home/container/shared"></div>
+            </div>
+            <div class="nx-st-grid">
+                <div class="nx-st-field"><span class="nx-st-label">Adgang</span>
+                    <div class="nx-st-seg nx-st-seg--block">
+                        <label><input type="radio" name="read_only" value="0" @checked(old('read_only', '0') === '0')><span>Læs og skriv</span></label>
+                        <label><input type="radio" name="read_only" value="1" @checked(old('read_only') === '1')><span><i class="fa fa-lock"></i> Kun læse</span></label>
+                    </div>
+                </div>
+                <div class="nx-st-field"><span class="nx-st-label">Kan kunder selv tilføje det?</span>
+                    <div class="nx-st-seg nx-st-seg--block">
+                        <label><input type="radio" name="user_mountable" value="0" @checked(old('user_mountable', '0') === '0')><span>Nej</span></label>
+                        <label><input type="radio" name="user_mountable" value="1" @checked(old('user_mountable') === '1')><span>Ja</span></label>
+                    </div>
+                </div>
+            </div>
+            <p class="nx-st-hint" style="margin:0">Bagefter vælger du, hvilke eggs og nodes mountet gælder for.</p>
+        </div>
+        <div class="nx-st-card-foot">
+            <button type="button" class="nx-st-btn nx-st-btn--ghost" data-dlg-close>Annuller</button>
+            <button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Opret mount</button>
+        </div>
+    </form>
+</dialog>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script>
+    (function () {
+        var d = document.getElementById('nx-mt-dialog');
+        function open() { d.showModal ? d.showModal() : d.setAttribute('open', ''); setTimeout(function () { document.getElementById('pName').focus(); }, 30); }
+        function close() { d.close ? d.close() : d.removeAttribute('open'); }
+        document.querySelectorAll('[data-dlg-open]').forEach(function (b) { b.addEventListener('click', open); });
+        d.querySelectorAll('[data-dlg-close]').forEach(function (b) { b.addEventListener('click', close); });
+        d.addEventListener('click', function (e) { if (e.target === d) close(); });
+        if (d.hasAttribute('data-open-on-load')) open();
+    })();
+    </script>
 @endsection

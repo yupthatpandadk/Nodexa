@@ -169,7 +169,7 @@
 @endsection
 @section('footer-scripts')
     @parent
-    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <script>
     document.querySelectorAll('[data-sla]').forEach(function (input) {
         var hint = document.querySelector('[data-sla-for="' + input.id + '"]');

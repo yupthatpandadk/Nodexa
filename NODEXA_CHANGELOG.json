@@ -1,6 +1,20 @@
 {
-  "latest": "1.16.1",
+  "latest": "1.17.0",
   "releases": [
+    {
+      "version": "1.17.0",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nye Wallet, EUP, Flax, butik, Mounts og Addons",
+      "changes": [
+        "Wallet & Kredit: nøgletal, transaktioner som en læsbar liste med søgning, saldi i en sidekolonne og bekræftelse før kredit tilføjes.",
+        "CFX EUP Keys: faner for Keys, Ordrer og Ny ordre/tildeling, advarsel når der ikke er ledige keys.",
+        "Flax VPS Reseller: faner for VPS'er, Produkter og Integration. Produkter vises som kompakte kort med live margin, og VPS'er med status, pris og handlinger.",
+        "Storefront & Billing: faner for Produkter, Ordrer, Rabatter og Betaling, kontakter til at skjule/vise produkter og bekræftelse før en ordrestatus ændres.",
+        "Mounts: kort med kilde → mål og en ny opret-dialog. Addon Manager: nye kort.",
+        "Links som #checkout-12 åbner nu den rigtige fane i Operations Center."
+      ]
+    },
     {
       "version": "1.16.1",
       "date": "2026-11-30",

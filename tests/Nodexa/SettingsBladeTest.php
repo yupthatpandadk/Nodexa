@@ -45,6 +45,13 @@ final class SettingsBladeTest extends TestCase
             'knowledgebase' => ['admin/knowledgebase/index.blade.php', 'nx-kb-list'],
             'kb article' => ['admin/knowledgebase/article.blade.php', 'kb-image-button'],
             'operations' => ['admin/operations/index.blade.php', 'nx-panel-billing'],
+            'wallet' => ['admin/wallet/index.blade.php', 'nx-wl-credit'],
+            'cfx eup' => ['admin/cfx-eup/index.blade.php', 'nx-panel-keys'],
+            'flax' => ['admin/flax-reseller/index.blade.php', 'nx-panel-services'],
+            'store' => ['admin/store/index.blade.php', 'nx-panel-payments'],
+            'mounts' => ['admin/mounts/index.blade.php', 'nx-mt-dialog'],
+            'mount' => ['admin/mounts/view.blade.php', 'nx-skin'],
+            'addons' => ['admin/addons/index.blade.php', 'nx-ad-grid'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }

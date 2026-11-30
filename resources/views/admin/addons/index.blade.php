@@ -3,33 +3,34 @@
 @section('title', 'Addon Manager')
 
 @section('content-header')
-    <h1>Addon Manager <small>Administrer Nodexa-funktioner som kan aktiveres på kundernes servere.</small></h1>
 @endsection
 
 @section('content')
-<div class="row">
-    @foreach($addons as $name => $addon)
-        @php($meta = $definitions[$name])
-        <div class="col-lg-4 col-md-6 col-sm-6 col-xs-12">
-            <a href="{{ route('admin.addons.show', $addon->id) }}" style="display:block;text-decoration:none;color:inherit">
-                <div class="box" style="border:1px solid #26384d;border-radius:14px;overflow:hidden;min-height:230px;transition:.2s ease">
-                    <div class="box-body" style="padding:24px">
-                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:15px">
-                            <div style="width:52px;height:52px;border-radius:12px;background:{{ $meta['background'] }};display:flex;align-items:center;justify-content:center;font-size:24px;color:{{ $meta['color'] }}">
-                                <i class="fa {{ $meta['icon'] }}"></i>
-                            </div>
-                            {!! $addon->enabled ? '<span class="label label-success">Aktiv</span>' : '<span class="label label-default">Deaktiveret</span>' !!}
-                        </div>
-                        <h3 style="margin:22px 0 7px;font-size:18px;color:#fff">{{ $meta['title'] }}</h3>
-                        <p class="text-muted" style="line-height:1.6;margin-bottom:18px;min-height:42px">{{ $meta['description'] }}</p>
-                        <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #26384d;padding-top:15px">
-                            <span class="text-muted"><i class="fa fa-cube"></i> Minecraft</span>
-                            <span style="color:{{ $meta['color'] }};font-weight:600">Administrer <i class="fa fa-chevron-right" style="font-size:10px;margin-left:5px"></i></span>
-                        </div>
-                    </div>
-                </div>
-            </a>
+@include('partials.admin.manage-assets')
+@php $active = collect($addons)->where('enabled', true)->count(); @endphp
+<div class="nx-st nx-db nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Addon Manager</span></div>
+            <h1>Addon Manager</h1>
+            <p>Ekstra funktioner, kunderne kan bruge på deres servere.</p>
         </div>
-    @endforeach
+        <span class="nx-st-badge nx-st-badge--good"><i class="fa fa-check"></i> {{ $active }} af {{ count($addons) }} aktive</span>
+    </div>
+
+    <div class="nx-ad-grid">
+        @foreach($addons as $name => $addon)
+            @php $meta = $definitions[$name]; @endphp
+            <a href="{{ route('admin.addons.show', $addon->id) }}" @class(['nx-ad-card', 'is-off' => !$addon->enabled]) style="--ad-c:{{ $meta['color'] }};--ad-bg:{{ $meta['background'] }}">
+                <div class="nx-ad-top">
+                    <span class="nx-ad-icon"><i class="fa {{ $meta['icon'] }}"></i></span>
+                    <span class="nx-mg-pill nx-mg-pill--{{ $addon->enabled ? 'good' : 'mute' }}">{{ $addon->enabled ? 'Aktiv' : 'Slået fra' }}</span>
+                </div>
+                <h2>{{ $meta['title'] }}</h2>
+                <p>{{ $meta['description'] }}</p>
+                <div class="nx-ad-foot"><span><i class="fa fa-cube"></i> Minecraft</span><span class="nx-ad-go">Administrer <i class="fa fa-arrow-right"></i></span></div>
+            </a>
+        @endforeach
+    </div>
 </div>
 @endsection

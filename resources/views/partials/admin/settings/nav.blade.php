@@ -13,7 +13,7 @@
         $nxOwner = (bool) Auth::user()->root_admin;
     @endphp
     <link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3">
-    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <div class="nx-st-head">
         <div>
             <div class="nx-st-crumb">
