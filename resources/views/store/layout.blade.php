@@ -40,6 +40,8 @@
 <link rel="stylesheet" href="{{ asset('css/nodexa-frontend-horizon.css') }}?v=2">
 @elseif($nodexaFrontendLayout === 'dinonode')
 <link rel="stylesheet" href="{{ asset('css/nodexa-frontend-dino.css') }}?v=3">
+@elseif($nodexaFrontendLayout === 'ember')
+<link rel="stylesheet" href="{{ asset('css/nodexa-frontend-ember.css') }}?v=1">
 @endif
 @endif
 @stack('styles')</head><body>

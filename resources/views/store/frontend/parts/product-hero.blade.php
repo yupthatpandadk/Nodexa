@@ -1,5 +1,25 @@
 {{-- One shared product/checkout model, four truly different public page introductions. --}}
-@if($nodexaProductLayout === 'latch')
+@if($nodexaProductLayout === 'ember')
+<section class="nx-product-intro nx-product-intro-ember"><div class="container nx-product-ember-grid">
+    <div>
+        <a class="nx-ember-back" href="{{ route('store.hosting') }}">← Alle serverpakker</a>
+        <span class="nx-ember-chip">{{ $product->game }}</span>
+        <h1>{{ $product->name }}</h1>
+        <p>{{ $product->description ?: 'Konfigurér din server på Nodexa.' }}</p>
+        <ol class="nx-ember-steps"><li class="is-active"><b>1</b> Konfiguration</li><li><b>2</b> Betaling</li><li><b>3</b> Klar til brug</li></ol>
+    </div>
+    <aside>
+        <span>PR. MÅNED FØR RABAT</span>
+        <strong>{{ number_format((float)$product->price_monthly,2,',','.') }} kr.</strong>
+        <div class="nx-ember-specs">
+            <div><small>RAM</small><b>{{ number_format($product->memory / 1024,1,',','.') }} GB</b></div>
+            <div><small>CPU</small><b>{{ $product->cpu }} %</b></div>
+            <div><small>SSD</small><b>{{ number_format($product->disk / 1024,1,',','.') }} GB</b></div>
+        </div>
+        <a href="#nxProductConfigure" class="nx-theme-primary">Konfigurér server ↓</a>
+    </aside>
+</div></section>
+@elseif($nodexaProductLayout === 'latch')
 <section class="nx-product-intro nx-product-intro-latch"><div class="container nx-product-latch-grid">
     <div><p class="nx-theme-overline">NODEXA / GAME SERVERS / CONFIGURE</p><h1>{{ $product->name }}</h1><p>{{ $product->description ?: 'Konfigurér din server på Nodexa.' }}</p><div class="nx-product-latch-steps"><span>01 Konfiguration</span><span>02 Checkout</span><span>03 Aktivering</span></div></div>
     <aside><span>AKTIV SERVERPAKKE</span><strong>{{ number_format((float)$product->price_monthly,2,',','.') }} kr.</strong><small>pr. måned før eventuelle rabatter</small><a href="#nxProductConfigure">Konfigurér server ↓</a></aside>
