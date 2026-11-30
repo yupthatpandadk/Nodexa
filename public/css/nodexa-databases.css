@@ -1,0 +1,69 @@
+/* Nodexa Database Hosts (V3). Builds on nodexa-admin-settings.css. */
+.nx-db-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+.nx-db-kpi { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--st-line); border-radius: 14px; background: var(--st-card); min-width: 0; }
+.nx-db-kpi > i { display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; border-radius: 11px; background: var(--st-accent-soft); color: var(--st-accent); }
+.nx-db-kpi > span { min-width: 0; }
+.nx-db-kpi small { display: block; color: var(--st-dim); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.nx-db-kpi strong { display: block; color: var(--st-text); font-size: 18px; font-weight: 750; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-db-kpi strong.nx-st-mono { font-size: 15px !important; }
+
+.nx-db-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.nx-db-host { display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--st-line); border-radius: 16px; background: var(--st-card); color: var(--st-text) !important; text-decoration: none !important; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.nx-db-host:hover { border-color: color-mix(in srgb, var(--st-accent) 50%, transparent); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0,0,0,.35); }
+.nx-db-host-top { display: flex; align-items: center; gap: 12px; }
+.nx-db-host-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--st-accent), color-mix(in srgb, var(--st-accent) 50%, #7c2d12)); color: #1c0a00; font-size: 17px; }
+.nx-db-host-name { flex: 1; min-width: 0; }
+.nx-db-host-name strong { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-db-host-name small { color: var(--st-dim); font-size: 11.5px; }
+.nx-db-addr { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--st-field); border: 1px solid var(--st-line); color: var(--st-dim); min-width: 0; }
+.nx-db-addr code { padding: 0; border: 0; background: none; color: var(--st-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-db-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0; }
+.nx-db-facts dt { color: var(--st-dim); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.nx-db-facts dd { margin: 2px 0 0; color: var(--st-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-db-bar { display: block; height: 5px; border-radius: 5px; background: var(--st-field); overflow: hidden; }
+.nx-db-bar i { display: block; height: 100%; min-width: 4px; border-radius: 5px; background: var(--st-accent); }
+.nx-db-host-open { margin-top: auto; color: var(--st-muted); font-size: 12.5px; font-weight: 650; }
+.nx-db-host:hover .nx-db-host-open { color: var(--st-accent); }
+.nx-db-empty { padding: 34px 16px; text-align: center; }
+.nx-db-empty > span { display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 18px; background: var(--st-accent-soft); color: var(--st-accent); font-size: 24px; }
+.nx-db-empty h2 { margin: 14px 0 4px; font-size: 18px; font-weight: 750; color: var(--st-text); }
+.nx-db-empty p { margin: 0 auto 16px; max-width: 44ch; color: var(--st-muted); }
+
+.nx-db-hostport { display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 12px; }
+.nx-db-warn { margin-top: 20px; padding: 14px; border-radius: 12px; border: 1px solid rgba(250,204,21,.3); background: rgba(250,204,21,.06); }
+.nx-db-warn > p:first-child { margin: 0; color: var(--st-text); font-size: 12.5px; }
+.nx-db-warn > p:first-child > i { color: var(--st-warn); margin-right: 4px; }
+.nx-db-sql { display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 10px 12px; border-radius: 10px; background: #050506; border: 1px solid var(--st-line); }
+.nx-db-sql code { flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: #e4e4e7; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; line-height: 1.6; }
+
+.nx-db-dialog { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); margin: auto; padding: 0; border: 0; background: transparent; overflow: visible; }
+.nx-db-dialog::backdrop { background: rgba(0,0,0,.65); backdrop-filter: blur(4px); }
+.nx-db-dialog[open] { animation: nx-db-in .18s ease-out; }
+@keyframes nx-db-in { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.nx-db-dialog > form { display: flex; flex-direction: column; max-height: calc(100vh - 32px); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+.nx-db-dialog .nx-st-card-body { overflow-y: auto; }
+.nx-db-dialog .nx-st-card-foot { justify-content: flex-end; }
+
+.nx-db-table { border: 1px solid var(--st-line); border-radius: 14px; overflow: hidden; }
+.nx-db-tr { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .8fr) minmax(0, .8fr) auto; gap: 12px; align-items: center; min-height: 52px; padding: 8px 14px; border-top: 1px solid var(--st-line); background: var(--st-field); font-size: 13px; color: var(--st-muted); }
+.nx-db-tr:first-child { border-top: 0; }
+.nx-db-tr > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-db-tr--head { min-height: 38px; background: var(--st-card); color: var(--st-dim); font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.nx-db-server a { color: var(--st-text) !important; font-weight: 650; text-decoration: none; }
+.nx-db-server a:hover { color: var(--st-accent) !important; }
+.nx-db-server i { color: var(--st-dim); margin-right: 4px; }
+.nx-db-pages { margin-top: 14px; text-align: center; }
+.nx-db-pages .pagination { margin: 0; }
+
+@media (max-width: 860px) {
+    .nx-db-tr--head { display: none; }
+    .nx-db-tr { grid-template-columns: 1fr 1fr; padding: 12px; }
+    .nx-db-tr > .nx-db-server, .nx-db-tr > span:last-child { grid-column: 1 / -1; }
+    .nx-db-tr > [data-label]::before { content: attr(data-label); display: block; color: var(--st-dim); font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .nx-db-tr > span:last-child .nx-st-btn { width: 100%; }
+}
+@media (max-width: 767px) {
+    .nx-db-kpis { grid-template-columns: 1fr; }
+    .nx-db-grid { grid-template-columns: 1fr; }
+    .nx-db-hostport { grid-template-columns: minmax(0, 1fr) 96px; }
+}
