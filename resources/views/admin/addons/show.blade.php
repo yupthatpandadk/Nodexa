@@ -3,101 +3,127 @@
 @section('title', $meta['title'])
 
 @section('content-header')
-    <h1>{{ $meta['title'] }} <small>Konfigurer addonet og vælg hvilke servertyper der har adgang.</small></h1>
 @endsection
 
 @section('content')
-<style>
-.ndx-toggle{position:relative;display:inline-block;width:46px;height:25px;margin:0;vertical-align:middle}
-.ndx-toggle input{opacity:0;width:0;height:0}
-.ndx-slider{position:absolute;cursor:pointer;inset:0;background:#334155;border:1px solid #475569;border-radius:999px;transition:.2s}
-.ndx-slider:before{content:"";position:absolute;width:17px;height:17px;left:3px;top:3px;background:#cbd5e1;border-radius:50%;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-.ndx-toggle input:checked + .ndx-slider{background:#7c3aed;border-color:#8b5cf6}
-.ndx-toggle input:checked + .ndx-slider:before{transform:translateX(21px);background:#fff}
-.ndx-toggle-row{display:flex!important;align-items:center;justify-content:space-between;gap:14px}
-.ndx-toggle-copy{min-width:0;flex:1}
-</style>
 @php
     $selectedEggs = collect(explode(',', (string) $addon->egg_ids))->filter()->map(fn ($id) => (int) $id)->all();
+    $groups = $eggs->groupBy(fn ($egg) => optional($egg->nest)->name ?: 'Andre');
 @endphp
-<div class="row">
-    <div class="col-md-12">
-        <div style="margin-bottom:18px">
-            <a href="{{ route('admin.addons') }}" class="btn btn-default"><i class="fa fa-arrow-left"></i> Tilbage til Addons</a>
-        </div>
-        <div class="box" style="border:1px solid #26384d;border-radius:14px;overflow:hidden">
-            <div class="box-header with-border" style="padding:18px 20px">
-                <div style="display:flex;align-items:center;justify-content:space-between">
-                    <div>
-                        <h3 class="box-title"><i class="fa {{ $meta['icon'] }}" style="color:{{ $meta['color'] }};margin-right:8px"></i> {{ $meta['title'] }}</h3>
-                        <div class="text-muted" style="margin-top:6px">{{ $meta['provider'] }} · {{ $meta['category'] }}</div>
-                    </div>
-                    {!! $addon->enabled ? '<span class="label label-success">Aktiv</span>' : '<span class="label label-default">Deaktiveret</span>' !!}
-                </div>
+@include('partials.admin.manage-assets')
+
+<div class="nx-st nx-db nx-mg" style="--ad-c:{{ $meta['color'] }};--ad-bg:{{ $meta['background'] }}">
+    <div class="nx-st-head">
+        <div class="nx-lo-title">
+            <span class="nx-ad-icon"><i class="fa {{ $meta['icon'] }}"></i></span>
+            <div>
+                <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.addons') }}">Addon Manager</a><i class="fa fa-angle-right"></i><span>{{ $meta['title'] }}</span></div>
+                <h1>{{ $meta['title'] }}</h1>
+                <p>{{ $meta['provider'] }} · {{ $meta['category'] }}</p>
             </div>
-            <form method="POST" action="{{ route('admin.addons.update', $addon->id) }}">
-                @csrf
-                @method('PATCH')
-                <div class="box-body" style="padding:22px">
-                    <div class="row">
-                        <div class="col-md-4"><strong>Spil</strong><p class="text-muted">Minecraft</p></div>
-                        <div class="col-md-4"><strong>Provider</strong><p class="text-muted">{{ $meta['provider'] }}</p></div>
-                        <div class="col-md-4"><strong>Understøtter</strong><p class="text-muted">{{ $meta['compatible_versions'] }}</p></div>
-                    </div>
-                    <hr>
+        </div>
+        <a href="{{ route('admin.addons') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Alle addons</a>
+    </div>
 
-                    @if(in_array($addon->name, ['minecraft-player-list', 'minecraft-server-chat'], true))
-                    <div class="callout callout-info" style="margin-bottom:22px">
-                        <h4><i class="fa fa-bolt"></i> Ingen ekstra Minecraft-plugin kræves</h4>
-                        <p style="margin:0">
-                            Dette addon bruger Nodexas eksisterende Wings WebSocket og Minecraft-konsollen.
-                            Serverejeren skal have <code>control.console</code> permission for at bruge funktionen.
-                        </p>
+    <form method="POST" action="{{ route('admin.addons.update', $addon->id) }}" data-nx-dirty>
+        @csrf
+        @method('PATCH')
+        <div class="nx-st-cols">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-cube"></i></span>
+                    <div><h2>Tilladte eggs</h2><p>{{ $meta['tab'] }}-fanen vises kun på servere med et valgt egg.</p></div>
+                    <span class="nx-st-badge nx-st-badge--accent" id="nx-ad-count"></span>
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-toolbar">
+                        <div class="nx-st-input-icon"><i class="fa fa-search"></i><input type="search" id="nx-ad-search" placeholder="Søg egg" autocomplete="off" data-nx-ignore></div>
+                        <label class="nx-st-chip"><input type="checkbox" id="nx-ad-only" data-nx-ignore><span><i class="fa fa-check"></i> Kun valgte</span></label>
                     </div>
-                    @endif
-
-                    <div class="form-group">
-                        <label>{{ $meta['title'] }}</label>
-                        <div style="border:1px solid #26384d;border-radius:10px;padding:14px">
-                            <div class="ndx-toggle-row">
-                                <div class="ndx-toggle-copy">
-                                    <strong>Aktivér {{ $meta['title'] }}</strong>
-                                    <div class="text-muted" style="font-size:12px;margin-top:3px">Vis {{ $meta['tab'] }} på de valgte Minecraft-servere.</div>
-                                </div>
-                                <label class="ndx-toggle">
-                                    <input type="checkbox" name="enabled" value="1" {{ $addon->enabled ? 'checked' : '' }}>
-                                    <span class="ndx-slider"></span>
-                                </label>
+                    @foreach($groups as $nest => $list)
+                        <div class="nx-ad-group" data-group>
+                            <div class="nx-ad-group-head">
+                                <p class="nx-st-subhead" style="margin:0">{{ $nest }}</p>
+                                <button type="button" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost" data-all>Vælg alle</button>
+                            </div>
+                            <div class="nx-ad-eggs">
+                                @foreach($list as $egg)
+                                    <label class="nx-ad-egg" data-search="{{ mb_strtolower($egg->name . ' ' . $nest . ' ' . $egg->id) }}">
+                                        <input type="checkbox" name="egg_ids[]" value="{{ $egg->id }}" @checked(in_array($egg->id, $selectedEggs, true))>
+                                        <span class="nx-ad-egg-box"><i class="fa fa-check"></i></span>
+                                        <span><strong>{{ $egg->name }}</strong><small>Egg #{{ $egg->id }}</small></span>
+                                    </label>
+                                @endforeach
                             </div>
                         </div>
-                    </div>
+                    @endforeach
+                    <div class="nx-st-empty" id="nx-ad-none" hidden><i class="fa fa-search"></i>Ingen eggs matcher.</div>
+                </div>
+            </section>
 
-                    <div class="form-group" style="margin-top:22px">
-                        <label>Tilladte Eggs</label>
-                        <p class="text-muted">{{ $meta['tab'] }}-fanen vises kun på servere, hvis Egg er aktiveret her.</p>
-                        <div class="row">
-                            @foreach($eggs as $egg)
-                                <div class="col-lg-4 col-md-6" style="margin-bottom:10px">
-                                    <div class="ndx-toggle-row" style="padding:13px;border:1px solid #26384d;border-radius:10px;min-height:62px">
-                                        <div class="ndx-toggle-copy">
-                                            <strong>{{ $egg->name }}</strong>
-                                            <br><small class="text-muted">{{ optional($egg->nest)->name }} · Egg #{{ $egg->id }}</small>
-                                        </div>
-                                        <label class="ndx-toggle">
-                                            <input type="checkbox" name="egg_ids[]" value="{{ $egg->id }}" {{ in_array($egg->id, $selectedEggs, true) ? 'checked' : '' }}>
-                                            <span class="ndx-slider"></span>
-                                        </label>
-                                    </div>
-                                </div>
-                            @endforeach
-                        </div>
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-power-off"></i></span><div><h2>Status</h2></div></div>
+                    <div class="nx-st-card-body">
+                        <label class="nx-st-switch"><span><strong>Addon aktivt</strong><small>Vis {{ $meta['tab'] }} på de valgte servere.</small></span><input type="checkbox" name="enabled" value="1" @checked($addon->enabled)><span class="nx-st-toggle" aria-hidden="true"></span></label>
                     </div>
-                </div>
-                <div class="box-footer" style="padding:16px 22px">
-                    <button class="btn btn-primary"><i class="fa fa-save"></i> Gem ændringer</button>
-                </div>
-            </form>
+                </section>
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-info-circle"></i></span><div><h2>Om addonet</h2></div></div>
+                    <div class="nx-st-card-body">
+                        <dl class="nx-nv-facts" style="grid-template-columns:1fr">
+                            <div><dt>Spil</dt><dd>Minecraft</dd></div>
+                            <div><dt>Kilde</dt><dd>{{ $meta['provider'] }}</dd></div>
+                            <div><dt>Understøtter</dt><dd>{{ $meta['compatible_versions'] }}</dd></div>
+                        </dl>
+                        @if(in_array($addon->name, ['minecraft-player-list', 'minecraft-server-chat'], true))
+                            <div class="nx-st-alert nx-st-alert--info" style="margin:12px 0 0"><i class="fa fa-bolt"></i><p><strong>Intet plugin kræves.</strong> Bruger Wings og konsollen. Serverejeren skal have <code>control.console</code>.</p></div>
+                        @endif
+                    </div>
+                </section>
+            </div>
         </div>
-    </div>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">Alle ændringer er gemt.</span></p>
+            <div class="nx-st-actions"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem</button></div>
+        </div>
+    </form>
 </div>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
+    <script>
+    (function () {
+        var boxes = document.querySelectorAll('input[name="egg_ids[]"]'), count = document.getElementById('nx-ad-count');
+        var search = document.getElementById('nx-ad-search'), only = document.getElementById('nx-ad-only');
+        function apply() {
+            var n = 0; boxes.forEach(function (b) { if (b.checked) n++; });
+            count.textContent = n + ' valgt';
+            var t = search.value.trim().toLowerCase(), shown = 0;
+            document.querySelectorAll('[data-group]').forEach(function (g) {
+                var any = 0;
+                g.querySelectorAll('.nx-ad-egg').forEach(function (e) {
+                    var on = (!t || e.getAttribute('data-search').indexOf(t) !== -1) && (!only.checked || e.querySelector('input').checked);
+                    e.hidden = !on; if (on) any++;
+                });
+                g.hidden = !any; shown += any;
+            });
+            document.getElementById('nx-ad-none').hidden = shown > 0;
+        }
+        search.addEventListener('input', apply); only.addEventListener('change', apply);
+        boxes.forEach(function (b) { b.addEventListener('change', apply); });
+        document.querySelectorAll('[data-all]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var list = btn.closest('[data-group]').querySelectorAll('.nx-ad-egg:not([hidden]) input');
+                var all = Array.prototype.every.call(list, function (i) { return i.checked; });
+                list.forEach(function (i) { i.checked = !all; });
+                btn.closest('form').dispatchEvent(new Event('nx:dirty')); apply();
+            });
+        });
+        apply();
+    })();
+    </script>
 @endsection

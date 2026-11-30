@@ -52,6 +52,9 @@ final class SettingsBladeTest extends TestCase
             'mounts' => ['admin/mounts/index.blade.php', 'nx-mt-dialog'],
             'mount' => ['admin/mounts/view.blade.php', 'nx-skin'],
             'addons' => ['admin/addons/index.blade.php', 'nx-ad-grid'],
+            'addon' => ['admin/addons/show.blade.php', 'nx-ad-eggs'],
+            'nests' => ['admin/nests/index.blade.php', 'nx-egg-dialog'],
+            'new nest' => ['admin/nests/new.blade.php', 'nest-name'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }
