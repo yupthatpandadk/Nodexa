@@ -378,9 +378,9 @@ class SupportDeskTest extends TestCase
         $this->withoutMiddleware([\Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class, \Pterodactyl\Http\Middleware\NodexaAdminAudit::class]);
         $ticket = $this->ticket();
         $this->actingAs($this->root);
-        $this->get('/admin/tickets/'.$ticket->id)->assertOk()->assertSee('Predefined reply')->assertSee('Activity log');
-        $this->get('/admin/tickets')->assertOk()->assertSee('Needs a reply');
-        $this->get('/admin/tickets/settings')->assertOk()->assertSee('Recent mail imports');
+        $this->get('/admin/tickets/'.$ticket->id)->assertOk()->assertSee('Indsæt standardsvar')->assertSee('Aktivitetslog');
+        $this->get('/admin/tickets')->assertOk()->assertSee('Mangler svar');
+        $this->get('/admin/tickets/settings')->assertOk()->assertSee('Seneste mailimport');
     }
 
     public function test_http_routes_reject_foreign_tickets_and_department_access(): void

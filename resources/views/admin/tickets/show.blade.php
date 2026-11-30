@@ -67,9 +67,7 @@
                         </div>
                         <textarea id="ticket-message" name="message" rows="7" minlength="2" maxlength="20000" required placeholder="Skriv dit svar…" style="min-height:160px">{{ old('message') }}</textarea>
                         <div class="nx-sp-composer-tools">
-                            @if($cannedReplies->isNotEmpty())
-                                <select id="canned-reply" aria-label="Indsæt standardsvar"><option value="">Indsæt standardsvar…</option>@foreach($cannedReplies as $reply)<option value="{{ $reply->id }}">{{ $reply->title }}</option>@endforeach</select>
-                            @endif
+                            <select id="canned-reply" aria-label="Indsæt standardsvar" @disabled($cannedReplies->isEmpty())><option value="">{{ $cannedReplies->isEmpty() ? 'Ingen standardsvar endnu' : 'Indsæt standardsvar…' }}</option>@foreach($cannedReplies as $reply)<option value="{{ $reply->id }}">{{ $reply->title }}</option>@endforeach</select>
                             <label class="nx-st-btn nx-st-btn--sm nx-sp-attach"><i class="fa fa-paperclip"></i> <span data-files>Vedhæft filer</span><input id="ticket-files" type="file" name="attachments[]" multiple aria-label="Vedhæft filer"></label>
                         </div>
                         <p class="nx-st-hint">Op til 10 filer på maks. 10 MB: billeder, PDF, txt, log eller zip.</p>
