@@ -21,6 +21,8 @@ final class SettingsBladeTest extends TestCase
             'error center' => ['admin/errors/index.blade.php', 'nx-ec-hero'],
             'site access' => ['admin/site-access/index.blade.php', 'nx-sa-state'],
             'roles' => ['admin/roles/index.blade.php', 'nx-ro-matrix'],
+            'database hosts' => ['admin/databases/index.blade.php', 'nx-db-dialog'],
+            'database host' => ['admin/databases/view.blade.php', 'nx-db-table'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }
