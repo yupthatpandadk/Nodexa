@@ -1,6 +1,18 @@
 {
-  "latest": "1.9.3",
+  "latest": "1.9.4",
   "releases": [
+    {
+      "version": "1.9.4",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nyt Update Center",
+      "changes": [
+        "Update Center har fået nyt design og layout: statuskort øverst med versionsskift (installeret → nyeste) og installationsknap.",
+        "Fremdrift vises med navngivne trin: Forbereder, Backup, Henter, Filer, PHP, Frontend, Database, Cache og Genstart.",
+        "\"Hvad er nyt\" vises som en tidslinje, hvor nye og installerede versioner er markeret. Systeminfo, aktivitetslog og hjælp ligger i en sidekolonne.",
+        "Rettet: fremdriften kunne hænge (fx på 18 %) efter en gennemført opdatering. Siden genindlæses nu, når panelet er tilbage og intet kører."
+      ]
+    },
     {
       "version": "1.9.3",
       "date": "2026-11-30",
