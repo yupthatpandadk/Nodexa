@@ -202,6 +202,9 @@ Route::group(['prefix' => 'settings'], function () {
     Route::get('/themes', [Admin\Settings\ThemesController::class, 'index'])->name('admin.settings.themes');
     Route::patch('/themes', [Admin\Settings\ThemesController::class, 'update'])->name('admin.settings.themes.update');
     Route::patch('/themes/frontend', [Admin\Settings\ThemesController::class, 'updateFrontend'])->name('admin.settings.themes.frontend.update');
+    Route::get('/navigation', [Admin\Settings\NavigationController::class, 'index'])->name('admin.settings.navigation');
+    Route::patch('/navigation', [Admin\Settings\NavigationController::class, 'update'])->name('admin.settings.navigation.update');
+    Route::delete('/navigation', [Admin\Settings\NavigationController::class, 'reset'])->name('admin.settings.navigation.reset');
 
     Route::post('/mail/test', [Admin\Settings\MailController::class, 'test'])->name('admin.settings.mail.test');
 

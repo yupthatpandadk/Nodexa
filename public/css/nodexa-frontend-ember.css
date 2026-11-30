@@ -382,3 +382,36 @@ html[data-nodexa-frontend-style="ember"] .nd-dashboard { --nd-highlight: color-m
     .nx-ember-strip .container > div:first-child { border-top: 0; }
     .nx-ember-pagehead { padding: 48px 0 40px; }
 }
+
+/* ------------------------------ Phone menu (V3) ------------------------------ */
+.nx-ember-burger { display: none; }
+@media (max-width: 1050px) {
+    .nx-head-ember .nx-ember-bar { position: relative; }
+    .nx-ember-burger { display: block; }
+    .nx-ember-burger > summary { list-style: none; cursor: pointer; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #27272f; background: #111114; }
+    .nx-ember-burger > summary::-webkit-details-marker { display: none; }
+    .nx-ember-burger-icon { position: relative; width: 18px; height: 14px; display: block; }
+    .nx-ember-burger-icon i { position: absolute; left: 0; width: 18px; height: 2px; border-radius: 2px; background: #fafafa; transition: transform .2s ease, opacity .2s ease, top .2s ease; }
+    .nx-ember-burger-icon i:nth-child(1) { top: 0; }
+    .nx-ember-burger-icon i:nth-child(2) { top: 6px; }
+    .nx-ember-burger-icon i:nth-child(3) { top: 12px; }
+    .nx-ember-burger[open] > summary { border-color: color-mix(in srgb, var(--e-accent) 55%, transparent); }
+    .nx-ember-burger[open] .nx-ember-burger-icon i:nth-child(1) { top: 6px; transform: rotate(45deg); }
+    .nx-ember-burger[open] .nx-ember-burger-icon i:nth-child(2) { opacity: 0; }
+    .nx-ember-burger[open] .nx-ember-burger-icon i:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+    .nx-ember-drawer { position: fixed; left: 0; right: 0; top: 64px; max-height: calc(100vh - 64px); overflow-y: auto; padding: 14px 20px 22px; background: #0c0c0f; border-bottom: 1px solid #23232a; box-shadow: 0 30px 60px rgba(0,0,0,.6); display: grid; gap: 14px; }
+    .nx-ember-drawer nav { display: grid; gap: 2px; }
+    .nx-ember-drawer nav a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; border-radius: 12px; color: #e4e4e7; font-size: 16px; font-weight: 600; }
+    .nx-ember-drawer nav a span { color: #52525b; }
+    .nx-ember-drawer nav a:hover, .nx-ember-drawer nav a.is-active { background: #16161a; color: #fafafa; }
+    .nx-ember-drawer nav a.is-active span { color: var(--e-accent); }
+    .nx-ember-drawer-wallet { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-radius: 14px; border: 1px solid #23232a; background: var(--e-glow), #111114; }
+    .nx-ember-drawer-wallet span { font-size: 13px; color: #a1a1aa; }
+    .nx-ember-drawer-wallet strong { font-size: 17px; color: #fafafa; }
+    .nx-ember-drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .nx-ember-drawer-grid a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 10px; border-radius: 12px; border: 1px solid #27272f; background: #111114; color: #e4e4e7; font-size: 14px; font-weight: 600; text-align: center; }
+    .nx-ember-drawer-grid a b { min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--e-accent); color: var(--e-on-accent); font-size: 11px; }
+    .nx-ember-drawer-primary { display: flex; align-items: center; justify-content: center; min-height: 50px; border-radius: 12px; background: var(--e-accent); color: var(--e-on-accent) !important; font-size: 15px; font-weight: 700; }
+    .nx-ember-drawer form { margin: 0; }
+    .nx-ember-drawer-logout { width: 100%; min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: #f87171; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+}

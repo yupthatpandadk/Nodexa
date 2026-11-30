@@ -25,7 +25,7 @@
                 <p class="nx-theme-lead">Game server hosting til Minecraft, FiveM og VPS. Bestil, betal, og styr konsol, filer og backups fra ét panel.</p>
                 <div class="nx-theme-ctas">
                     <a href="{{ route('store.hosting') }}" class="nx-theme-primary">Se serverpakker →</a>
-                    <a href="{{ route('store.features') }}" class="nx-theme-secondary">Udforsk platformen</a>
+                    <a href="#platform" class="nx-theme-secondary">Udforsk platformen</a>
                 </div>
                 <ul class="nx-ember-checks">
                     <li>Klar på under et minut</li>
@@ -108,11 +108,11 @@
         </div>
     </section>
 
-    <section class="nx-theme-section">
+    <section class="nx-theme-section" id="platform">
         <div class="container">
             <div class="nx-ember-heading">
                 <div><span class="nx-ember-kicker">03 · PLATFORMEN</span><h2>Alt du bruger. Intet du ikke gør.</h2></div>
-                <a href="{{ route('store.features') }}" class="nx-theme-secondary">Se hele platformen →</a>
+                <a href="{{ route('store.docs') }}" class="nx-theme-secondary">Læs dokumentationen →</a>
             </div>
             <div class="nx-ember-bento">
                 <div class="nx-ember-tile nx-ember-tile--wide">

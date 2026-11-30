@@ -1,7 +1,4 @@
 <a href="{{ route('store.home') }}">Forside</a>
-<a href="{{ route('store.hosting') }}">Game Hosting</a>
-<a href="{{ route('store.vps') }}">VPS</a>
-<a href="{{ route('store.features') }}">Platform</a>
-<a href="{{ route('store.status') }}">Status</a>
-<a href="{{ route('store.support') }}">Support</a>
-<a href="{{ route('knowledgebase.index') }}">Hjælp</a>
+@foreach(app(\Pterodactyl\Services\Nodexa\NavigationService::class)->visible() as $navItem)
+<a href="{{ $navItem['url'] }}" @if($navItem['new_tab']) target="_blank" rel="noopener" @endif>{{ $navItem['label'] }}</a>
+@endforeach
