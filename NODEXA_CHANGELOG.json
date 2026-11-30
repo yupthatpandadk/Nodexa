@@ -1,6 +1,18 @@
 {
-  "latest": "1.10.0",
+  "latest": "1.11.0",
   "releases": [
+    {
+      "version": "1.11.0",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nyt Roles & Permissions",
+      "changes": [
+        "Roles & Permissions har fået nyt design: rolleliste til venstre med antal brugere og rettigheder, og en editor til højre.",
+        "Rettigheder vises som en tabel med kontakter for Se og Administrer pr. område og ekstra rettigheder som chips. Administrer slår automatisk Se til.",
+        "Genveje til Kun læse, Fuld adgang og Ryd, søgning i områder og farvevalg med forslag.",
+        "Hver rolle viser sine medlemmer med link til brugeren, og nye roller kan få rettigheder med det samme."
+      ]
+    },
     {
       "version": "1.10.0",
       "date": "2026-11-30",

@@ -42,7 +42,9 @@ class RoleController extends Controller
     public function index(): View
     {
         return view('admin.roles.index', [
-            'roles' => Role::query()->withCount('users')->orderBy('name')->get(),
+            'roles' => Role::query()->withCount('users')
+                ->with(['users' => fn ($q) => $q->select('users.id', 'users.username', 'users.email')->orderBy('users.username')->limit(500)])
+                ->orderBy('name')->get(),
             'permissions' => self::PERMISSIONS,
         ]);
     }
