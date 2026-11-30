@@ -18,6 +18,7 @@ final class SettingsBladeTest extends TestCase
             'advanced' => ['admin/settings/advanced.blade.php', 'recaptcha:enabled'],
             'themes' => ['admin/settings/themes.blade.php', 'nx-st-wire'],
             'navigation' => ['admin/settings/navigation.blade.php', 'nxNavRows'],
+            'error center' => ['admin/errors/index.blade.php', 'nx-ec-hero'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }
