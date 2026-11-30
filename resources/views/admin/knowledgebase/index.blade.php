@@ -40,7 +40,11 @@
                         <span><i class="fa fa-book"></i></span>
                         <h2>Ingen artikler endnu</h2>
                         <p>{{ $categories->isEmpty() ? 'Opret først en kategori, og skriv så din første guide.' : 'Skriv din første guide til kunderne.' }}</p>
-                        <a class="nx-st-btn nx-st-btn--primary" href="{{ route('admin.knowledgebase.articles.create') }}"><i class="fa fa-plus"></i> Ny artikel</a>
+                        @if($categories->isEmpty())
+                            <a class="nx-st-btn nx-st-btn--primary" href="#ny-kategori" onclick="var d=document.getElementById('ny-kategori');d.open=true;d.scrollIntoView({behavior:'smooth'});d.querySelector('input[name=name]').focus();return false;"><i class="fa fa-folder-o"></i> Opret kategori</a>
+                        @else
+                            <a class="nx-st-btn nx-st-btn--primary" href="{{ route('admin.knowledgebase.articles.create') }}"><i class="fa fa-plus"></i> Ny artikel</a>
+                        @endif
                     </div>
                 @else
                     <div class="nx-st-toolbar">
@@ -73,14 +77,14 @@
         </section>
 
         <div class="nx-st-stack">
-            <details class="nx-st-card nx-sp-dept" @if($categories->isEmpty()) open @endif>
+            <details class="nx-st-card nx-sp-dept" id="ny-kategori" @if($categories->isEmpty()) open @endif>
                 <summary><span class="nx-st-card-icon"><i class="fa fa-plus"></i></span><span><strong>Ny kategori</strong><small>Fx "Kom godt i gang"</small></span><i class="fa fa-angle-down nx-sp-chev"></i></summary>
                 <form method="POST" action="{{ route('admin.knowledgebase.categories.store') }}">
                     @csrf
                     <div class="nx-st-card-body" style="display:grid;gap:12px">
-                        <div class="nx-st-grid" style="grid-template-columns:72px minmax(0,1fr)">
-                            <div class="nx-st-field"><label>Ikon</label><input name="icon" maxlength="40" value="📚" style="text-align:center;font-size:18px"></div>
-                            <div class="nx-st-field"><label>Navn</label><input name="name" required maxlength="120" placeholder="Kom godt i gang"></div>
+                        <div class="nx-st-grid nx-kb-namerow">
+                            <div class="nx-st-field"><label>Ikon</label><input type="text" name="icon" maxlength="40" value="📚" style="text-align:center;font-size:18px"></div>
+                            <div class="nx-st-field"><label>Navn</label><input type="text" name="name" required maxlength="120" placeholder="Kom godt i gang"></div>
                         </div>
                         <div class="nx-st-field"><label>Beskrivelse <span class="nx-st-opt">valgfri</span></label><textarea name="description" rows="2" maxlength="500" style="min-height:70px"></textarea></div>
                         <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" min="0" max="9999" value="0"></div>
@@ -101,9 +105,9 @@
                         @csrf
                         @method('PATCH')
                         <div class="nx-st-card-body" style="display:grid;gap:12px">
-                            <div class="nx-st-grid" style="grid-template-columns:72px minmax(0,1fr)">
-                                <div class="nx-st-field"><label>Ikon</label><input name="icon" value="{{ $category->icon }}" maxlength="40" style="text-align:center;font-size:18px"></div>
-                                <div class="nx-st-field"><label>Navn</label><input name="name" required value="{{ $category->name }}" maxlength="120"></div>
+                            <div class="nx-st-grid nx-kb-namerow">
+                                <div class="nx-st-field"><label>Ikon</label><input type="text" name="icon" value="{{ $category->icon }}" maxlength="40" style="text-align:center;font-size:18px"></div>
+                                <div class="nx-st-field"><label>Navn</label><input type="text" name="name" required value="{{ $category->name }}" maxlength="120"></div>
                             </div>
                             <div class="nx-st-field"><label>Beskrivelse</label><textarea name="description" rows="2" style="min-height:70px">{{ $category->description }}</textarea></div>
                             <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" value="{{ $category->sort_order }}"></div>
@@ -124,6 +128,9 @@
 @section('footer-scripts')
     @parent
     <script>
+    (function () {
+        if (location.hash === '#ny-kategori') { var d = document.getElementById('ny-kategori'); if (d) { d.open = true; setTimeout(function () { d.scrollIntoView({ behavior: 'smooth' }); var i = d.querySelector('input[name=name]'); if (i) i.focus(); }, 50); } }
+    })();
     (function () {
         var list = document.getElementById('nx-kb-list'); if (!list) return;
         var search = document.getElementById('nx-kb-search'), cat = '';

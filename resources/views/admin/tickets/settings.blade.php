@@ -79,8 +79,8 @@
                         @csrf
                         <div class="nx-st-card-body">
                             <div class="nx-st-grid">
-                                <div class="nx-st-field"><label>Nøgle</label><input name="key" maxlength="40" pattern="[a-z][a-z0-9_]{0,39}" value="{{ $department?->key }}" @readonly($department) required placeholder="fx billing" class="nx-st-mono"><p class="nx-st-hint">Små bogstaver, tal og _. Kan ikke ændres bagefter.</p></div>
-                                <div class="nx-st-field"><label>Navn</label><input name="name" maxlength="100" value="{{ $department?->name }}" required placeholder="fx Fakturering"></div>
+                                <div class="nx-st-field"><label>Nøgle</label><input type="text" name="key" maxlength="40" pattern="[a-z][a-z0-9_]{0,39}" value="{{ $department?->key }}" @readonly($department) required placeholder="fx billing" class="nx-st-mono"><p class="nx-st-hint">Små bogstaver, tal og _. Kan ikke ændres bagefter.</p></div>
+                                <div class="nx-st-field"><label>Navn</label><input type="text" name="name" maxlength="100" value="{{ $department?->name }}" required placeholder="fx Fakturering"></div>
                                 <div class="nx-st-field nx-st-span"><label>E-mail <span class="nx-st-opt">valgfri</span></label><input type="email" name="email" value="{{ $department?->email }}"><p class="nx-st-hint">Kun til visning. Svar sendes fra den fælles support-postkasse.</p></div>
                                 <div class="nx-st-field nx-st-span"><label>Medarbejdere</label>
                                     <select name="staff[]" multiple size="{{ min(6, max(3, $staff->count())) }}">@foreach($staff as $u)<option value="{{ $u->id }}" @selected($department?->staff->contains('id', $u->id))>{{ $u->username }}{{ $u->root_admin ? ' (root, alle afdelinger)' : '' }}</option>@endforeach</select>
@@ -122,7 +122,7 @@
                         <input type="hidden" name="id" value="{{ $reply?->id }}">
                         <div class="nx-st-card-body">
                             <div class="nx-st-grid">
-                                <div class="nx-st-field"><label>Titel</label><input name="title" value="{{ $reply?->title }}" maxlength="160" required></div>
+                                <div class="nx-st-field"><label>Titel</label><input type="text" name="title" value="{{ $reply?->title }}" maxlength="160" required></div>
                                 <div class="nx-st-field"><label>Afdeling</label><select name="department_id"><option value="">Alle afdelinger</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected($reply?->department_id === $department->id)>{{ $department->name }}</option>@endforeach</select></div>
                                 <div class="nx-st-field nx-st-span"><label>Tekst</label><textarea rows="6" name="body" minlength="2" maxlength="20000" required style="min-height:140px">{{ $reply?->body }}</textarea></div>
                             </div>

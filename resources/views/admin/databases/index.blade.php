@@ -13,7 +13,7 @@
     $linked = $hosts->filter(fn ($h) => ! is_null($h->node))->count();
     $reopen = $errors->any() || old('name') !== null || old('host') !== null;
 @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=2">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3">
 <link rel="stylesheet" href="{{ asset('css/nodexa-databases.css') }}?v=1">
 
 <div class="nx-st nx-db">

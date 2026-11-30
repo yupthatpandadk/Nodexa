@@ -145,3 +145,5 @@ span.nx-sp-prio[style] { border-radius: 50%; align-self: center; }
 .nx-st-badge--bad { color: var(--st-bad); border-color: rgba(248,113,113,.35); }
 .nx-op-components > form:not(.nx-op-comp) { display: none; }
 .nx-st-subtabs .nx-st-badge { padding: 1px 7px; font-size: 10.5px; }
+.nx-st .nx-kb-namerow { grid-template-columns: 76px minmax(0, 1fr) !important; }
+.nx-kb-namerow input[name=icon] { text-align: center; font-size: 18px !important; padding-left: 6px !important; padding-right: 6px !important; }
