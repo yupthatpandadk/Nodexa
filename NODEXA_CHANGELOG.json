@@ -1,6 +1,18 @@
 {
-  "latest": "1.9.6",
+  "latest": "1.9.7",
   "releases": [
+    {
+      "version": "1.9.7",
+      "date": "2026-11-30",
+      "type": "fix",
+      "title": "Live fremdrift under opdatering",
+      "changes": [
+        "Rettet: Update Center sprang fra 18 % til 100 %, fordi opdateringen ikke kunne skrive den offentlige statusfil, når public/ ejes af webserverbrugeren (standard).",
+        "Statusfilen skrives nu som mappens ejer (fx www-data) i stedet for root, så fremdriften vises trin for trin, også under vedligeholdelse.",
+        "Sikkerheden er bevaret: root skriver aldrig i en mappe, som en anden bruger kontrollerer, og symlinks følges ikke.",
+        "Rettelsen virker fra opdateringen efter 1.9.7, fordi den kørende opdatering bruger den installerede version af opdateringsscriptet."
+      ]
+    },
     {
       "version": "1.9.6",
       "date": "2026-11-30",

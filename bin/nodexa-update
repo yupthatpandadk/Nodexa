@@ -55,17 +55,48 @@ progress() {
 }
 
 publish_public_progress() {
-    local percent="$1" status="$2" stamp="$3" dir="$ROOT/public" temp mode
+    local percent="$1" status="$2" stamp="$3" dir="$ROOT/public" json owner_uid owner_name mode
     [[ "$percent" =~ ^[0-9]{1,3}$ && "$percent" -le 100 ]] || return 1
     case "$status" in running|failed|completed) ;; *) return 1 ;; esac
-    # Refuse an unsafe public directory instead of changing its ownership.
-    [[ -d "$dir" && ! -L "$dir" && "$(stat -c %u "$dir")" == 0 ]] || return 1
-    mode="$(stat -c %a "$dir")" || return 1
-    (( (8#$mode & 0022) == 0 )) || return 1
-    temp="$(mktemp "$dir/.nodexa-status-XXXXXX")" || return 1
-    if ! printf '{"attempt_id":"%s","percent":%s,"status":"%s","updated_at":"%s"}\n' \
-        "$ATTEMPT_ID" "$percent" "$status" "$stamp" > "$temp" || ! chmod 0644 "$temp" || ! mv -fT -- "$temp" "$PUBLIC_PROGRESS"; then
-        rm -f -- "$temp"
+    [[ "$ATTEMPT_ID" =~ ^[0-9a-f]{32}$ ]] || return 1
+    [[ "$stamp" =~ ^[0-9T:+.-]+$ ]] || return 1
+    [[ -d "$dir" && ! -L "$dir" ]] || return 1
+    json="$(printf '{"attempt_id":"%s","percent":%s,"status":"%s","updated_at":"%s"}' "$ATTEMPT_ID" "$percent" "$status" "$stamp")"
+    owner_uid="$(stat -c %u "$dir")" || return 1
+
+    # The writer below never follows a symlinked target (mv -T replaces the
+    # link itself) and only ever creates one fixed file name in public/.
+    write_status() {
+        local target_dir="$1" content="$2" target="$3" temp
+        temp="$(mktemp "$target_dir/.nodexa-status-XXXXXX")" || return 1
+        if ! printf '%s\n' "$content" > "$temp" || ! chmod 0644 "$temp" || ! mv -fT -- "$temp" "$target"; then
+            rm -f -- "$temp"
+            return 1
+        fi
+    }
+
+    if [ "$owner_uid" = "0" ]; then
+        # Root-owned public/: root may write, but only if nobody else can.
+        mode="$(stat -c %a "$dir")" || return 1
+        (( (8#$mode & 0022) == 0 )) || return 1
+        write_status "$dir" "$json" "$PUBLIC_PROGRESS"
+    elif [ "$(id -u)" -eq 0 ]; then
+        # Standard installs: public/ belongs to the web user (www-data).
+        # Never write there as root; drop to the directory owner instead,
+        # so a symlink planted by that user cannot redirect a root write.
+        owner_name="$(stat -c %U "$dir")" || return 1
+        [[ "$owner_name" =~ ^[a-z_][a-z0-9_-]*$ ]] || return 1
+        if command -v runuser >/dev/null 2>&1; then
+            runuser -u "$owner_name" -- bash -c "$(declare -f write_status); write_status \"\$1\" \"\$2\" \"\$3\"" _ "$dir" "$json" "$PUBLIC_PROGRESS"
+        elif command -v setpriv >/dev/null 2>&1; then
+            setpriv --reuid="$owner_uid" --regid="$(stat -c %g "$dir")" --clear-groups -- bash -c "$(declare -f write_status); write_status \"\$1\" \"\$2\" \"\$3\"" _ "$dir" "$json" "$PUBLIC_PROGRESS"
+        else
+            return 1
+        fi
+    elif [ "$(id -u)" = "$owner_uid" ]; then
+        # Manual run as the directory owner.
+        write_status "$dir" "$json" "$PUBLIC_PROGRESS"
+    else
         return 1
     fi
 }
