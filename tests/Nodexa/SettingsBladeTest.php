@@ -26,6 +26,13 @@ final class SettingsBladeTest extends TestCase
             'locations' => ['admin/locations/index.blade.php', 'nx-lo-dialog'],
             'location' => ['admin/locations/view.blade.php', 'nx-lo-nodes'],
             'location flag' => ['partials/admin/location-flag.blade.php', 'nx-lo-flag'],
+            'nodes' => ['admin/nodes/index.blade.php', 'nx-mg-row--node'],
+            'new node' => ['admin/nodes/new.blade.php', 'nx-skin'],
+            'servers' => ['admin/servers/index.blade.php', 'nx-mg-row--server'],
+            'new server' => ['admin/servers/new.blade.php', 'nx-skin'],
+            'users' => ['admin/users/index.blade.php', 'nx-mg-row--user'],
+            'new user' => ['admin/users/new.blade.php', 'nu-gen'],
+            'proxmox' => ['admin/proxmox/index.blade.php', 'nx-pve-banner'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }

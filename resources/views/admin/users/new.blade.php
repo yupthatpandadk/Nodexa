@@ -1,106 +1,101 @@
 @extends('layouts.admin')
 
 @section('title')
-    Create User
+    Ny bruger
 @endsection
 
 @section('content-header')
-    <h1>Create User<small>Add a new user to the system.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.users') }}">Users</a></li>
-        <li class="active">Create</li>
-    </ol>
 @endsection
 
 @section('content')
-<div class="row">
-    <form method="post">
-        <div class="col-md-6">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Identity</h3>
+@include('partials.admin.manage-assets')
+<div class="nx-st nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.users') }}">Users</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
+            <h1>Ny bruger</h1>
+            <p>Opret en konto. Brugeren får en mail og vælger selv adgangskode, medmindre du sætter en.</p>
+        </div>
+        <a href="{{ route('admin.users') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Alle brugere</a>
+    </div>
+
+    <form method="post" data-nx-dirty>
+        @csrf
+        <div class="nx-st-cols">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-id-card-o"></i></span>
+                    <div><h2>Identitet</h2><p>Navn, login og sprog.</p></div>
                 </div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label for="email" class="control-label">Email</label>
-                        <div>
-                            <input type="text" autocomplete="off" name="email" value="{{ old('email') }}" class="form-control" />
+                <div class="nx-st-card-body">
+                    <div class="nx-st-grid">
+                        <div class="nx-st-field">
+                            <label for="nu-first">Fornavn</label>
+                            <input id="nu-first" type="text" name="name_first" value="{{ old('name_first') }}" required autocomplete="off">
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="username" class="control-label">Username</label>
-                        <div>
-                            <input type="text" autocomplete="off" name="username" value="{{ old('username') }}" class="form-control" />
+                        <div class="nx-st-field">
+                            <label for="nu-last">Efternavn</label>
+                            <input id="nu-last" type="text" name="name_last" value="{{ old('name_last') }}" required autocomplete="off">
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="name_first" class="control-label">Client First Name</label>
-                        <div>
-                            <input type="text" autocomplete="off" name="name_first" value="{{ old('name_first') }}" class="form-control" />
+                        <div class="nx-st-field nx-st-span">
+                            <label for="nu-email">E-mail</label>
+                            <div class="nx-st-input-icon"><i class="fa fa-envelope-o"></i><input id="nu-email" type="email" name="email" value="{{ old('email') }}" required autocomplete="off"></div>
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="name_last" class="control-label">Client Last Name</label>
-                        <div>
-                            <input type="text" autocomplete="off" name="name_last" value="{{ old('name_last') }}" class="form-control" />
+                        <div class="nx-st-field">
+                            <label for="nu-username">Brugernavn</label>
+                            <div class="nx-st-input-icon"><i class="fa fa-at"></i><input id="nu-username" type="text" name="username" value="{{ old('username') }}" required autocomplete="off" spellcheck="false"></div>
+                            <p class="nx-st-hint">Udfyldes ud fra e-mailen, hvis du lader feltet være.</p>
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label">Default Language</label>
-                        <div>
-                            <select name="language" class="form-control">
+                        <div class="nx-st-field">
+                            <label for="nu-lang">Sprog</label>
+                            <select id="nu-lang" name="language">
                                 @foreach($languages as $key => $value)
-                                    <option value="{{ $key }}" @if(config('app.locale') === $key) selected @endif>{{ $value }}</option>
+                                    <option value="{{ $key }}" @selected(old('language', config('app.locale')) === $key)>{{ $value }}</option>
                                 @endforeach
                             </select>
-                            <p class="text-muted"><small>The default language to use when rendering the Panel for this user.</small></p>
                         </div>
                     </div>
                 </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <input type="submit" value="Create User" class="btn btn-success btn-sm">
-                </div>
+            </section>
+
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-star"></i></span>
+                        <div><h2>Adgang</h2><p>Fuld admin eller almindelig kunde.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-seg nx-st-seg--block" role="radiogroup" aria-label="Administrator">
+                            <label><input type="radio" name="root_admin" value="0" @checked(old('root_admin', '0') == '0') @disabled(!auth()->user()->root_admin)><span><i class="fa fa-user"></i> Kunde</span></label>
+                            <label><input type="radio" name="root_admin" value="1" @checked(old('root_admin') == '1') @disabled(!auth()->user()->root_admin)><span><i class="fa fa-star"></i> Root Admin</span></label>
+                        </div>
+                        <p class="nx-st-hint">Root Admin har fuld adgang til alt. Brug hellere en rolle til medarbejdere: tildel den på brugerens side efter oprettelse.</p>
+                    </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-key"></i></span>
+                        <div><h2>Adgangskode</h2><p>Valgfri.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="nu-pass">Adgangskode <span class="nx-st-opt">valgfri</span></label>
+                            <div class="nx-st-secret">
+                                <input id="nu-pass" type="password" name="password" autocomplete="new-password" minlength="8">
+                                <button type="button" class="nx-st-btn nx-st-btn--icon" data-nx-reveal="nu-pass" aria-label="Vis eller skjul adgangskoden" aria-pressed="false"><i class="fa fa-eye"></i></button>
+                                <button type="button" class="nx-st-btn nx-st-btn--icon" id="nu-gen" aria-label="Generér adgangskode" title="Generér"><i class="fa fa-magic"></i></button>
+                            </div>
+                            <p class="nx-st-hint">Lad den være tom, så vælger brugeren selv adgangskode via mailen. Sætter du en, skal du selv give den videre.</p>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
-        <div class="col-md-6">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Permissions</h3>
-                </div>
-                <div class="box-body">
-                    <div class="form-group col-md-12">
-                        <label for="root_admin" class="control-label">Administrator</label>
-                        <div>
-                            <select name="root_admin" class="form-control" @disabled(!auth()->user()->root_admin)>
-                                <option value="0">@lang('strings.no')</option>
-                                <option value="1">@lang('strings.yes')</option>
-                            </select>
-                            <p class="text-muted"><small>Setting this to 'Yes' gives a user full administrative access.</small></p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Password</h3>
-                </div>
-                <div class="box-body">
-                    <div class="alert alert-info">
-                        <p>Providing a user password is optional. New user emails prompt users to create a password the first time they login. If a password is provided here you will need to find a different method of providing it to the user.</p>
-                    </div>
-                    <div id="gen_pass" class=" alert alert-success" style="display:none;margin-bottom: 10px;"></div>
-                    <div class="form-group">
-                        <label for="pass" class="control-label">Password</label>
-                        <div>
-                            <input type="password" name="password" class="form-control" />
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Klar til at oprette">Udfyld felterne for at oprette brugeren.</span></p>
+            <div class="nx-st-actions"><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-user-plus"></i> Opret bruger</button></div>
         </div>
     </form>
 </div>
@@ -108,21 +103,23 @@
 
 @section('footer-scripts')
     @parent
-    <script>$("#gen_pass_bttn").click(function (event) {
-            event.preventDefault();
-            $.ajax({
-                type: "GET",
-                url: "/password-gen/12",
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-               },
-                success: function(data) {
-                    $("#gen_pass").html('<strong>Generated Password:</strong> ' + data).slideDown();
-                    $('input[name="password"], input[name="password_confirmation"]').val(data);
-                    return false;
-                }
-            });
-            return false;
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=2" defer></script>
+    <script>
+    (function () {
+        var email = document.getElementById('nu-email'), user = document.getElementById('nu-username'), touched = !!user.value;
+        user.addEventListener('input', function () { touched = true; });
+        email.addEventListener('input', function () {
+            if (!touched) user.value = (email.value.split('@')[0] || '').toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 30);
         });
+        document.getElementById('nu-gen').addEventListener('click', function () {
+            var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%', out = '', bytes = new Uint32Array(16);
+            crypto.getRandomValues(bytes);
+            bytes.forEach(function (b) { out += chars[b % chars.length]; });
+            var pass = document.getElementById('nu-pass');
+            pass.value = out; pass.type = 'text';
+            pass.dispatchEvent(new Event('input', { bubbles: true }));
+            pass.select();
+        });
+    })();
     </script>
 @endsection

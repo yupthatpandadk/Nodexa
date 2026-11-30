@@ -5,15 +5,19 @@
 @endsection
 
 @section('content-header')
-    <h1>Create Server<small>Add a new server to the panel.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.servers') }}">Servers</a></li>
-        <li class="active">Create Server</li>
-    </ol>
 @endsection
 
 @section('content')
+@include('partials.admin.manage-assets')
+<div class="nx-st nx-mg nx-skin">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.servers') }}">Servers</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
+            <h1>Ny server</h1>
+            <p>Opret en server til en kunde: ejer, node, ressourcer og spil.</p>
+        </div>
+        <a href="{{ route('admin.servers') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Tilbage</a>
+    </div>
 <form action="{{ route('admin.servers.new') }}" method="POST">
     <div class="row">
         <div class="col-xs-12">
@@ -310,6 +314,7 @@
         </div>
     </div>
 </form>
+</div>
 @endsection
 
 @section('footer-scripts')

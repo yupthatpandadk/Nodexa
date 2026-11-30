@@ -1,6 +1,20 @@
 {
-  "latest": "1.13.0",
+  "latest": "1.14.0",
   "releases": [
+    {
+      "version": "1.14.0",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nye Nodes, Servers, Users og Proxmox",
+      "changes": [
+        "Nodes: ny liste med live online-status, Wings-version, RAM og disk i GiB/TiB, SSL og synlighed som mærker, samt antal nodes online.",
+        "Servers: ny liste med status (aktiv, installerer, suspenderet), kort UUID, ejer, node, forbindelse med kopiér-knap og genvej til konsollen.",
+        "Users: ny liste med initialer, navn, e-mail, Admin- og 2FA-mærker samt servere ejet og adgang.",
+        "Ny bruger: nyt design med automatisk brugernavn ud fra e-mail, knap til at generere adgangskode og valg mellem Kunde og Root Admin.",
+        "Proxmox VE: nyt design med nøgletal, forbindelser som kort, CPU- og RAM-bjælker og en enklere tilslutningsformular.",
+        "Ny node og Ny server har fået det nye udseende, mens alle felter og funktioner virker som før."
+      ]
+    },
     {
       "version": "1.13.0",
       "date": "2026-11-30",
