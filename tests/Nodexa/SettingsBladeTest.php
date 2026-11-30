@@ -39,6 +39,12 @@ final class SettingsBladeTest extends TestCase
             'node allocation' => ['admin/nodes/view/allocation.blade.php', 'nx-al-list'],
             'node servers' => ['admin/nodes/view/servers.blade.php', 'nx-nv-list'],
             'node header' => ['partials/admin/node-header.blade.php', 'nx-nv-status'],
+            'tickets' => ['admin/tickets/index.blade.php', 'nx-sp-filters'],
+            'ticket' => ['admin/tickets/show.blade.php', 'nx-sp-thread'],
+            'ticket settings' => ['admin/tickets/settings.blade.php', 'nx-panel-departments'],
+            'knowledgebase' => ['admin/knowledgebase/index.blade.php', 'nx-kb-list'],
+            'kb article' => ['admin/knowledgebase/article.blade.php', 'kb-image-button'],
+            'operations' => ['admin/operations/index.blade.php', 'nx-panel-billing'],
             'nav partial' => ['partials/admin/settings/nav.blade.php', 'nx-st-tabs'],
         ];
     }

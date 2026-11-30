@@ -1,88 +1,77 @@
 @extends('layouts.admin')
 
-@section('title',$article->exists ? 'Rediger artikel' : 'Ny artikel')
+@section('title', $article->exists ? 'Redigér artikel' : 'Ny artikel')
 
 @section('content-header')
-    <h1>{{ $article->exists ? 'Rediger artikel' : 'Ny artikel' }} <small>Vidensbase</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.knowledgebase') }}">Vidensbase</a></li>
-        <li class="active">{{ $article->exists ? 'Rediger' : 'Ny artikel' }}</li>
-    </ol>
 @endsection
 
 @section('content')
-<style>
-.kb-editor-toolbar{display:flex;gap:6px;flex-wrap:wrap;padding:10px;border:1px solid #d2d6de;border-bottom:0;border-radius:4px 4px 0 0;background:#f7f8fa}.kb-editor-toolbar .btn{min-width:34px}.kb-editor-toolbar .sep{width:1px;background:#d9dfe5;margin:2px 2px}.kb-editor-area{border-radius:0 0 4px 4px!important;resize:vertical;min-height:540px;font-family:Menlo,Monaco,Consolas,monospace!important;line-height:1.65!important}.kb-editor-help{margin-top:12px;border:1px solid #dfe5ea;border-radius:5px;background:#fbfcfd;padding:14px}.kb-editor-help code{background:#eef2f5;color:#40566b;padding:2px 5px;border-radius:4px}.kb-editor-help-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;font-size:12px;color:#667}.kb-editor-uploading{opacity:.65;pointer-events:none}.kb-example{white-space:pre-wrap;background:#101820;color:#dce8f2;border-radius:5px;padding:12px;font:12px/1.6 Menlo,Monaco,Consolas,monospace;margin-top:10px}@media(max-width:700px){.kb-editor-help-grid{grid-template-columns:1fr}.kb-editor-toolbar .sep{display:none}}
-</style>
+@include('partials.admin.support-assets')
+<div class="nx-st nx-db nx-mg nx-sp">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.knowledgebase') }}">Vidensbase</a><i class="fa fa-angle-right"></i><span>{{ $article->exists ? 'Redigér' : 'Ny artikel' }}</span></div>
+            <h1>{{ $article->exists ? $article->title : 'Ny artikel' }}</h1>
+            <p>{{ $article->exists ? 'Opdateret ' . $article->updated_at->locale('da')->diffForHumans() . ' · ' . number_format($article->views, 0, ',', '.') . ' visninger' : 'Skriv en guide med overskrifter, trin, kode og billeder.' }}</p>
+        </div>
+        <div class="nx-st-actions">
+            @if($article->exists && $article->published)<a class="nx-st-btn" href="{{ route('knowledgebase.article', $article) }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Se artikel</a>@endif
+            <a class="nx-st-btn" href="{{ route('admin.knowledgebase') }}"><i class="fa fa-arrow-left"></i> Vidensbase</a>
+        </div>
+    </div>
 
-<form method="POST" action="{{ $article->exists ? route('admin.knowledgebase.articles.update',$article) : route('admin.knowledgebase.articles.store') }}">
-    @csrf
-    @if($article->exists) @method('PATCH') @endif
-    <div class="row">
-        <div class="col-md-8">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Artikelindhold</h3>
-                    <span class="pull-right text-muted small">Rich article editor</span>
-                </div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label>Titel</label>
-                        <input class="form-control input-lg" name="title" required maxlength="180" value="{{ old('title',$article->title) }}" placeholder="Fx Aktivér commandblocks på din Minecraft server">
+    <form method="POST" action="{{ $article->exists ? route('admin.knowledgebase.articles.update', $article) : route('admin.knowledgebase.articles.store') }}" data-nx-dirty>
+        @csrf
+        @if($article->exists) @method('PATCH') @endif
+        <div class="nx-st-cols">
+            <section class="nx-st-card">
+                <div class="nx-st-card-body" style="display:grid;gap:14px">
+                    <div class="nx-st-field">
+                        <label for="kb-title">Titel</label>
+                        <input id="kb-title" class="nx-kb-title" name="title" required maxlength="180" value="{{ old('title', $article->title) }}" placeholder="Fx Slå commandblocks til på din Minecraft-server">
                     </div>
-
-                    <div class="form-group">
-                        <label>Kort beskrivelse</label>
-                        <textarea class="form-control" name="summary" rows="2" maxlength="500" placeholder="En kort introduktion som vises i søgeresultater og øverst på artiklen.">{{ old('summary',$article->summary) }}</textarea>
+                    <div class="nx-st-field">
+                        <label for="kb-summary">Kort beskrivelse <span class="nx-st-opt">vises i søgning og øverst</span></label>
+                        <textarea id="kb-summary" name="summary" rows="2" maxlength="500" style="min-height:70px" placeholder="En kort introduktion til artiklen.">{{ old('summary', $article->summary) }}</textarea>
                     </div>
-
-                    <div class="form-group">
-                        <label>Indhold</label>
-                        <div class="kb-editor-toolbar" id="kb-toolbar">
-                            <button type="button" class="btn btn-default btn-xs" data-kb="h2" title="Stor overskrift"><strong>H2</strong></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="h3" title="Mindre overskrift"><strong>H3</strong></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="h4" title="Lille overskrift"><strong>H4</strong></button>
+                    <div class="nx-st-field">
+                        <label for="kb-content">Indhold</label>
+                        <div class="nx-kb-toolbar" id="kb-toolbar" role="toolbar" aria-label="Formatering">
+                            <button type="button" data-kb="h2" title="Stor overskrift"><strong>H2</strong></button>
+                            <button type="button" data-kb="h3" title="Mindre overskrift"><strong>H3</strong></button>
+                            <button type="button" data-kb="h4" title="Lille overskrift"><strong>H4</strong></button>
                             <span class="sep"></span>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="bold" title="Fed"><strong>B</strong></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="italic" title="Kursiv"><em>I</em></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="inline-code" title="Inline kode"><i class="fa fa-code"></i></button>
+                            <button type="button" data-kb="bold" title="Fed" aria-label="Fed"><strong>B</strong></button>
+                            <button type="button" data-kb="italic" title="Kursiv" aria-label="Kursiv"><em>I</em></button>
+                            <button type="button" data-kb="inline-code" title="Kode" aria-label="Kode"><i class="fa fa-code"></i></button>
                             <span class="sep"></span>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="ul" title="Punktliste"><i class="fa fa-list-ul"></i></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="ol" title="Nummereret liste"><i class="fa fa-list-ol"></i></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="quote" title="Citat"><i class="fa fa-quote-left"></i></button>
+                            <button type="button" data-kb="ul" title="Punktliste" aria-label="Punktliste"><i class="fa fa-list-ul"></i></button>
+                            <button type="button" data-kb="ol" title="Nummereret liste" aria-label="Nummereret liste"><i class="fa fa-list-ol"></i></button>
+                            <button type="button" data-kb="quote" title="Citat" aria-label="Citat"><i class="fa fa-quote-left"></i></button>
                             <span class="sep"></span>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="link" title="Link"><i class="fa fa-link"></i></button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="code-block" title="Kodeblok"><i class="fa fa-terminal"></i></button>
-                            <button type="button" class="btn btn-info btn-xs" data-kb="info" title="Informationsboks"><i class="fa fa-info-circle"></i> Info</button>
-                            <button type="button" class="btn btn-warning btn-xs" data-kb="warning" title="Advarselsboks"><i class="fa fa-exclamation-triangle"></i> Bemærk</button>
-                            <button type="button" class="btn btn-default btn-xs" data-kb="divider" title="Skillelinje">—</button>
+                            <button type="button" data-kb="link" title="Link" aria-label="Link"><i class="fa fa-link"></i></button>
+                            <button type="button" data-kb="code-block" title="Kodeblok" aria-label="Kodeblok"><i class="fa fa-terminal"></i></button>
+                            <button type="button" data-kb="info" class="is-info" title="Infoboks"><i class="fa fa-info-circle"></i> Info</button>
+                            <button type="button" data-kb="warning" class="is-warn" title="Advarsel"><i class="fa fa-exclamation-triangle"></i> Bemærk</button>
+                            <button type="button" data-kb="divider" title="Skillelinje" aria-label="Skillelinje">—</button>
                             <span class="sep"></span>
-                            <button type="button" class="btn btn-success btn-xs" id="kb-image-button"><i class="fa fa-image"></i> Billede</button>
-                            <input type="file" id="kb-image-input" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none">
+                            <button type="button" class="is-img" id="kb-image-button"><i class="fa fa-image"></i> Billede</button>
+                            <input type="file" id="kb-image-input" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
                         </div>
-                        <textarea class="form-control kb-editor-area" id="kb-content" name="content" rows="26" required maxlength="200000" placeholder="Skriv artiklen her...">{{ old('content',$article->content) }}</textarea>
-
-                        <div class="kb-editor-help">
-                            <strong><i class="fa fa-magic"></i> Artikelbygger</strong>
-                            <p class="text-muted small" style="margin:5px 0 10px">Du kan bygge artikler med sektioner, trin-for-trin lister, kode, links, screenshots, infobokse og advarsler som i professionelle hosting-vidensbaser.</p>
-                            <div class="kb-editor-help-grid">
-                                <div><code>## Overskrift</code> — sektion</div>
-                                <div><code>1. Trin</code> — nummereret guide</div>
-                                <div><code>**Fed tekst**</code> — fremhævning</div>
-                                <div><code>inline kode</code> via kode-knappen</div>
-                                <div><code>[Linktekst](https://...)</code> — link</div>
-                                <div><code>![Billede](...)</code> — screenshot</div>
-                                <div><code>:::info Titel</code> — informationsboks</div>
-                                <div><code>:::warning Titel</code> — advarsel</div>
+                        <textarea class="nx-kb-area" id="kb-content" name="content" rows="26" required maxlength="200000" placeholder="Skriv artiklen her…">{{ old('content', $article->content) }}</textarea>
+                        <details style="margin-top:12px">
+                            <summary style="cursor:pointer;color:var(--st-muted);font-weight:600"><i class="fa fa-magic"></i> Hjælp til formatering</summary>
+                            <div class="nx-kb-cheat">
+                                <div><code>## Overskrift</code> sektion</div>
+                                <div><code>1. Trin</code> nummereret guide</div>
+                                <div><code>**Fed tekst**</code> fremhævning</div>
+                                <div><code>[Tekst](https://…)</code> link</div>
+                                <div><code>![Billede](…)</code> screenshot</div>
+                                <div><code>:::info Titel</code> infoboks</div>
+                                <div><code>:::warning Titel</code> advarsel</div>
+                                <div><code>---</code> skillelinje</div>
                             </div>
-                            <details style="margin-top:12px">
-                                <summary style="cursor:pointer;font-weight:600">Vis eksempel på en guideartikel</summary>
-                                <div class="kb-example">## Find din Minecraft-version
-
-Klik på **Version Changer** under Minecraft Tools.
-
-## Slå commandblocks til
+<div class="nx-kb-example">## Slå commandblocks til
 
 1. Gå til Server Properties.
 2. Find indstillingen `enable-command-block`.
@@ -91,72 +80,59 @@ Klik på **Version Changer** under Minecraft Tools.
 
 :::info Tip
 Ændringen kræver en genstart af serveren.
-:::
+:::</div>
+                        </details>
+                    </div>
+                </div>
+            </section>
 
-![Server Properties](/storage/knowledgebase/eksempel.png "Her ændres serverens indstillinger")
-
----
-
-## Virker det ikke?
-
-- Kontrollér at serveren er genstartet.
-- Kontrollér at du bruger den rigtige Minecraft-version.</div>
-                            </details>
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-sliders"></i></span><div><h2>Udgivelse</h2></div></div>
+                    <div class="nx-st-card-body" style="display:grid;gap:12px">
+                        <div class="nx-st-field">
+                            <label for="kb-cat">Kategori</label>
+                            <select id="kb-cat" name="category_id" required>
+                                <option value="">Vælg kategori</option>
+                                @foreach($categories as $category)
+                                    <option value="{{ $category->id }}" @selected((string) old('category_id', $article->category_id) === (string) $category->id)>{{ $category->icon }} {{ $category->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
+                        <label class="nx-st-switch"><span><strong>Publiceret</strong><small>Synlig for besøgende.</small></span><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" @checked(old('published', $article->exists ? $article->published : true))><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                        <label class="nx-st-switch"><span><strong>Udvalgt</strong><small>Vises øverst på vidensbasen.</small></span><input type="hidden" name="featured" value="0"><input type="checkbox" name="featured" value="1" @checked(old('featured', $article->featured))><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                        <div class="nx-st-field"><label for="kb-sort">Sortering</label><input id="kb-sort" type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order', $article->sort_order ?? 0) }}"></div>
+                        @if($article->exists)<p class="nx-st-hint" style="margin:0">Slug: <code>{{ $article->slug }}</code></p>@endif
                     </div>
-                </div>
+                </section>
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-image"></i></span><div><h2>Screenshots</h2></div></div>
+                    <div class="nx-st-card-body">
+                        <p class="nx-st-hint" style="margin:0">Tryk <strong>Billede</strong> i værktøjslinjen. PNG, JPG, WEBP og GIF op til 10 MB uploades og indsættes, hvor markøren står. Ret <code>"Billedtekst"</code> for at vise en tekst under billedet.</p>
+                    </div>
+                </section>
+                @if($article->exists)
+                    <section class="nx-st-card nx-nv-danger">
+                        <div class="nx-st-card-body">
+                            <button type="submit" form="delete-kb-article" class="nx-st-btn nx-st-btn--danger" style="width:100%" onclick="return confirm('Slet denne artikel permanent?')"><i class="fa fa-trash-o"></i> Slet artikel</button>
+                        </div>
+                    </section>
+                @endif
             </div>
         </div>
 
-        <div class="col-md-4">
-            <div class="box">
-                <div class="box-header with-border"><h3 class="box-title">Indstillinger</h3></div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label>Kategori</label>
-                        <select class="form-control" name="category_id" required>
-                            <option value="">Vælg kategori</option>
-                            @foreach($categories as $category)
-                                <option value="{{ $category->id }}" {{ (string) old('category_id',$article->category_id) === (string) $category->id ? 'selected' : '' }}>{{ $category->icon }} {{ $category->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group"><label>Sortering</label><input class="form-control" type="number" name="sort_order" min="0" max="9999" value="{{ old('sort_order',$article->sort_order ?? 0) }}"></div>
-                    <div class="checkbox"><label><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" {{ old('published',$article->exists ? $article->published : true) ? 'checked' : '' }}> Publiceret</label></div>
-                    <div class="checkbox"><label><input type="hidden" name="featured" value="0"><input type="checkbox" name="featured" value="1" {{ old('featured',$article->featured) ? 'checked' : '' }}> Udvalgt artikel</label></div>
-                    @if($article->exists)
-                    <hr>
-                    <div class="text-muted small">Slug: <code>{{ $article->slug }}</code></div>
-                    <div class="text-muted small" style="margin-top:7px">Visninger: {{ number_format($article->views,0,',','.') }}</div>
-                    @if($article->published)<a class="btn btn-default btn-block" style="margin-top:14px" href="{{ route('knowledgebase.article',$article) }}" target="_blank"><i class="fa fa-external-link"></i> Se offentlig artikel</a>@endif
-                    @endif
-                </div>
-                <div class="box-footer"><button class="btn btn-primary btn-block"><i class="fa fa-save"></i> {{ $article->exists ? 'Gem artikel' : 'Opret artikel' }}</button></div>
-            </div>
-
-            <div class="box box-info">
-                <div class="box-header with-border"><h3 class="box-title">Screenshots</h3></div>
-                <div class="box-body">
-                    <p class="text-muted small">Tryk på <strong>Billede</strong> i værktøjslinjen. PNG, JPG, WEBP og GIF op til 10 MB uploades automatisk og indsættes dér, hvor markøren står.</p>
-                    <p class="text-muted small" style="margin-bottom:0">Du kan efter upload ændre teksten <code>"Billedtekst"</code> for at vise en billedtekst under screenshot'et.</p>
-                </div>
-            </div>
-
-            @if($article->exists)
-            <div class="box box-danger">
-                <div class="box-header with-border"><h3 class="box-title">Slet artikel</h3></div>
-                <div class="box-body"><p class="text-muted">Artiklen fjernes permanent fra vidensbasen.</p></div>
-                <div class="box-footer"><button type="submit" form="delete-kb-article" class="btn btn-danger btn-block" onclick="return confirm('Slet denne artikel permanent?')">Slet artikel</button></div>
-            </div>
-            @endif
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">{{ $article->exists ? 'Alle ændringer er gemt.' : 'Ikke oprettet endnu.' }}</span></p>
+            <div class="nx-st-actions"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> {{ $article->exists ? 'Gem artikel' : 'Opret artikel' }}</button></div>
         </div>
-    </div>
-</form>
+    </form>
 
-@if($article->exists)
-<form id="delete-kb-article" method="POST" action="{{ route('admin.knowledgebase.articles.delete',$article) }}">@csrf @method('DELETE')</form>
-@endif
+    @if($article->exists)
+        <form id="delete-kb-article" method="POST" action="{{ route('admin.knowledgebase.articles.delete', $article) }}">@csrf @method('DELETE')</form>
+    @endif
+</div>
 
+<script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
 <script>
 (function(){
     var editor=document.getElementById('kb-content');

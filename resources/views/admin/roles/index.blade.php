@@ -207,7 +207,7 @@
     </div>
 </div>
 
-<script src="{{ asset('js/nodexa-admin-settings.js') }}?v=2" defer></script>
+<script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
 <script>
 (function () {
     var editors = document.querySelectorAll('.nx-ro-editor');

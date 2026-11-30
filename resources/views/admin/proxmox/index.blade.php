@@ -215,5 +215,5 @@
 
 @section('footer-scripts')
     @parent
-    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=2" defer></script>
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
 @endsection
