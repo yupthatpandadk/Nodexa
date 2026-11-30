@@ -1,11 +1,8 @@
 @section('settings::notice')
     @if(config('pterodactyl.load_environment_only', false))
-        <div class="row">
-            <div class="col-xs-12">
-                <div class="alert alert-danger">
-                    Your Panel is currently configured to read settings from the environment only. You will need to set <code>APP_ENVIRONMENT_ONLY=false</code> in your environment file in order to load settings dynamically.
-                </div>
-            </div>
+        <div class="nx-st-alert nx-st-alert--bad">
+            <i class="fa fa-exclamation-triangle"></i>
+            <p><strong>Indstillinger læses kun fra miljøfilen.</strong> Sæt <code>APP_ENVIRONMENT_ONLY=false</code> i <code>.env</code> for at kunne gemme ændringer her.</p>
         </div>
     @endif
 @endsection

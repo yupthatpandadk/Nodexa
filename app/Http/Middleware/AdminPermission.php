@@ -71,6 +71,12 @@ class AdminPermission
         $area = self::AREAS[$uri[1] ?? ''] ?? null;
         $action = in_array($request->method(), ['GET', 'HEAD'], true) ? 'view' : 'manage';
 
+        // The Mail Center lives under Settings -> Mail. Delegated mail admins may
+        // open that one page; SMTP changes and the rest of Settings stay owner-only.
+        if ($area === 'settings' && $action === 'view' && count($uri) === 3 && $uri[2] === 'mail') {
+            $area = 'mail';
+        }
+
         // Node configuration and server-list pages expose Wings credentials.
         // Application API keys and updater logs are also owner-only.
         if (in_array($area, ['api', 'updates', 'settings'], true)

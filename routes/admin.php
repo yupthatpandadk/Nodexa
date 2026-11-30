@@ -119,7 +119,7 @@ Route::get('/addons', [Admin\AddonController::class, 'index'])->name('admin.addo
 Route::get('/addons/{addon}', [Admin\AddonController::class, 'show'])->name('admin.addons.show');
 Route::patch('/addons/{addon}', [Admin\AddonController::class, 'update'])->name('admin.addons.update');
 
-// Nodexa Mail Center
+// Nodexa Mail Center (shown under Settings -> Mail; old link redirects there)
 Route::get('/mail', [Admin\MailCenterController::class, 'index'])->name('admin.mail');
 Route::post('/mail/send', [Admin\MailCenterController::class, 'send'])->name('admin.mail.send');
 Route::post('/mail/vps-delivery', [Admin\MailCenterController::class, 'saveVpsDelivery'])->name('admin.mail.vps-delivery');

@@ -14,7 +14,7 @@ use Pterodactyl\Models\User;
 class RoleController extends Controller
 {
     public const PERMISSIONS = [
-        'Mail Center' => ['mail.view', 'mail.manage'],
+        'Mail (Settings → Mail)' => ['mail.view', 'mail.manage'],
         'Storefront & Billing' => ['store.view', 'store.manage'],
         'Support Tickets' => ['tickets.view', 'tickets.manage'],
         'Error Center' => ['errors.view', 'errors.manage'],

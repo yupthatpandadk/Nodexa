@@ -35,9 +35,14 @@ class MailController extends Controller
      */
     public function index(): View
     {
-        return view('admin.settings.mail', [
-            'disabled' => $this->config->get('mail.default') !== 'smtp',
-        ]);
+        return view('admin.settings.mail', array_merge(
+            \Pterodactyl\Http\Controllers\Admin\MailCenterController::data(),
+            [
+                'disabled' => $this->config->get('mail.default') !== 'smtp',
+                'canSmtp' => (bool) request()->user()?->root_admin,
+                'canManageMail' => (bool) (request()->user()?->root_admin || request()->user()?->hasPermission('mail.manage')),
+            ],
+        ));
     }
 
     /**

@@ -2,156 +2,140 @@
 @include('partials/admin.settings.nav', ['activeTab' => 'basic'])
 
 @section('title')
-    Settings
+    Indstillinger
 @endsection
 
 @section('content-header')
-    <h1>Panel Settings<small>Configure Pterodactyl to your liking.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Settings</li>
-    </ol>
 @endsection
 
 @section('content')
+@php
+    $level = (int) old('pterodactyl:auth:2fa_required', config('pterodactyl.auth.2fa_required'));
+    $canBrand = auth()->user()->root_admin || auth()->user()->hasPermission('settings.manage');
+    $customLogo = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url();
+    $customFavicon = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url();
+@endphp
+<div class="nx-st">
     @yield('settings::nav')
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Panel Settings</h3>
+
+
+    <div class="nx-st-cols">
+        <form action="{{ route('admin.settings') }}" method="POST" data-nx-dirty class="nx-st-stack">
+            @csrf
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-building-o"></i></span>
+                    <div><h2>Panel</h2><p>Navnet kunderne ser, og standardsproget.</p></div>
                 </div>
-                <form action="{{ route('admin.settings') }}" method="POST">
-                    <div class="box-body">
-                        <div class="row">
-                            <div class="form-group col-md-4">
-                                <label class="control-label">Company Name</label>
-                                <div>
-                                    <input type="text" class="form-control" name="app:name" value="{{ old('app:name', config('app.name')) }}" />
-                                    <p class="text-muted"><small>This is the name that is used throughout the panel and in emails sent to clients.</small></p>
-                                </div>
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label class="control-label">Require 2-Factor Authentication</label>
-                                <div>
-                                    <div class="btn-group" data-toggle="buttons">
-                                        @php
-                                            $level = old('pterodactyl:auth:2fa_required', config('pterodactyl.auth.2fa_required'));
-                                        @endphp
-                                        <label class="btn btn-primary @if ($level == 0) active @endif">
-                                            <input type="radio" name="pterodactyl:auth:2fa_required" autocomplete="off" value="0" @if ($level == 0) checked @endif> Not Required
-                                        </label>
-                                        <label class="btn btn-primary @if ($level == 1) active @endif">
-                                            <input type="radio" name="pterodactyl:auth:2fa_required" autocomplete="off" value="1" @if ($level == 1) checked @endif> Admin Only
-                                        </label>
-                                        <label class="btn btn-primary @if ($level == 2) active @endif">
-                                            <input type="radio" name="pterodactyl:auth:2fa_required" autocomplete="off" value="2" @if ($level == 2) checked @endif> All Users
-                                        </label>
-                                    </div>
-                                    <p class="text-muted"><small>If enabled, any account falling into the selected grouping will be required to have 2-Factor authentication enabled to use the Panel.</small></p>
-                                </div>
-                            </div>
-                            <div class="form-group col-md-4">
-                                <label class="control-label">Default Language</label>
-                                <div>
-                                    <select name="app:locale" class="form-control">
-                                        @foreach($languages as $key => $value)
-                                            <option value="{{ $key }}" @if(config('app.locale') === $key) selected @endif>{{ $value }}</option>
-                                        @endforeach
-                                    </select>
-                                    <p class="text-muted"><small>The default language to use when rendering UI components.</small></p>
-                                </div>
-                            </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-grid">
+                        <div class="nx-st-field">
+                            <label for="nx-app-name">Firmanavn</label>
+                            <input id="nx-app-name" type="text" name="app:name" value="{{ old('app:name', config('app.name')) }}" required maxlength="191">
+                            <p class="nx-st-hint">Bruges i hele panelet og i mails til kunder.</p>
+                        </div>
+                        <div class="nx-st-field">
+                            <label for="nx-locale">Standardsprog</label>
+                            <select id="nx-locale" name="app:locale">
+                                @foreach($languages as $key => $value)
+                                    <option value="{{ $key }}" @selected(old('app:locale', config('app.locale')) === $key)>{{ $value }}</option>
+                                @endforeach
+                            </select>
+                            <p class="nx-st-hint">Sproget i panelet, når brugeren ikke har valgt et.</p>
                         </div>
                     </div>
-                    <div class="box-footer">
-                        {!! csrf_field() !!}
-                        <button type="submit" name="_method" value="PATCH" class="btn btn-sm btn-primary pull-right">Save</button>
+                </div>
+            </section>
+
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-shield"></i></span>
+                    <div><h2>Totrinsbekræftelse</h2><p>Hvem skal have 2FA slået til for at bruge panelet?</p></div>
+                    @if($level > 0)<span class="nx-st-badge nx-st-badge--good"><i class="fa fa-lock"></i> Påkrævet</span>@else<span class="nx-st-badge nx-st-badge--warn"><i class="fa fa-unlock"></i> Valgfri</span>@endif
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-seg nx-st-seg--block nx-st-seg--wrap" role="radiogroup" aria-label="Kræv totrinsbekræftelse">
+                        <label><input type="radio" name="pterodactyl:auth:2fa_required" value="0" @checked($level === 0)><span><i class="fa fa-unlock"></i> Ikke påkrævet</span></label>
+                        <label><input type="radio" name="pterodactyl:auth:2fa_required" value="1" @checked($level === 1)><span><i class="fa fa-user-secret"></i> Kun admins</span></label>
+                        <label><input type="radio" name="pterodactyl:auth:2fa_required" value="2" @checked($level === 2)><span><i class="fa fa-users"></i> Alle brugere</span></label>
                     </div>
-                </form>
+                    <p class="nx-st-hint">Konti i den valgte gruppe bliver bedt om at slå 2FA til, før de kan fortsætte. Vi anbefaler mindst <strong>Kun admins</strong>.</p>
+                </div>
+            </section>
+
+            <div class="nx-st-savebar">
+                <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">Alle ændringer er gemt</span></p>
+                <div class="nx-st-actions"><button type="submit" name="_method" value="PATCH" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem ændringer</button></div>
             </div>
-        </div>
-    </div>
-    @php
-        $customLogo = app(\Pterodactyl\Services\Nodexa\LogoService::class)->url();
-    @endphp
-    <div class="box">
-        <div class="box-header with-border">
-            <h3 class="box-title"><i class="fa fa-picture-o"></i> Logo</h3>
-        </div>
-        <div class="box-body">
-            @if($errors->has('logo'))
-                <div class="alert alert-danger">{{ $errors->first('logo') }}</div>
-            @endif
-            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px">
-                <div style="display:flex;align-items:center;justify-content:center;width:110px;height:76px;border:1px solid var(--nx-border,rgba(128,128,128,.35));border-radius:12px;padding:8px">
-                    @if($customLogo)
-                        <img src="{{ $customLogo }}" alt="Nuværende logo" style="max-width:100%;max-height:100%;object-fit:contain">
-                    @else
-                        <span class="nodexa-brand-mark">N</span>
+        </form>
+
+        <div class="nx-st-stack">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-picture-o"></i></span>
+                    <div><h2>Logo</h2><p>Admin, serverpanel, login og hjemmeside.</p></div>
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-brand">
+                        <div class="nx-st-brand-preview">
+                            @if($customLogo)<img src="{{ $customLogo }}" alt="Nuværende logo">@else<span class="nodexa-brand-mark">N</span>@endif
+                        </div>
+                        <div><strong>{{ $customLogo ? 'Eget logo' : 'Standard-logo' }}</strong><p>Favicon ændres ikke af logoet.</p></div>
+                    </div>
+                    @if($canBrand)
+                        <form id="nx-logo-form" method="POST" action="{{ route('admin.settings.logo.update') }}" enctype="multipart/form-data">
+                            @csrf
+                            <label class="nx-st-drop">
+                                <i class="fa fa-cloud-upload"></i>
+                                <span><strong data-nx-file>Vælg eller træk et billede hertil</strong><small>PNG, JPG eller WebP · maks. 2 MB · 2048 × 2048 px</small></span>
+                                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" required aria-label="Upload nyt logo">
+                            </label>
+                        </form>
+                            <div class="nx-st-actions" style="margin-top:12px">
+                                <button type="submit" form="nx-logo-form" class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-upload"></i> Gem logo</button>
+                                @if($customLogo)
+                                    <form method="POST" action="{{ route('admin.settings.logo.reset') }}">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="nx-st-btn nx-st-btn--ghost nx-st-btn--sm"><i class="fa fa-undo"></i> Gendan standard</button>
+                                    </form>
+                                @endif
+                            </div>
                     @endif
                 </div>
-                <div>
-                    <strong>{{ $customLogo ? 'Brugerdefineret logo' : 'Standard-logo' }}</strong>
-                    <p class="text-muted" style="margin:5px 0">Vises i adminpanelet, serverpanelet, login og på hjemmesiden. Favicon ændres ikke.</p>
+            </section>
+
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-bookmark-o"></i></span>
+                    <div><h2>Favicon</h2><p>Ikonet i browserfanen.</p></div>
                 </div>
-            </div>
-            @if(auth()->user()->root_admin || auth()->user()->hasPermission('settings.manage'))
-                <form method="POST" action="{{ route('admin.settings.logo.update') }}" enctype="multipart/form-data">
-                    @csrf
-                    <div class="form-group">
-                        <label for="nodexa-logo-file">Upload nyt logo</label>
-                        <input id="nodexa-logo-file" class="form-control" type="file" name="logo" accept="image/png,image/jpeg,image/webp" required>
-                        <p class="help-block">PNG, JPG eller WebP. Maks. 2 MB og 2048 × 2048 pixels. Transparent PNG anbefales.</p>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-brand">
+                        <div class="nx-st-brand-preview nx-st-brand-preview--sq"><img src="{{ $customFavicon ?: asset('favicons/favicon-32x32.png') }}" alt="Nuværende favicon"></div>
+                        <div><strong>{{ $customFavicon ? 'Eget favicon' : 'Standard-favicon' }}</strong><p>Bruges på admin, kontrolpanel og hjemmeside.</p></div>
                     </div>
-                    <button type="submit" class="btn btn-primary"><i class="fa fa-upload"></i> Gem logo</button>
-                </form>
-                @if($customLogo)
-                    <form method="POST" action="{{ route('admin.settings.logo.reset') }}" style="margin-top:12px">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-default"><i class="fa fa-undo"></i> Gendan standard-logo</button>
-                    </form>
-                @endif
-            @endif
+                    @if($canBrand)
+                        <form id="nx-favicon-form" method="POST" action="{{ route('admin.settings.favicon.update') }}" enctype="multipart/form-data">
+                            @csrf
+                            <label class="nx-st-drop">
+                                <i class="fa fa-cloud-upload"></i>
+                                <span><strong data-nx-file>Vælg eller træk et billede hertil</strong><small>Kvadratisk PNG 64 × 64 anbefales · maks. 512 KB</small></span>
+                                <input type="file" name="favicon" accept="image/png,image/jpeg,image/webp" required aria-label="Upload nyt favicon">
+                            </label>
+                        </form>
+                            <div class="nx-st-actions" style="margin-top:12px">
+                                <button type="submit" form="nx-favicon-form" class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-upload"></i> Gem favicon</button>
+                                @if($customFavicon)
+                                    <form method="POST" action="{{ route('admin.settings.favicon.reset') }}">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="nx-st-btn nx-st-btn--ghost nx-st-btn--sm"><i class="fa fa-undo"></i> Gendan standard</button>
+                                    </form>
+                                @endif
+                            </div>
+                    @endif
+                </div>
+            </section>
         </div>
     </div>
-    @php
-        $customFavicon = app(\Pterodactyl\Services\Nodexa\FaviconService::class)->url();
-    @endphp
-    <div class="box">
-        <div class="box-header with-border">
-            <h3 class="box-title"><i class="fa fa-picture-o"></i> Favicon</h3>
-        </div>
-        <div class="box-body">
-            @if($errors->has('favicon'))
-                <div class="alert alert-danger">{{ $errors->first('favicon') }}</div>
-            @endif
-            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:18px">
-                <img src="{{ $customFavicon ?: asset('favicons/favicon-32x32.png') }}" alt="Nuværende favicon" width="64" height="64" style="object-fit:contain;border:1px solid var(--nx-border,rgba(128,128,128,.35));border-radius:12px;padding:8px">
-                <div>
-                    <strong>{{ $customFavicon ? 'Brugerdefineret favicon' : 'Standard-favicon' }}</strong>
-                    <p class="text-muted" style="margin:5px 0">Vises i browserfaner på adminpanelet, kontrolpanelet og hjemmesiden.</p>
-                </div>
-            </div>
-            @if(auth()->user()->root_admin || auth()->user()->hasPermission('settings.manage'))
-                <form method="POST" action="{{ route('admin.settings.favicon.update') }}" enctype="multipart/form-data">
-                    @csrf
-                    <div class="form-group">
-                        <label for="nodexa-favicon-file">Upload nyt favicon</label>
-                        <input id="nodexa-favicon-file" class="form-control" type="file" name="favicon" accept="image/png,image/jpeg,image/webp" required>
-                        <p class="help-block">PNG, JPG eller WebP. Maks. 512 KB og 512 × 512 pixels. Et kvadratisk PNG på 64 × 64 anbefales.</p>
-                    </div>
-                    <button type="submit" class="btn btn-primary"><i class="fa fa-upload"></i> Gem favicon</button>
-                </form>
-                @if($customFavicon)
-                    <form method="POST" action="{{ route('admin.settings.favicon.reset') }}" style="margin-top:12px">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="btn btn-default"><i class="fa fa-undo"></i> Gendan standard-favicon</button>
-                    </form>
-                @endif
-            @endif
-        </div>
-    </div>
+</div>
 @endsection
