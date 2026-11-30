@@ -44,6 +44,9 @@ class SiteAccessController extends Controller
             'maintenanceTitle' => $this->settings->get(self::PREFIX . 'maintenance_title', 'Vi vedligeholder Nodexa'),
             'maintenanceMessage' => $this->settings->get(self::PREFIX . 'maintenance_message', 'Vi arbejder på platformen og er tilbage så hurtigt som muligt.'),
             'timezone' => config('app.timezone'),
+            // Minutes east of UTC for the panel timezone, so the page can treat
+            // the datetime-local value as panel time (not the browser's).
+            'tzOffset' => Carbon::now(config('app.timezone'))->utcOffset(),
         ]);
     }
 

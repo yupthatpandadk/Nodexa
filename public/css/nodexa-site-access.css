@@ -1,0 +1,40 @@
+/* Nodexa Countdown & Maintenance (V3). Builds on nodexa-admin-settings.css. */
+.nx-sa-state { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 22px; margin: 0 0 18px; border: 1px solid var(--st-line); border-radius: 18px; background: radial-gradient(120% 140% at 0% 0%, var(--sa-glow, rgba(74,222,128,.13)), transparent 55%), var(--st-card); transition: border-color .2s; }
+.nx-sa-state > div { flex: 1; min-width: 200px; }
+.nx-sa-state small { display: block; color: var(--st-dim); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.nx-sa-state h2 { margin: 2px 0; font-size: 20px; font-weight: 750; letter-spacing: -.02em; color: var(--st-text); }
+.nx-sa-state p { margin: 0; color: var(--st-muted); }
+.nx-sa-state-icon { display: grid; place-items: center; flex: 0 0 52px; width: 52px; height: 52px; border-radius: 16px; background: var(--sa-soft, rgba(74,222,128,.14)); color: var(--sa-color, #4ade80); font-size: 21px; }
+.nx-sa-state[data-state=maintenance] { --sa-glow: rgba(250,204,21,.14); --sa-soft: rgba(250,204,21,.14); --sa-color: #facc15; border-color: rgba(250,204,21,.35); }
+.nx-sa-state[data-state=countdown] { --sa-glow: color-mix(in srgb, var(--st-accent) 18%, transparent); --sa-soft: var(--st-accent-soft); --sa-color: var(--st-accent); border-color: color-mix(in srgb, var(--st-accent) 40%, transparent); }
+.nx-sa-icon--mt { background: rgba(250,204,21,.12); color: #facc15; }
+.nx-sa-mode.is-on { border-color: var(--st-line2); }
+.nx-sa-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.nx-sa-warn { color: var(--st-warn) !important; }
+.nx-sa-side { position: sticky; top: 16px; }
+
+.nx-sa-screen { border: 1px solid var(--st-line); border-radius: 14px; overflow: hidden; background: #050507; }
+.nx-sa-screen-bar { display: flex; align-items: center; gap: 5px; padding: 9px 12px; background: #111114; border-bottom: 1px solid var(--st-line); }
+.nx-sa-screen-bar i { width: 8px; height: 8px; border-radius: 50%; background: #3f3f46; }
+.nx-sa-screen-bar span { margin-left: 8px; padding: 2px 10px; border-radius: 6px; background: #09090b; color: var(--st-dim); font-size: 11px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-sa-screen-body { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 300px; padding: 28px 20px; text-align: center; background: radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--sa-c, var(--st-accent)) 20%, transparent), transparent 70%); }
+.nx-sa-screen[data-show=maintenance] { --sa-c: #facc15; }
+.nx-sa-screen-brand { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; color: #fafafa; font-weight: 800; }
+.nx-sa-screen-brand b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--st-accent); color: #1c0a00; font-size: 12px; }
+.nx-sa-screen-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--sa-c) 45%, transparent); color: var(--sa-c); font-size: 11px; font-weight: 700; }
+.nx-sa-screen h3 { margin: 12px 0 6px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: #fafafa; overflow-wrap: anywhere; }
+.nx-sa-screen p { margin: 0; max-width: 34ch; color: #a1a1aa; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.nx-sa-screen [data-for] { display: none; }
+.nx-sa-screen[data-show=maintenance] [data-for=maintenance], .nx-sa-screen[data-show=countdown] [data-for=countdown] { display: flex; }
+.nx-sa-clock { gap: 8px; margin-top: 18px; }
+.nx-sa-clock.is-empty { display: none !important; }
+.nx-sa-clock div { width: 58px; padding: 9px 0; border-radius: 10px; background: #111114; border: 1px solid var(--st-line); }
+.nx-sa-clock strong { display: block; font-size: 20px; font-weight: 800; color: #fafafa; font-variant-numeric: tabular-nums; }
+.nx-sa-clock small { display: block; color: var(--st-dim); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.nx-sa-screen-dots { gap: 6px; margin-top: 20px; }
+.nx-sa-screen-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--sa-c); animation: nx-sa-dot 1.2s infinite ease-in-out; }
+.nx-sa-screen-dots span:nth-child(2) { animation-delay: .15s; } .nx-sa-screen-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes nx-sa-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .nx-sa-screen-dots span { animation: none; opacity: .7; } }
+@media (max-width: 1100px) { .nx-sa-side { position: static; } }
+@media (max-width: 767px) { .nx-sa-state .nx-st-btn { width: 100%; } .nx-sa-clock div { width: 52px; } }

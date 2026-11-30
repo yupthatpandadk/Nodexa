@@ -1,6 +1,18 @@
 {
-  "latest": "1.9.9",
+  "latest": "1.10.0",
   "releases": [
+    {
+      "version": "1.10.0",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nyt Countdown & Maintenance",
+      "changes": [
+        "Countdown & Maintenance har fået nyt design med en statusbanner, der viser hvad besøgende ser lige nu: åben side, countdown eller maintenance.",
+        "Live forhåndsvisning af besøgssiden med titel, besked og en nedtælling, der tæller ned i realtid.",
+        "Hurtigvalg til sluttidspunkt (+1 time, +1 dag, +1 uge, +30 dage), tegntæller og en advarsel, når sluttidspunktet er passeret.",
+        "Kortene viser om tilstanden vises, er slået fra eller er tilsidesat af Maintenance, og der bedes om bekræftelse, før Maintenance slås til."
+      ]
+    },
     {
       "version": "1.9.9",
       "date": "2026-11-30",
