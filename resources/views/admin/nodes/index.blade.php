@@ -1,104 +1,119 @@
 @extends('layouts.admin')
 
 @section('title')
-    List Nodes
-@endsection
-
-@section('scripts')
-    @parent
-    {!! Theme::css('vendor/fontawesome/animation.min.css') !!}
+    Nodes
 @endsection
 
 @section('content-header')
-    <h1>Nodes<small>All nodes available on the system.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Nodes</li>
-    </ol>
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title">Node List</h3>
-                <div class="box-tools search01">
-                    <form action="{{ route('admin.nodes') }}" method="GET">
-                        <div class="input-group input-group-sm">
-                            <input type="text" name="filter[name]" class="form-control pull-right" value="{{ request()->input('filter.name') }}" placeholder="Search Nodes">
-                            <div class="input-group-btn">
-                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
-                                <a href="{{ route('admin.nodes.new') }}"><button type="button" class="btn btn-sm btn-primary" style="border-radius: 0 3px 3px 0;margin-left:-1px;">Create New</button></a>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            <div class="box-body table-responsive no-padding">
-                <table class="table table-hover">
-                    <tbody>
-                        <tr>
-                            <th></th>
-                            <th>Name</th>
-                            <th>Location</th>
-                            <th>Memory</th>
-                            <th>Disk</th>
-                            <th class="text-center">Servers</th>
-                            <th class="text-center">SSL</th>
-                            <th class="text-center">Public</th>
-                        </tr>
-                        @foreach ($nodes as $node)
-                            <tr>
-                                <td class="text-center text-muted left-icon" data-action="ping" data-location="{{ route('admin.nodes.health', $node->id) }}"><i class="fa fa-fw fa-refresh fa-spin"></i></td>
-                                <td>{!! $node->maintenance_mode ? '<span class="label label-warning"><i class="fa fa-wrench"></i></span> ' : '' !!}<a href="{{ route('admin.nodes.view', $node->id) }}">{{ $node->name }}</a></td>
-                                <td>{{ $node->location->short }}</td>
-                                <td>{{ $node->memory }} MiB</td>
-                                <td>{{ $node->disk }} MiB</td>
-                                <td class="text-center">{{ $node->servers_count }}</td>
-                                <td class="text-center" style="color:{{ ($node->scheme === 'https') ? '#50af51' : '#d9534f' }}"><i class="fa fa-{{ ($node->scheme === 'https') ? 'lock' : 'unlock' }}"></i></td>
-                                <td class="text-center"><i class="fa fa-{{ ($node->public) ? 'eye' : 'eye-slash' }}"></i></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            @if($nodes->hasPages())
-                <div class="box-footer with-border">
-                    <div class="col-md-12 text-center">{!! $nodes->appends(['query' => Request::input('query')])->render() !!}</div>
-                </div>
-            @endif
+@php
+    $size = function ($mib) {
+        $mib = (int) $mib;
+        if ($mib >= 1048576) return rtrim(rtrim(number_format($mib / 1048576, 1, ',', '.'), '0'), ',') . ' TiB';
+        if ($mib >= 1024) return rtrim(rtrim(number_format($mib / 1024, 1, ',', '.'), '0'), ',') . ' GiB';
+        return $mib . ' MiB';
+    };
+    $filter = request()->input('filter.name');
+@endphp
+@include('partials.admin.manage-assets')
+
+<div class="nx-st nx-db nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Nodes</span></div>
+            <h1>Nodes</h1>
+            <p>Maskinerne der kører Wings og kundernes servere.</p>
         </div>
+        <a href="{{ route('admin.nodes.new') }}" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-plus"></i> Ny node</a>
     </div>
+
+    <div class="nx-db-kpis">
+        <div class="nx-db-kpi"><i class="fa fa-sitemap"></i><span><small>Nodes</small><strong>{{ $nodes->total() }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-heartbeat"></i><span><small>Online</small><strong id="nx-nodes-online">…</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-gamepad"></i><span><small>Servere</small><strong>{{ $nodes->sum('servers_count') }}</strong></span></div>
+    </div>
+
+    <div class="nx-mg-toolbar">
+        <form action="{{ route('admin.nodes') }}" method="GET" class="nx-mg-search" role="search">
+            <div class="nx-st-input-icon"><i class="fa fa-search"></i><input type="search" name="filter[name]" value="{{ $filter }}" placeholder="Søg på navn"></div>
+            <button type="submit" class="nx-st-btn">Søg</button>
+            @if($filter)<a href="{{ route('admin.nodes') }}" class="nx-st-btn nx-st-btn--ghost">Ryd</a>@endif
+        </form>
+    </div>
+
+    @if($nodes->isEmpty())
+        <section class="nx-st-card"><div class="nx-st-card-body"><div class="nx-db-empty">
+            <span><i class="fa fa-sitemap"></i></span>
+            <h2>{{ $filter ? 'Ingen nodes matcher' : 'Ingen nodes endnu' }}</h2>
+            <p>{{ $filter ? 'Prøv et andet navn.' : 'Tilføj din første node for at kunne oprette servere.' }}</p>
+            @unless($filter)<a href="{{ route('admin.nodes.new') }}" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-plus"></i> Ny node</a>@endunless
+        </div></div></section>
+    @else
+        <div class="nx-mg-list">
+            @foreach($nodes as $node)
+                <div class="nx-mg-row nx-mg-row--node">
+                    <div class="nx-mg-main">
+                        <span class="nx-mg-icon" data-ping="{{ route('admin.nodes.health', $node->id) }}" title="Tjekker…"><span class="nx-mg-dot is-wait"></span></span>
+                        <span>
+                            <strong><a href="{{ route('admin.nodes.view', $node->id) }}">{{ $node->name }}</a></strong>
+                            <small data-ping-text>{{ $node->fqdn }}</small>
+                        </span>
+                    </div>
+                    <div class="nx-mg-cell"><small>Location</small><span>{{ $node->location->short }}</span></div>
+                    <div class="nx-mg-cell"><small>RAM · Disk</small><span>{{ $size($node->memory) }} · {{ $size($node->disk) }}</span></div>
+                    <div class="nx-mg-cell"><small>Servere</small><a href="{{ route('admin.nodes.view.servers', $node->id) }}">{{ $node->servers_count }}</a></div>
+                    <div class="nx-mg-chips">
+                        @if($node->maintenance_mode)<span class="nx-mg-pill nx-mg-pill--warn"><i class="fa fa-wrench"></i> Vedligehold</span>@endif
+                        <span class="nx-mg-pill nx-mg-pill--{{ $node->scheme === 'https' ? 'good' : 'bad' }}"><i class="fa fa-{{ $node->scheme === 'https' ? 'lock' : 'unlock' }}"></i> {{ $node->scheme === 'https' ? 'SSL' : 'Ingen SSL' }}</span>
+                        <span class="nx-mg-pill nx-mg-pill--mute"><i class="fa fa-{{ $node->public ? 'eye' : 'eye-slash' }}"></i> {{ $node->public ? 'Offentlig' : 'Privat' }}</span>
+                    </div>
+                    <div class="nx-mg-actions"><a href="{{ route('admin.nodes.view', $node->id) }}" class="nx-st-btn nx-st-btn--sm">Åbn <i class="fa fa-angle-right"></i></a></div>
+                </div>
+            @endforeach
+        </div>
+        @if($nodes->hasPages())
+            <div class="nx-mg-pages">{!! $nodes->appends(['filter' => request()->input('filter')])->render() !!}</div>
+        @endif
+    @endif
 </div>
 @endsection
 
 @section('footer-scripts')
     @parent
     <script>
-    (function pingNodes() {
-        $('td[data-action="ping"]').each(function(i, element) {
-            $.ajax({
-                type: 'GET',
-                url: $(element).data('location'),
-                timeout: 7000
-            }).done(function (data) {
-                $(element).find('i').tooltip({
-                    title: data.version ? 'Online · Wings v' + data.version : 'Online',
-                });
-                $(element).removeClass('text-muted').find('i').removeClass().addClass('fa fa-fw fa-heartbeat faa-pulse animated').css('color', '#50af51');
-            }).fail(function (error) {
-                var errorText = 'Offline · Panel cannot reach Wings.';
-                try {
-                    errorText = error.responseJSON.errors[0].detail || errorText;
-                } catch (ex) {}
-
-                $(element).removeClass('text-muted').find('i').removeClass().addClass('fa fa-fw fa-heart-o').css('color', '#d9534f');
-                $(element).find('i').tooltip({ title: errorText });
+    (function () {
+        var cells = document.querySelectorAll('[data-ping]');
+        var online = document.getElementById('nx-nodes-online');
+        function ping() {
+            var done = 0, up = 0;
+            if (!cells.length) { online.textContent = '0/0'; return; }
+            cells.forEach(function (cell) {
+                var dot = cell.querySelector('.nx-mg-dot');
+                var text = cell.parentNode.querySelector('[data-ping-text]');
+                var fqdn = text.getAttribute('data-fqdn') || text.textContent;
+                text.setAttribute('data-fqdn', fqdn);
+                $.ajax({ type: 'GET', url: cell.getAttribute('data-ping'), timeout: 7000 })
+                    .done(function (data) {
+                        up++;
+                        dot.className = 'nx-mg-dot is-ok';
+                        cell.title = data.version ? 'Online · Wings v' + data.version : 'Online';
+                        text.textContent = fqdn + (data.version ? ' · Wings ' + data.version : '');
+                    })
+                    .fail(function (error) {
+                        var msg = 'Offline · panelet kan ikke nå Wings.';
+                        try { msg = error.responseJSON.errors[0].detail || msg; } catch (e) {}
+                        dot.className = 'nx-mg-dot is-bad';
+                        cell.title = msg;
+                        text.textContent = 'Offline · ' + fqdn;
+                    })
+                    .always(function () {
+                        if (++done === cells.length) { online.textContent = up + '/' + cells.length; setTimeout(ping, 15000); }
+                    });
             });
-        }).promise().done(function () {
-            setTimeout(pingNodes, 10000);
-        });
+        }
+        ping();
     })();
     </script>
 @endsection

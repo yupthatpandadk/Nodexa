@@ -1,79 +1,70 @@
 @extends('layouts.admin')
 
 @section('title')
-    List Users
+    Users
 @endsection
 
 @section('content-header')
-    <h1>Users<small>All registered users on the system.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Users</li>
-    </ol>
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-xs-12">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title">User List</h3>
-                <div class="box-tools search01">
-                    <form action="{{ route('admin.users') }}" method="GET">
-                        <div class="input-group input-group-sm">
-                            <input type="text" name="filter[email]" class="form-control pull-right" value="{{ request()->input('filter.email') }}" placeholder="Search">
-                            <div class="input-group-btn">
-                                <button type="submit" class="btn btn-default"><i class="fa fa-search"></i></button>
-                                <a href="{{ route('admin.users.new') }}"><button type="button" class="btn btn-sm btn-primary" style="border-radius: 0 3px 3px 0;margin-left:-1px;">Create New</button></a>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-            <div class="box-body table-responsive no-padding">
-                <table class="table table-hover">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Email</th>
-                            <th>Client Name</th>
-                            <th>Username</th>
-                            <th class="text-center">2FA</th>
-                            <th class="text-center"><span data-toggle="tooltip" data-placement="top" title="Servers that this user is marked as the owner of.">Servers Owned</span></th>
-                            <th class="text-center"><span data-toggle="tooltip" data-placement="top" title="Servers that this user can access because they are marked as a subuser.">Can Access</span></th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($users as $user)
-                            <tr class="align-middle">
-                                <td><code>{{ $user->id }}</code></td>
-                                <td><a href="{{ route('admin.users.view', $user->id) }}">{{ $user->email }}</a> @if($user->root_admin)<i class="fa fa-star text-yellow"></i>@endif</td>
-                                <td>{{ $user->name_last }}, {{ $user->name_first }}</td>
-                                <td>{{ $user->username }}</td>
-                                <td class="text-center">
-                                    @if($user->use_totp)
-                                        <i class="fa fa-lock text-green"></i>
-                                    @else
-                                        <i class="fa fa-unlock text-red"></i>
-                                    @endif
-                                </td>
-                                <td class="text-center">
-                                    <a href="{{ route('admin.servers', ['filter[owner_id]' => $user->id]) }}">{{ $user->servers_count }}</a>
-                                </td>
-                                <td class="text-center">{{ $user->subuser_of_count }}</td>
-                                <td class="text-center"><img src="https://www.gravatar.com/avatar/{{ md5(strtolower($user->email)) }}?s=100" style="height:20px;" class="img-circle" /></td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-            @if($users->hasPages())
-                <div class="box-footer with-border">
-                    <div class="col-md-12 text-center">{!! $users->appends(['query' => Request::input('query')])->render() !!}</div>
-                </div>
-            @endif
+@php
+    $filter = request()->input('filter.email');
+    $palette = ['#f97316', '#60a5fa', '#4ade80', '#facc15', '#c084fc', '#f472b6', '#2dd4bf', '#fb7185'];
+@endphp
+@include('partials.admin.manage-assets')
+
+<div class="nx-st nx-db nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Users</span></div>
+            <h1>Users</h1>
+            <p>Alle konti på panelet. Tryk på en bruger for at redigere eller tildele roller.</p>
         </div>
+        <a href="{{ route('admin.users.new') }}" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-user-plus"></i> Ny bruger</a>
     </div>
+
+    <div class="nx-mg-toolbar">
+        <form action="{{ route('admin.users') }}" method="GET" class="nx-mg-search" role="search">
+            <div class="nx-st-input-icon"><i class="fa fa-search"></i><input type="search" name="filter[email]" value="{{ $filter }}" placeholder="Søg på e-mail"></div>
+            <button type="submit" class="nx-st-btn">Søg</button>
+            @if($filter)<a href="{{ route('admin.users') }}" class="nx-st-btn nx-st-btn--ghost">Ryd</a>@endif
+        </form>
+        <span class="nx-mg-count">{{ $users->total() }} {{ $users->total() === 1 ? 'bruger' : 'brugere' }}</span>
+    </div>
+
+    @if($users->isEmpty())
+        <section class="nx-st-card"><div class="nx-st-card-body"><div class="nx-db-empty">
+            <span><i class="fa fa-users"></i></span>
+            <h2>{{ $filter ? 'Ingen brugere matcher' : 'Ingen brugere endnu' }}</h2>
+            <p>{{ $filter ? 'Prøv en anden e-mail.' : 'Opret den første bruger.' }}</p>
+        </div></div></section>
+    @else
+        <div class="nx-mg-list">
+            @foreach($users as $user)
+                @php $full = trim($user->name_first . ' ' . $user->name_last); @endphp
+                <div class="nx-mg-row nx-mg-row--user">
+                    <div class="nx-mg-main">
+                        <span class="nx-mg-avatar" style="background:{{ $palette[$user->id % count($palette)] }}">{{ mb_substr($user->name_first ?: $user->username, 0, 1) }}{{ mb_substr($user->name_last, 0, 1) }}</span>
+                        <span>
+                            <strong><a href="{{ route('admin.users.view', $user->id) }}">{{ $full ?: $user->username }}</a></strong>
+                            <small>{{ $user->email }}</small>
+                        </span>
+                    </div>
+                    <div class="nx-mg-cell"><small>Brugernavn</small><span>{{ $user->username }}</span></div>
+                    <div class="nx-mg-chips">
+                        @if($user->root_admin)<span class="nx-mg-pill nx-mg-pill--warn"><i class="fa fa-star"></i> Admin</span>@endif
+                        @if($user->use_totp)<span class="nx-mg-pill nx-mg-pill--good"><i class="fa fa-lock"></i> 2FA</span>@else<span class="nx-mg-pill nx-mg-pill--mute" title="Totrinsbekræftelse er ikke slået til"><i class="fa fa-unlock"></i> Ingen 2FA</span>@endif
+                    </div>
+                    <div class="nx-mg-cell" title="Servere brugeren ejer"><small>Ejer</small><a href="{{ route('admin.servers', ['filter[owner_id]' => $user->id]) }}">{{ $user->servers_count }}</a></div>
+                    <div class="nx-mg-cell" title="Servere brugeren har adgang til som subuser"><small>Adgang</small><span>{{ $user->subuser_of_count }}</span></div>
+                    <div class="nx-mg-actions"><a href="{{ route('admin.users.view', $user->id) }}" class="nx-st-btn nx-st-btn--sm">Åbn <i class="fa fa-angle-right"></i></a></div>
+                </div>
+            @endforeach
+        </div>
+        @if($users->hasPages())
+            <div class="nx-mg-pages">{!! $users->appends(['filter' => request()->input('filter')])->render() !!}</div>
+        @endif
+    @endif
 </div>
 @endsection

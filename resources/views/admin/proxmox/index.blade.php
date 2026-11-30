@@ -1,242 +1,219 @@
 @extends('layouts.admin')
 @section('title', 'Proxmox VE')
 @section('content-header')
-<h1>Proxmox VE <small>Forbind dine egne hypervisorer til Nodexa</small></h1>
-<ol class="breadcrumb">
-    <li><a href="{{ route('admin.index') }}">Admin</a></li>
-    <li class="active">Proxmox VE</li>
-</ol>
 @endsection
 
 @section('content')
-<div class="alert" style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:#12283e;border:1px solid #2e5678;color:#d6eaff;border-radius:9px;padding:13px 17px">
-    <div><strong><i class="fa fa-clone"></i> VM Templates</strong><div style="font-size:12px;color:#a5bfd7;margin-top:4px">Vælg Ubuntu, Debian, Linux eller Windows Server, og opret en ny VM direkte via Nodexa.</div></div>
-    <a href="{{ route('admin.proxmox.templates') }}" class="btn btn-primary btn-sm"><i class="fa fa-th-large"></i> Åbn VM Templates →</a>
-</div>
-@if(session('success'))
-    <div class="alert alert-success"><i class="fa fa-check-circle"></i> {{ session('success') }}</div>
-@endif
-@if($errors->any())
-    <div class="alert alert-danger"><i class="fa fa-exclamation-circle"></i> {{ $errors->first() }}</div>
-@endif
+@php
+    $gb = fn ($b) => number_format(((float) $b) / 1073741824, 1, ',', '.');
+    $pct = fn ($used, $total) => $total > 0 ? min(100, round($used / $total * 100)) : 0;
+@endphp
+@include('partials.admin.manage-assets')
 
-@if(!$ready)
-    <div class="alert alert-warning">
-        <strong>Databaseopdatering mangler.</strong>
-        Kør Nodexas normale opdatering, eller <code>php artisan migrate --force</code>, for at aktivere Proxmox-integrationer.
-    </div>
-@else
-<div class="row">
-    <div class="col-md-5">
-        <div class="box box-primary">
-            <div class="box-header with-border">
-                <h3 class="box-title"><i class="fa fa-plug"></i> Tilslut Proxmox</h3>
-            </div>
-            <form method="POST" action="{{ route('admin.proxmox.store') }}" autocomplete="off">
-                @csrf
-                <div class="box-body">
-                    <div class="form-group">
-                        <label for="pve-name">Navn på forbindelse</label>
-                        <input id="pve-name" class="form-control" type="text" name="name" value="{{ old('name') }}" placeholder="Proxmox – Produktion" maxlength="120" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="pve-endpoint">Proxmox API-adresse</label>
-                        <input id="pve-endpoint" class="form-control" type="url" name="endpoint" value="{{ old('endpoint') }}" placeholder="https://pve.domaene.dk:8006" maxlength="255" required>
-                        <p class="help-block">Brug HTTPS og port 8006. Du kan også anvende en HTTPS-reverse-proxy på port 443. Private netværksadresser understøttes, hvis Nodexa-serveren kan nå dem.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="pve-token-id">API-token ID</label>
-                        <input id="pve-token-id" class="form-control" type="text" name="token_id" value="{{ old('token_id') }}" placeholder="nodexa@pve!monitoring" maxlength="255" spellcheck="false" required>
-                        <p class="help-block">Opret et token under <strong>Datacenter → Permissions → API Tokens</strong>. Giv den tilhørende bruger og tokenet læserettigheder, fx <code>PVEAuditor</code>.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="pve-token-secret">API-token secret</label>
-                        <input id="pve-token-secret" class="form-control" type="password" name="token_secret" autocomplete="new-password" placeholder="Indsæt token-secret" maxlength="5000" required>
-                        <p class="help-block"><i class="fa fa-lock"></i> Gemmes krypteret på serveren. Secret vises aldrig igen.</p>
-                    </div>
-                    <div class="checkbox">
-                        <label><input type="checkbox" name="verify_tls" value="1" {{ old('verify_tls', '1') ? 'checked' : '' }}> Verificér TLS-certifikat (anbefalet)</label>
-                    </div>
-                    <p class="help-block">Hvis du bruger Proxmox' selvsignerede standardcertifikat, anbefaler vi at opsætte et gyldigt certifikat. Fravælg kun certifikatkontrol, hvis du forstår sikkerhedsrisikoen, og forbindelsen går over et betroet netværk.</p>
-                </div>
-                <div class="box-footer">
-                    <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-save"></i> Gem Proxmox-forbindelse</button>
-                </div>
-            </form>
-        </div>
-        <div class="box box-default">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-shield"></i> Adgang og sikkerhed</h3></div>
-            <div class="box-body">
-                <p>Denne integration er kun tilgængelig for Nodexas ejeradministrator. Den påvirker ikke dine eksisterende kunde-VPS'er.</p>
-                <p>Brug et dedikeret Proxmox-token med <strong>Privilege Separation</strong> og så få rettigheder som muligt. Undgå at bruge root-token med fulde rettigheder.</p>
-                <p class="text-muted" style="margin-bottom:0">Version 1 er <strong>læsebeskyttet</strong>: forbindelsestest, noder og VM/LXC-overblik. Start, stop, oprettelse og sletning kræver særskilt implementering og sikkerhedskontrol.</p>
-            </div>
+<div class="nx-st nx-db nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Proxmox VE</span></div>
+            <h1>Proxmox VE</h1>
+            <p>Forbind dine egne hypervisorer og se noder, VM'er og containere i Nodexa.</p>
         </div>
     </div>
-    <div class="col-md-7">
-        <div class="box box-success">
-            <div class="box-header with-border">
-                <h3 class="box-title"><i class="fa fa-server"></i> Forbundne Proxmox-systemer</h3>
-                <span class="badge pull-right">{{ $connections->count() }}</span>
-            </div>
-            <div class="box-body">
+
+    <div class="nx-pve-banner">
+        <div><strong><i class="fa fa-clone"></i> VM Templates</strong><p>Vælg Ubuntu, Debian, Linux eller Windows Server og opret en ny VM direkte fra Nodexa.</p></div>
+        <a href="{{ route('admin.proxmox.templates') }}" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-th-large"></i> Åbn VM Templates</a>
+    </div>
+
+    @if(session('success'))
+        <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check-circle"></i><p><strong>{{ session('success') }}</strong></p></div>
+    @endif
+    @if($errors->any())
+        <div class="nx-st-alert nx-st-alert--bad"><i class="fa fa-exclamation-circle"></i><p>{{ $errors->first() }}</p></div>
+    @endif
+
+    @if(!$ready)
+        <div class="nx-st-alert nx-st-alert--warn"><i class="fa fa-database"></i><p><strong>Databaseopdatering mangler.</strong> Kør Nodexas normale opdatering eller <code>php artisan migrate --force</code> for at aktivere Proxmox.</p></div>
+    @else
+        <div class="nx-db-kpis">
+            <div class="nx-db-kpi"><i class="fa fa-plug"></i><span><small>Forbindelser</small><strong>{{ $connections->count() }}</strong></span></div>
+            <div class="nx-db-kpi"><i class="fa fa-sitemap"></i><span><small>Noder</small><strong>{{ $connections->sum(fn ($c) => count($c->nodes ?? [])) }}</strong></span></div>
+            <div class="nx-db-kpi"><i class="fa fa-desktop"></i><span><small>VM'er / LXC</small><strong>{{ $connections->sum(fn ($c) => count($c->guests ?? [])) }}</strong></span></div>
+        </div>
+
+        <div class="nx-st-cols">
+            {{-- Connections --}}
+            <div class="nx-st-stack">
                 @forelse($connections as $connection)
-                    <div class="pve-connection" id="proxmox-{{ $connection->id }}">
-                        <div class="pve-connection-heading">
-                            <div>
-                                <strong>{{ $connection->name }}</strong>
-                                <small>{{ $connection->endpoint }}</small>
+                    @php
+                        [$label, $tone] = !$connection->enabled ? ['Deaktiveret', 'mute']
+                            : ($connection->status === 'connected' ? ['Forbundet', 'good']
+                            : ($connection->status === 'error' ? ['Forbindelsesfejl', 'bad'] : ['Ikke testet', 'warn']));
+                    @endphp
+                    <section class="nx-st-card nx-pve-conn" id="proxmox-{{ $connection->id }}">
+                        <div class="nx-st-card-head">
+                            <span class="nx-st-card-icon"><i class="fa fa-cubes"></i></span>
+                            <div><h2>{{ $connection->name }}</h2><p class="nx-st-mono" style="overflow-wrap:anywhere">{{ $connection->endpoint }}</p></div>
+                            <span class="nx-mg-pill nx-mg-pill--{{ $tone }}"><span class="nx-mg-dot is-{{ $tone === 'good' ? 'ok' : ($tone === 'mute' ? '' : $tone) }}"></span> {{ $label }}</span>
+                        </div>
+                        <div class="nx-st-card-body">
+                            @if($connection->last_error)
+                                <div class="nx-st-alert nx-st-alert--bad"><i class="fa fa-exclamation-triangle"></i><p>{{ $connection->last_error }}</p></div>
+                            @endif
+                            <div class="nx-pve-facts">
+                                <span class="nx-st-badge"><i class="fa fa-key"></i> {{ $connection->token_id }}</span>
+                                <span class="nx-st-badge nx-st-badge--{{ $connection->verify_tls ? 'good' : 'warn' }}"><i class="fa fa-{{ $connection->verify_tls ? 'lock' : 'unlock' }}"></i> TLS {{ $connection->verify_tls ? 'tjekkes' : 'tjekkes ikke' }}</span>
+                                @if($connection->last_checked_at)<span class="nx-st-badge"><i class="fa fa-clock-o"></i> Testet {{ \Carbon\Carbon::parse($connection->last_checked_at)->format('d.m.Y H:i') }}</span>@endif
                             </div>
-                            @if(!$connection->enabled)
-                                <span class="label label-default">Deaktiveret</span>
-                            @elseif($connection->status === 'connected')
-                                <span class="label label-success">Forbundet</span>
-                            @elseif($connection->status === 'error')
-                                <span class="label label-danger">Forbindelsesfejl</span>
+                            <div class="nx-st-actions">
+                                <form method="POST" action="{{ route('admin.proxmox.sync', $connection->id) }}">
+                                    @csrf
+                                    <button type="submit" class="nx-st-btn nx-st-btn--primary nx-st-btn--sm" @disabled(!$connection->enabled)><i class="fa fa-refresh"></i> Test og synkronisér</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.proxmox.delete', $connection->id) }}" onsubmit="return confirm('Fjern Proxmox-forbindelsen fra Nodexa? Virtuelle maskiner på Proxmox påvirkes ikke.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost nx-st-btn--danger"><i class="fa fa-unlink"></i> Fjern</button>
+                                </form>
+                            </div>
+
+                            @if($connection->snapshot_at)
+                                <div class="nx-pve-section">
+                                    <p class="nx-st-subhead">Noder · synkroniseret {{ \Carbon\Carbon::parse($connection->snapshot_at)->format('d.m.Y H:i') }}</p>
+                                    <div class="nx-mg-scroll">
+                                        <table class="nx-mg-table">
+                                            <thead><tr><th>Node</th><th>Status</th><th>CPU</th><th>RAM</th></tr></thead>
+                                            <tbody>
+                                            @forelse($connection->nodes as $node)
+                                                <tr>
+                                                    <td><strong>{{ $node['name'] }}</strong></td>
+                                                    <td><span class="nx-mg-pill nx-mg-pill--{{ $node['status'] === 'online' ? 'good' : 'mute' }}">{{ $node['status'] }}</span></td>
+                                                    <td>{{ number_format($node['cpu_percent'], 1, ',', '.') }}%<span class="nx-mg-meter"><i style="width:{{ min(100, (float) $node['cpu_percent']) }}%"></i></span></td>
+                                                    <td>{{ $gb($node['memory_used']) }} / {{ $gb($node['memory_total']) }} GB<span class="nx-mg-meter"><i style="width:{{ $pct($node['memory_used'], $node['memory_total']) }}%"></i></span></td>
+                                                </tr>
+                                            @empty
+                                                <tr><td colspan="4">Ingen synlige noder. Kontrollér tokenets Sys.Audit-rettigheder.</td></tr>
+                                            @endforelse
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="nx-pve-section">
+                                    <p class="nx-st-subhead">VM'er og containere ({{ count($connection->guests) }})</p>
+                                    <div class="nx-mg-scroll">
+                                        <table class="nx-mg-table">
+                                            <thead><tr><th>ID</th><th>Navn</th><th>Node</th><th>Type</th><th>Status</th><th>CPU</th><th>RAM</th></tr></thead>
+                                            <tbody>
+                                            @forelse($connection->guests as $guest)
+                                                <tr>
+                                                    <td>{{ $guest['id'] }}</td>
+                                                    <td><strong>{{ $guest['name'] }}</strong></td>
+                                                    <td>{{ $guest['node'] }}</td>
+                                                    <td>{{ $guest['type'] === 'lxc' ? 'LXC' : 'VM' }}</td>
+                                                    <td><span class="nx-mg-pill nx-mg-pill--{{ $guest['status'] === 'running' ? 'good' : 'mute' }}">{{ $guest['status'] === 'running' ? 'Kører' : $guest['status'] }}</span></td>
+                                                    <td>{{ number_format($guest['cpu_percent'], 1, ',', '.') }}%</td>
+                                                    <td>{{ $gb($guest['memory_used']) }} / {{ $gb($guest['memory_total']) }} GB</td>
+                                                </tr>
+                                            @empty
+                                                <tr><td colspan="7">Ingen VM'er eller containere synlige. Kontrollér VM.Audit-rettighederne.</td></tr>
+                                            @endforelse
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             @else
-                                <span class="label label-warning">Ikke testet</span>
+                                <p class="nx-st-note"><i class="fa fa-info-circle"></i> Tryk <strong>Test og synkronisér</strong> for at hente noder og VM'er fra Proxmox.</p>
                             @endif
-                        </div>
-                        @if($connection->last_error)
-                            <p class="text-danger" style="margin:8px 0">{{ $connection->last_error }}</p>
-                        @endif
-                        <p class="pve-details">
-                            Token: <code>{{ $connection->token_id }}</code><br>
-                            TLS-kontrol: <strong>{{ $connection->verify_tls ? 'Aktiveret' : 'Deaktiveret' }}</strong>
-                            @if($connection->last_checked_at)
-                                · Testet {{ \Carbon\Carbon::parse($connection->last_checked_at)->format('d.m.Y H:i') }}
-                            @endif
-                        </p>
-                        <div class="pve-actions">
-                            <form method="POST" action="{{ route('admin.proxmox.sync', $connection->id) }}">
-                                @csrf
-                                <button type="submit" class="btn btn-sm btn-info" {{ !$connection->enabled ? 'disabled' : '' }}><i class="fa fa-refresh"></i> Test &amp; synkronisér</button>
-                            </form>
-                            <form method="POST" action="{{ route('admin.proxmox.delete', $connection->id) }}" onsubmit="return confirm('Fjern Proxmox-forbindelsen fra Nodexa? Virtuelle maskiner på Proxmox påvirkes ikke.');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-default"><i class="fa fa-unlink"></i> Fjern</button>
-                            </form>
-                        </div>
-                        <details class="pve-edit-panel">
-                            <summary><i class="fa fa-pencil"></i> Redigér forbindelse</summary>
-                            <form method="POST" action="{{ route('admin.proxmox.update', $connection->id) }}" autocomplete="off">
-                                @csrf
-                                @method('PATCH')
-                                <div class="row">
-                                    <div class="col-sm-6 form-group">
-                                        <label>Navn</label>
-                                        <input type="text" class="form-control" name="name" value="{{ $connection->name }}" maxlength="120" required>
+
+                            <details class="nx-pve-edit">
+                                <summary><i class="fa fa-pencil"></i> Redigér forbindelse</summary>
+                                <form method="POST" action="{{ route('admin.proxmox.update', $connection->id) }}" autocomplete="off">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="nx-st-grid">
+                                        <div class="nx-st-field"><label for="pe-name-{{ $connection->id }}">Navn</label><input id="pe-name-{{ $connection->id }}" type="text" name="name" value="{{ $connection->name }}" maxlength="120" required></div>
+                                        <div class="nx-st-field"><label for="pe-url-{{ $connection->id }}">API-adresse</label><input id="pe-url-{{ $connection->id }}" type="url" name="endpoint" value="{{ $connection->endpoint }}" maxlength="255" required></div>
+                                        <div class="nx-st-field"><label for="pe-tid-{{ $connection->id }}">Token ID</label><input id="pe-tid-{{ $connection->id }}" type="text" name="token_id" value="{{ $connection->token_id }}" maxlength="255" required spellcheck="false"></div>
+                                        <div class="nx-st-field"><label for="pe-sec-{{ $connection->id }}">Nyt token-secret <span class="nx-st-opt">valgfri</span></label><input id="pe-sec-{{ $connection->id }}" type="password" name="token_secret" autocomplete="new-password" placeholder="Tomt = behold nuværende" maxlength="5000"></div>
                                     </div>
-                                    <div class="col-sm-6 form-group">
-                                        <label>API URL</label>
-                                        <input type="url" class="form-control" name="endpoint" value="{{ $connection->endpoint }}" maxlength="255" required>
-                                    </div>
-                                </div>
-                                <div class="form-group">
-                                    <label>Token ID</label>
-                                    <input type="text" class="form-control" name="token_id" value="{{ $connection->token_id }}" maxlength="255" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>Nyt token-secret (valgfrit)</label>
-                                    <input type="password" class="form-control" name="token_secret" autocomplete="new-password" placeholder="Tomt felt beholder nuværende secret" maxlength="5000">
-                                </div>
-                                <div class="checkbox"><label><input type="checkbox" name="verify_tls" value="1" {{ $connection->verify_tls ? 'checked' : '' }}> Verificér TLS</label></div>
-                                <div class="checkbox"><label><input type="checkbox" name="enabled" value="1" {{ $connection->enabled ? 'checked' : '' }}> Aktivér forbindelse</label></div>
-                                <button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-save"></i> Gem ændringer</button>
-                            </form>
-                        </details>
-
-                        @if($connection->snapshot_at)
-                            <div class="pve-summary">
-                                <span><i class="fa fa-sitemap"></i> <strong>{{ count($connection->nodes) }}</strong> noder</span>
-                                <span><i class="fa fa-desktop"></i> <strong>{{ count($connection->guests) }}</strong> VM’er / LXC</span>
-                                <small>Seneste synkronisering: {{ \Carbon\Carbon::parse($connection->snapshot_at)->format('d.m.Y H:i') }}</small>
-                            </div>
-
-                            <div class="pve-data-section">
-                                <h4>Noder</h4>
-                                <div class="table-responsive">
-                                    <table class="table table-condensed table-striped">
-                                        <thead><tr><th>Node</th><th>Status</th><th>CPU</th><th>RAM</th></tr></thead>
-                                        <tbody>
-                                        @forelse($connection->nodes as $node)
-                                            <tr>
-                                                <td><strong>{{ $node['name'] }}</strong></td>
-                                                <td>{{ $node['status'] }}</td>
-                                                <td>{{ number_format($node['cpu_percent'], 1, ',', '.') }}%</td>
-                                                <td>{{ number_format($node['memory_used']/1073741824, 1, ',', '.') }} / {{ number_format($node['memory_total']/1073741824, 1, ',', '.') }} GB</td>
-                                            </tr>
-                                        @empty
-                                            <tr><td colspan="4" class="text-muted">Ingen synlige noder. Kontrollér tokenets Sys.Audit-rettigheder.</td></tr>
-                                        @endforelse
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            <div class="pve-data-section">
-                                <h4>Virtuelle maskiner og containere</h4>
-                                <div class="table-responsive pve-guest-table">
-                                    <table class="table table-condensed table-striped">
-                                        <thead><tr><th>ID</th><th>Navn</th><th>Node</th><th>Type</th><th>Status</th><th>CPU</th><th>RAM</th></tr></thead>
-                                        <tbody>
-                                        @forelse($connection->guests as $guest)
-                                            <tr>
-                                                <td>{{ $guest['id'] }}</td>
-                                                <td><strong>{{ $guest['name'] }}</strong></td>
-                                                <td>{{ $guest['node'] }}</td>
-                                                <td>{{ $guest['type'] === 'lxc' ? 'LXC' : 'VM' }}</td>
-                                                <td><span class="label {{ $guest['status'] === 'running' ? 'label-success' : 'label-default' }}">{{ $guest['status'] }}</span></td>
-                                                <td>{{ number_format($guest['cpu_percent'], 1, ',', '.') }}%</td>
-                                                <td>{{ number_format($guest['memory_used']/1073741824, 1, ',', '.') }} / {{ number_format($guest['memory_total']/1073741824, 1, ',', '.') }} GB</td>
-                                            </tr>
-                                        @empty
-                                            <tr><td colspan="7" class="text-muted">Ingen VM’er eller LXC-containere synlige. Kontrollér VM.Audit-rettighederne.</td></tr>
-                                        @endforelse
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        @else
-                            <p class="text-muted" style="margin:12px 0 0">Tryk <strong>Test &amp; synkronisér</strong> for at hente noder og VM’er fra Proxmox.</p>
-                        @endif
-                    </div>
+                                    <label class="nx-st-switch" style="margin-top:14px"><span><strong>Tjek TLS-certifikat</strong></span><input type="checkbox" name="verify_tls" value="1" @checked($connection->verify_tls)><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                                    <label class="nx-st-switch"><span><strong>Forbindelse aktiv</strong></span><input type="checkbox" name="enabled" value="1" @checked($connection->enabled)><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                                    <button type="submit" class="nx-st-btn nx-st-btn--primary nx-st-btn--sm" style="margin-top:14px"><i class="fa fa-check"></i> Gem ændringer</button>
+                                </form>
+                            </details>
+                        </div>
+                    </section>
                 @empty
-                    <div class="pve-empty">
-                        <i class="fa fa-cubes fa-2x"></i>
-                        <h4>Ingen Proxmox-forbindelser endnu</h4>
+                    <section class="nx-st-card"><div class="nx-st-card-body"><div class="nx-db-empty">
+                        <span><i class="fa fa-cubes"></i></span>
+                        <h2>Ingen Proxmox-forbindelser endnu</h2>
                         <p>Udfyld formularen for at tilføje din første Proxmox-server.</p>
-                    </div>
+                    </div></div></section>
                 @endforelse
             </div>
-        </div>
-    </div>
-</div>
-@endif
 
-<style>
-.pve-connection{padding:16px 0;border-bottom:1px solid #314053}
-.pve-connection:first-child{padding-top:3px}
-.pve-connection:last-child{border-bottom:0}
-.pve-connection-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.pve-connection-heading strong,.pve-connection-heading small{display:block;overflow-wrap:anywhere}
-.pve-connection-heading strong{font-size:17px}
-.pve-connection-heading small{font-size:12px;margin-top:3px;color:#9db1c7}
-.pve-details{font-size:12px;color:#a3b7cc;overflow-wrap:anywhere;margin:10px 0}
-.pve-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.pve-actions form{margin:0}
-.pve-edit-panel{border:1px solid #30445b;border-radius:8px;padding:10px 12px;margin-top:13px}
-.pve-edit-panel summary{cursor:pointer;color:#8bbbe9;user-select:none;font-size:12px;font-weight:750}
-.pve-edit-panel form{padding-top:14px}
-.pve-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0;margin-top:14px;border-top:1px solid #273c51;font-size:12px}
-.pve-summary small{color:#8d9cae}
-.pve-data-section{margin-top:15px}
-.pve-data-section h4{font-size:14px;font-weight:750;margin:0 0 9px}
-.pve-guest-table{max-height:360px;overflow:auto}
-.pve-data-section th,.pve-data-section td{font-size:12px;vertical-align:middle!important}
-.pve-empty{text-align:center;padding:35px 15px;color:#97adc4}
-.pve-empty h4{color:#e3efff}
-@media(max-width:767px){.pve-connection-heading{flex-wrap:wrap}.pve-summary{gap:8px}.pve-guest-table{max-height:440px}}
-</style>
+            {{-- Connect form + security --}}
+            <div class="nx-st-stack">
+                <form method="POST" action="{{ route('admin.proxmox.store') }}" autocomplete="off" class="nx-st-card">
+                    @csrf
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-plug"></i></span>
+                        <div><h2>Tilslut Proxmox</h2><p>Med et API-token med læserettigheder.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pve-name">Navn</label>
+                            <input id="pve-name" type="text" name="name" value="{{ old('name') }}" placeholder="Proxmox – Produktion" maxlength="120" required>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pve-endpoint">API-adresse</label>
+                            <input id="pve-endpoint" type="url" name="endpoint" value="{{ old('endpoint') }}" placeholder="https://pve.domaene.dk:8006" maxlength="255" required>
+                            <p class="nx-st-hint">HTTPS på port 8006 eller en reverse proxy på 443. Private adresser virker, hvis Nodexa kan nå dem.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pve-token-id">Token ID</label>
+                            <input id="pve-token-id" type="text" name="token_id" value="{{ old('token_id') }}" placeholder="nodexa@pve!monitoring" maxlength="255" spellcheck="false" required>
+                            <p class="nx-st-hint">Opret under <strong>Datacenter → Permissions → API Tokens</strong> med fx rollen <code>PVEAuditor</code>.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pve-token-secret">Token secret</label>
+                            <div class="nx-st-secret">
+                                <input id="pve-token-secret" type="password" name="token_secret" autocomplete="new-password" placeholder="Indsæt secret" maxlength="5000" required>
+                                <button type="button" class="nx-st-btn nx-st-btn--icon" data-nx-reveal="pve-token-secret" aria-label="Vis eller skjul secret" aria-pressed="false"><i class="fa fa-eye"></i></button>
+                            </div>
+                            <p class="nx-st-hint"><i class="fa fa-lock"></i> Gemmes krypteret og vises aldrig igen.</p>
+                        </div>
+                        <label class="nx-st-switch" style="margin-top:14px">
+                            <span><strong>Tjek TLS-certifikat</strong><small>Anbefalet. Slå kun fra på et netværk, du stoler på.</small></span>
+                            <input type="checkbox" name="verify_tls" value="1" @checked(old('verify_tls', '1'))>
+                            <span class="nx-st-toggle" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                    <div class="nx-st-card-foot">
+                        <span></span>
+                        <button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem forbindelse</button>
+                    </div>
+                </form>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-shield"></i></span>
+                        <div><h2>Adgang og sikkerhed</h2><p>Godt at vide.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <ul class="nx-ec-covers" style="list-style:none;margin:0;padding:0;display:grid;gap:10px">
+                            <li style="display:flex;gap:10px;color:var(--st-muted)"><i class="fa fa-user-secret" style="color:var(--st-accent);margin-top:3px"></i> Kun ejeren kan se denne side. Eksisterende kunde-VPS'er påvirkes ikke.</li>
+                            <li style="display:flex;gap:10px;color:var(--st-muted)"><i class="fa fa-key" style="color:var(--st-accent);margin-top:3px"></i> Brug et dedikeret token med Privilege Separation og så få rettigheder som muligt, ikke root.</li>
+                            <li style="display:flex;gap:10px;color:var(--st-muted)"><i class="fa fa-eye" style="color:var(--st-accent);margin-top:3px"></i> Oversigten er kun læsning: forbindelsestest, noder og VM/LXC.</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </div>
+    @endif
+</div>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=2" defer></script>
 @endsection

@@ -5,15 +5,19 @@
 @endsection
 
 @section('content-header')
-    <h1>New Node<small>Create a new local or remote node for servers to be installed to.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.nodes') }}">Nodes</a></li>
-        <li class="active">New</li>
-    </ol>
 @endsection
 
 @section('content')
+@include('partials.admin.manage-assets')
+<div class="nx-st nx-mg nx-skin">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.nodes') }}">Nodes</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
+            <h1>Ny node</h1>
+            <p>Tilføj en maskine, der kører Wings. Bagefter får du konfigurationen til Wings.</p>
+        </div>
+        <a href="{{ route('admin.nodes') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Tilbage</a>
+    </div>
 <form action="{{ route('admin.nodes.new') }}" method="POST">
     <div class="row">
         <div class="col-sm-6">
@@ -165,6 +169,7 @@
         </div>
     </div>
 </form>
+</div>
 @endsection
 
 @section('footer-scripts')
