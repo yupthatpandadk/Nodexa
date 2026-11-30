@@ -8,12 +8,12 @@ use Pterodactyl\Services\Nodexa\FrontendThemeService;
 
 class FrontendThemeServiceTest extends TestCase
 {
-    public function test_all_five_layouts_exist_and_original_is_first(): void
+    public function test_all_layouts_exist_and_original_is_first(): void
     {
         $presets = FrontendThemeService::presets();
 
         $this->assertSame(
-            ['classic', 'latch', 'xlumia', 'horizon', 'dinonode'],
+            ['classic', 'ember', 'latch', 'xlumia', 'horizon', 'dinonode'],
             array_keys($presets)
         );
 
@@ -30,7 +30,7 @@ class FrontendThemeServiceTest extends TestCase
         $settings = $this->createMock(SettingsRepositoryInterface::class);
         $settings->expects($this->once())
             ->method('get')
-            ->with('nodexa::frontend.theme', 'classic')
+            ->with('nodexa::frontend.theme', 'ember')
             ->willReturn('nonexistent-design');
 
         $service = new FrontendThemeService($settings);
@@ -73,7 +73,7 @@ class FrontendThemeServiceTest extends TestCase
     public function test_all_non_classic_themes_have_real_home_hosting_and_vps_templates(): void
     {
         $root = dirname(__DIR__, 2);
-        foreach (['latch', 'xlumia', 'horizon', 'dinonode'] as $theme) {
+        foreach (['ember', 'latch', 'xlumia', 'horizon', 'dinonode'] as $theme) {
             foreach (['home', 'hosting', 'vps'] as $page) {
                 $this->assertFileExists(
                     $root . '/resources/views/store/frontend/' . $theme . '/' . $page . '.blade.php',
@@ -110,7 +110,7 @@ class FrontendThemeServiceTest extends TestCase
         $headers = file_get_contents($root . '/resources/views/store/frontend/parts/header.blade.php');
         $product = file_get_contents($root . '/resources/views/store/frontend/parts/product-hero.blade.php');
 
-        foreach (['latch', 'xlumia', 'horizon', 'dinonode'] as $theme) {
+        foreach (['ember', 'latch', 'xlumia', 'horizon', 'dinonode'] as $theme) {
             $this->assertStringContainsString("nodexaFrontendLayout === '" . $theme . "'", $headers);
             $this->assertStringContainsString("nodexaFrontendLayout === '" . $theme . "'", $footer);
             $this->assertStringContainsString("nodexaProductLayout === '" . $theme . "'", $product);
@@ -145,6 +145,15 @@ class FrontendThemeServiceTest extends TestCase
         $this->assertStringContainsString('nx-front-real-preview', $admin);
         $this->assertStringContainsString('frontend_theme_preview', $admin);
         $this->assertStringNotContainsString('class="nx-front-demo" aria-hidden="true"', $admin);
+    }
+
+    public function test_new_installation_uses_the_v3_ember_storefront(): void
+    {
+        $settings = $this->createMock(SettingsRepositoryInterface::class);
+        $settings->method('get')->willReturnCallback(fn ($key, $default = null) => $default);
+
+        $this->assertSame('ember', (new FrontendThemeService($settings))->current());
+        $this->assertSame('#F97316', FrontendThemeService::presets()['ember']['accent']);
     }
 
     public function test_invalid_theme_is_rejected_before_database_write(): void

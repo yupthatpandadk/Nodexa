@@ -14,7 +14,10 @@ use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 class FrontendThemeService
 {
     private const SETTING_KEY = 'nodexa::frontend.theme';
+    // Safety fallback when the saved value is unknown or settings cannot be read.
     private const DEFAULT_THEME = 'classic';
+    // Used when no storefront design has been saved yet (new installs).
+    public const FIRST_RUN_THEME = 'ember';
 
     private ?string $resolved = null;
 
@@ -33,6 +36,15 @@ class FrontendThemeService
                 'secondary' => '#7657FF',
                 'background' => '#050B14',
                 'surface' => '#0B1828',
+            ],
+            'ember' => [
+                'name' => 'Nodexa V3 (Ember)',
+                'description' => 'Det nye standarddesign: næsten sort med orange accent, split-hero med panelpreview, spilvælger og kortbaseret katalog.',
+                'subtitle' => 'V3 · sort og orange',
+                'accent' => '#F97316',
+                'secondary' => '#FB923C',
+                'background' => '#09090B',
+                'surface' => '#111114',
             ],
             'latch' => [
                 'name' => 'Latch-stil',
@@ -80,7 +92,7 @@ class FrontendThemeService
         }
 
         try {
-            $value = (string) $this->settings->get(self::SETTING_KEY, self::DEFAULT_THEME);
+            $value = (string) $this->settings->get(self::SETTING_KEY, self::FIRST_RUN_THEME);
         } catch (\Throwable $exception) {
             report($exception);
             $value = self::DEFAULT_THEME;

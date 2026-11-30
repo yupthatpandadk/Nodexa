@@ -4,6 +4,20 @@
     {
       "version": "1.9.1",
       "date": "2026-11-30",
+      "type": "feature",
+      "title": "Nyt frontend-design: Nodexa V3 (Ember)",
+      "changes": [
+        "Nyt frontend-design \"Nodexa V3 (Ember)\" i Frontend Theme Center: sort og orange med ny header, footer og sidelayouts.",
+        "Forside med split-hero og panelpreview, spilvælger, populære pakker, funktionsgrid, \"sådan virker det\" og FAQ.",
+        "Ny hosting- og VPS-side med fakta, kortkatalog, filtre (også via ?game=minecraft/fivem) og inkluderede funktioner.",
+        "Produktsider får nyt intro med pris, ressourcer og bestillingstrin.",
+        "Docs, vidensbase, support, status, ordrer og Wallet følger V3-designet, når Ember er valgt.",
+        "Nye installationer bruger V3-frontend som standard. Et allerede gemt frontend-design bevares."
+      ]
+    },
+    {
+      "version": "1.9.1",
+      "date": "2026-11-30",
       "type": "fix",
       "title": "Live Update Progress under vedligeholdelse",
       "changes": [

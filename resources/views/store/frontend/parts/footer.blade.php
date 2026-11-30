@@ -1,5 +1,19 @@
 {{-- Fully separate footer layouts. All links reuse existing Nodexa routes. --}}
-@if($nodexaFrontendLayout === 'latch')
+@if($nodexaFrontendLayout === 'ember')
+<footer class="nx-layout-footer nx-footer-ember">
+    <div class="container nx-ember-footer-cta">
+        <div><span class="nx-ember-kicker">KLAR TIL AT STARTE?</span><h2>Fra bestilling til kørende server på under et minut.</h2><p>Vælg en pakke, betal, og styr alt fra Nodexa-panelet.</p></div>
+        <div class="nx-ember-footer-actions"><a href="{{route('store.hosting')}}" class="nx-theme-primary">Vælg server →</a><a href="{{route('store.support')}}" class="nx-theme-secondary">Kontakt support</a></div>
+    </div>
+    <div class="container nx-footer-main">
+        <div class="nx-footer-brand"><a href="{{route('store.home')}}"><span class="nx-ember-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M5 19V5l14 14V5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Node<em>xa</em></a><p>Game server hosting og serveradministration samlet i Nodexa-platformen.</p><span class="nx-ember-status"><i></i> Alle systemer kører</span></div>
+        <div><h3>Hosting</h3><a href="{{route('store.hosting')}}">Game servere</a><a href="{{route('store.vps')}}">VPS</a><a href="{{route('store.features')}}">Platform</a></div>
+        <div><h3>Hjælp</h3><a href="{{route('store.docs')}}">Dokumentation</a><a href="{{route('knowledgebase.index')}}">Vidensbase</a><a href="{{route('store.support')}}">Support</a><a href="{{route('store.status')}}">Systemstatus</a></div>
+        <div><h3>Konto</h3><a href="{{route('store.client')}}">Kundeområde</a><a href="{{route('store.orders')}}">Mine ordrer</a><a href="{{route('store.client.wallet')}}">Wallet</a><a href="/panel">Serverpanel</a></div>
+    </div>
+    <div class="container nx-footer-bottom"><span>© {{date('Y')}} Nodexa. Alle rettigheder forbeholdes.</span><a href="{{route('store.about')}}">Om Nodexa</a></div>
+</footer>
+@elseif($nodexaFrontendLayout === 'latch')
 <footer class="nx-layout-footer nx-footer-latch">
     <div class="container nx-latch-footer-top">
         <div><div class="nx-footer-kicker">NODEXA / CONTROL</div><h2>Serverhosting,<br>uden besvær.</h2><p>Fra planlægning til daglig drift. Din server og dine værktøjer samlet ét sted.</p></div>

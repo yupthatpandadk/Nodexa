@@ -1,6 +1,21 @@
 {{-- Each frontend pack has a distinct header structure, not only a palette. --}}
 <div class="nx-global-header nx-global-header--{{ $nodexaFrontendLayout }}">
-@if($nodexaFrontendLayout === 'latch')
+@if($nodexaFrontendLayout === 'ember')
+    <header class="nx-head-shell nx-head-ember" role="banner">
+        <div class="container nx-ember-bar">
+            <a class="nx-head-brand" href="{{route('store.home')}}">@if(!empty($nodexaLogoUrl))<img class="nx-ember-logo-img" src="{{ $nodexaLogoUrl }}" alt="">@else<span class="nx-ember-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M5 19V5l14 14V5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>@endif<span>Node<em>xa</em></span></a>
+            <nav class="nx-head-links" aria-label="Hovednavigation">
+                <a href="{{route('store.hosting')}}" @class(['is-active' => request()->routeIs('store.hosting', 'store.product')])>Game servere</a>
+                <a href="{{route('store.vps')}}" @class(['is-active' => request()->routeIs('store.vps*')])>VPS</a>
+                <a href="{{route('store.features')}}" @class(['is-active' => request()->routeIs('store.features')])>Platform</a>
+                <a href="{{route('store.docs')}}" @class(['is-active' => request()->routeIs('store.docs')])>Docs</a>
+                <a href="{{route('store.support')}}" @class(['is-active' => request()->routeIs('store.support', 'knowledgebase.*')])>Support</a>
+                <a href="{{route('store.status')}}" @class(['is-active' => request()->routeIs('store.status')])>Status</a>
+            </nav>
+            <div class="nx-head-actions">@include('store.frontend.parts.nav-actions')</div>
+        </div>
+    </header>
+@elseif($nodexaFrontendLayout === 'latch')
     <header class="nx-head-shell nx-head-latch" role="banner">
         <div class="container nx-latch-onebar">
             <a class="nx-head-brand" href="{{route('store.home')}}"><span class="nx-head-logo">N</span><span>Nodexa</span></a>
