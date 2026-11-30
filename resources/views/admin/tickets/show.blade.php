@@ -160,7 +160,7 @@
 @endsection
 @section('footer-scripts')
     @parent
-    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <script>
     document.addEventListener('DOMContentLoaded', function () {
         var replies = @json($cannedReplies->mapWithKeys(fn ($reply) => [$reply->id => $reply->body]));

@@ -75,7 +75,15 @@
                     next.click(); next.focus();
                 });
             });
-            show((location.hash || '').slice(1), false);
+            // Deep links: #tabname, or #some-id inside a panel (e.g. #checkout-12) opens that panel and scrolls to it.
+            var hash = (location.hash || '').slice(1), target = hash && document.getElementById(hash);
+            var panel = target && target.closest ? target.closest('.nx-st-panel') : null;
+            if (panel && panel.id.indexOf('nx-panel-') === 0) {
+                show(panel.id.slice(9), false);
+                setTimeout(function () { target.scrollIntoView({ block: 'center' }); target.classList.add('nx-flash'); }, 60);
+            } else {
+                show(hash, false);
+            }
         });
     }
 

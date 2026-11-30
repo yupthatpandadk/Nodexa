@@ -6,15 +6,19 @@
 @endsection
 
 @section('content-header')
-    <h1>{{ $mount->name }}<small>{{ str_limit($mount->description, 75) }}</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.mounts') }}">Mounts</a></li>
-        <li class="active">{{ $mount->name }}</li>
-    </ol>
 @endsection
 
 @section('content')
+@include('partials.admin.manage-assets')
+<div class="nx-st nx-mg nx-skin">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.mounts') }}">Mounts</a><i class="fa fa-angle-right"></i><span>{{ $mount->name }}</span></div>
+            <h1>{{ $mount->name }}</h1>
+            <p class="nx-st-mono" style="font-size:13px">{{ $mount->source }} → {{ $mount->target }}</p>
+        </div>
+        <a href="{{ route('admin.mounts') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Alle mounts</a>
+    </div>
     <div class="row">
         <div class="col-sm-6">
             <div class="box box-primary">
@@ -249,6 +253,7 @@
             </div>
         </div>
     </div>
+</div>
 @endsection
 
 @section('footer-scripts')

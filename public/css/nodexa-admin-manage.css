@@ -129,3 +129,19 @@
 .nx-skin textarea { min-height: 96px; }
 .nx-skin .nx-st-seg label, .nx-skin .nx-st-switch, .nx-skin .nx-st-chip, .nx-skin .nx-st-field > label { margin-bottom: 0; }
 .nx-skin .nx-st-field > label { margin-bottom: 7px; }
+
+/* Mounts */
+.nx-mt-path { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 10px; background: var(--st-field); border: 1px solid var(--st-line); color: var(--st-dim); }
+.nx-mt-path code { padding: 0; border: 0; background: none; color: var(--st-text); overflow-wrap: anywhere; }
+
+/* Addons */
+.nx-ad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.nx-ad-card { display: flex; flex-direction: column; padding: 20px; border: 1px solid var(--st-line); border-radius: 18px; background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--ad-c) 10%, transparent), transparent 55%), var(--st-card); color: inherit !important; text-decoration: none !important; transition: border-color .15s, transform .15s, box-shadow .15s; }
+.nx-ad-card:hover { border-color: color-mix(in srgb, var(--ad-c) 55%, transparent); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0,0,0,.35); }
+.nx-ad-card.is-off { opacity: .65; }
+.nx-ad-top { display: flex; align-items: flex-start; justify-content: space-between; }
+.nx-ad-icon { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 14px; background: var(--ad-bg); color: var(--ad-c); font-size: 22px; }
+.nx-ad-card h2 { margin: 18px 0 6px; font-size: 17px; font-weight: 750; color: var(--st-text); }
+.nx-ad-card p { flex: 1; margin: 0 0 16px; color: var(--st-muted); line-height: 1.55; }
+.nx-ad-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--st-line); color: var(--st-dim); font-size: 12.5px; }
+.nx-ad-go { color: var(--ad-c); font-weight: 700; }
