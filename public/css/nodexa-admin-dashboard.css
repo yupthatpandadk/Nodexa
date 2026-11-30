@@ -124,3 +124,5 @@ a.nx-ad-list-main:hover strong { color: var(--ad-accent); }
     .nx-ad-list li { flex-wrap: wrap; }
     .nx-ad-list-main { flex-basis: 100%; }
 }
+.nx-ad-chart-card { align-self: stretch; display: flex; flex-direction: column; }
+.nx-ad-chart-card .nx-ad-chart { flex: 1; min-height: 240px; height: auto; }
