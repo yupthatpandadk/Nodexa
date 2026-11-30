@@ -1,219 +1,396 @@
 @extends('layouts.admin')
-@section('title','Operations Center')
+@section('title', 'Operations Center')
 @section('content-header')
-<h1>Operations Center <small>Status, incidents, health, billing, backups, affiliates, teams og automation.</small></h1>
-<ol class="breadcrumb"><li><a href="{{ route('admin.index') }}">Admin</a></li><li class="active">Operations Center</li></ol>
 @endsection
 
 @section('content')
-@if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
-@if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
+@php
+    $compLabel = ['operational' => 'Kører', 'degraded' => 'Nedsat ydelse', 'partial_outage' => 'Delvist nede', 'major_outage' => 'Nede', 'maintenance' => 'Vedligehold'];
+    $sevLabel = ['minor' => 'Mindre', 'major' => 'Større', 'critical' => 'Kritisk', 'maintenance' => 'Vedligehold', 'info' => 'Info'];
+    $incLabel = ['investigating' => 'Undersøges', 'identified' => 'Årsag fundet', 'monitoring' => 'Overvåges', 'resolved' => 'Løst'];
+    $money = fn ($v) => number_format((float) $v, 2, ',', '.');
+    $issues = collect($components)->where('status', '!=', 'operational')->count();
+    $activeIncidents = collect($incidents)->whereNull('resolved_at')->count();
+    $unpaid = collect($invoices)->whereIn('status', ['unpaid', 'overdue'])->count();
+    $partial = collect($cartCheckouts)->where('status', 'partial')->count();
+    $offline = collect($health)->where('status', '!=', 'online')->count();
+@endphp
+@include('partials.admin.support-assets')
 
-<div class="row">
-    <div class="col-md-8">
-        <div class="box box-primary">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-heartbeat"></i> Status Components</h3><a class="btn btn-xs btn-default pull-right" href="{{ route('store.status') }}" target="_blank">Åbn offentlig status</a></div>
-            <div class="box-body">
-                <form method="POST" action="{{ route('admin.operations.components.store') }}">@csrf
-                    <div class="row">
-                        <div class="col-sm-3"><div class="form-group"><label>Navn</label><input class="form-control" name="name" required placeholder="Panel"></div></div>
-                        <div class="col-sm-3"><div class="form-group"><label>Status</label><select class="form-control" name="status"><option value="operational">Operational</option><option value="degraded">Degraded</option><option value="partial_outage">Partial outage</option><option value="major_outage">Major outage</option><option value="maintenance">Maintenance</option></select></div></div>
-                        <div class="col-sm-4"><div class="form-group"><label>Beskrivelse</label><input class="form-control" name="description"></div></div>
-                        <div class="col-sm-2"><div class="form-group"><label>Sortering</label><input class="form-control" type="number" name="sort_order" value="0"></div></div>
-                    </div>
-                    <label><input type="checkbox" name="is_public" value="1" checked> Offentlig</label>
-                    <button class="btn btn-primary btn-sm pull-right">Opret komponent</button>
-                </form>
-            </div>
-            <div class="box-body no-padding table-responsive">
-                <table class="table"><tr><th>Komponent</th><th>Status</th><th>Beskrivelse</th><th></th></tr>
-                @foreach($components as $component)
-                <tr>
-                    <td><strong>{{ $component->name }}</strong></td>
-                    <td colspan="2">
-                        <form method="POST" action="{{ route('admin.operations.components.update',$component->id) }}" class="form-inline">@csrf @method('PATCH')
-                            <select name="status" class="form-control input-sm">@foreach(['operational','degraded','partial_outage','major_outage','maintenance'] as $s)<option value="{{ $s }}" {{ $component->status===$s?'selected':'' }}>{{ $s }}</option>@endforeach</select>
-                            <input class="form-control input-sm" style="min-width:250px" name="description" value="{{ $component->description }}">
-                            <label><input type="checkbox" name="is_public" value="1" {{ $component->is_public?'checked':'' }}> Public</label>
-                            <button class="btn btn-xs btn-primary">Gem</button>
-                        </form>
-                    </td>
-                    <td class="text-right"><form method="POST" action="{{ route('admin.operations.components.delete',$component->id) }}">@csrf @method('DELETE')<button class="btn btn-xs btn-danger" onclick="return confirm('Slet komponent?')">Slet</button></form></td>
-                </tr>
-                @endforeach
-                </table>
-            </div>
+<div class="nx-st nx-db nx-mg nx-sp nx-op">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Operations Center</span></div>
+            <h1>Operations Center</h1>
+            <p>Driftsstatus, hændelser, fakturering, tilvalg og automatik samlet ét sted.</p>
         </div>
-
-        <div class="box box-warning">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-exclamation-triangle"></i> Incidents</h3></div>
-            <div class="box-body">
-                <form method="POST" action="{{ route('admin.operations.incidents.store') }}">@csrf
-                    <div class="row">
-                        <div class="col-sm-5"><div class="form-group"><label>Titel</label><input class="form-control" name="title" required placeholder="Problemer med DK-01"></div></div>
-                        <div class="col-sm-3"><div class="form-group"><label>Severity</label><select class="form-control" name="severity"><option value="minor">Minor</option><option value="major">Major</option><option value="critical">Critical</option><option value="maintenance">Maintenance</option><option value="info">Info</option></select></div></div>
-                        <div class="col-sm-4"><div class="form-group"><label>Status</label><select class="form-control" name="status"><option value="investigating">Investigating</option><option value="identified">Identified</option><option value="monitoring">Monitoring</option><option value="resolved">Resolved</option></select></div></div>
-                    </div>
-                    <div class="form-group"><label>Besked</label><textarea class="form-control" name="message" rows="3" required></textarea></div>
-                    <label><input type="checkbox" name="published" value="1" checked> Publicér</label>
-                    <button class="btn btn-warning btn-sm pull-right">Opret incident</button>
-                </form>
-            </div>
-            <div class="box-body">
-                @forelse($incidents as $incident)
-                <div style="padding:12px 0;border-top:1px solid rgba(128,128,128,.18)">
-                    <div style="display:flex;justify-content:space-between;gap:15px;align-items:flex-start"><div><strong>{{ $incident->title }}</strong><br><small class="text-muted">{{ $incident->severity }} · {{ $incident->status }} · {{ $incident->started_at }}</small></div><span class="label {{ $incident->resolved_at?'label-success':'label-warning' }}">{{ $incident->resolved_at?'Resolved':'Active' }}</span></div>
-                    <p style="margin:8px 0">{{ $incident->message }}</p>
-                    <form method="POST" action="{{ route('admin.operations.incidents.update',$incident->id) }}">@csrf
-                        <div class="row"><div class="col-sm-3"><select class="form-control input-sm" name="status">@foreach(['investigating','identified','monitoring','resolved'] as $s)<option value="{{ $s }}" {{ $incident->status===$s?'selected':'' }}>{{ $s }}</option>@endforeach</select></div><div class="col-sm-7"><input class="form-control input-sm" name="message" required placeholder="Statusopdatering..."></div><div class="col-sm-2"><button class="btn btn-sm btn-default btn-block">Opdater</button></div></div>
-                    </form>
-                    @if(($incidentUpdates[$incident->id] ?? collect())->isNotEmpty())<div style="margin-top:8px">@foreach(($incidentUpdates[$incident->id] ?? collect())->take(3) as $update)<small class="text-muted"><strong>{{ $update->status }}</strong> · {{ $update->message }} · {{ $update->created_at }}</small><br>@endforeach</div>@endif
-                </div>
-                @empty<p class="text-muted">Ingen incidents endnu.</p>@endforelse
-            </div>
+        <div class="nx-st-actions">
+            <a class="nx-st-btn" href="{{ route('store.status') }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Statusside</a>
+            <form method="POST" action="{{ route('admin.operations.automation') }}">@csrf<button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-play"></i> Kør automatik nu</button></form>
         </div>
+    </div>
 
-        <div class="box box-success">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-credit-card"></i> Billing & Subscriptions</h3><form method="POST" action="{{ route('admin.operations.subscriptions.sync') }}" style="display:inline" class="pull-right">@csrf<button class="btn btn-xs btn-default">Synk abonnementer fra aktive ordrer</button></form></div>
-            <div class="box-body table-responsive">
-                <h4>Samlede checkouts <a class="btn btn-xs btn-default pull-right" href="{{ route('admin.wallet') }}"><i class="fa fa-credit-card"></i> Åbn Wallet</a></h4>
-                <table class="table table-condensed">
-                    <tr><th>Ordre</th><th>Kunde</th><th>Beløb</th><th>Status</th><th></th></tr>
-                    @forelse($cartCheckouts as $cartCheckout)
-                    <tr id="checkout-{{ $cartCheckout->id }}">
-                        <td><strong>{{ $cartCheckout->number }}</strong>
-                            @foreach($vpsItems->get($cartCheckout->id, []) as $vpsItem)
-                                <div style="margin-top:5px">
-                                    @if($vpsItem->reference_id)
-                                        <span class="label label-default">VPS #{{ $vpsItem->reference_id }}</span>
-                                    @else
-                                        <small class="text-muted">VPS: ID ikke tildelt</small>
-                                    @endif
-                                </div>
-                            @endforeach
-                        </td>
-                        <td>{{ $cartCheckout->user_email }}</td>
-                        <td>{{ number_format((float)$cartCheckout->total,2,',','.') }} {{ $cartCheckout->currency }}</td>
-                        <td><span class="label {{ in_array($cartCheckout->status,['paid','completed'])?'label-success':($cartCheckout->status==='partial'?'label-danger':'label-warning') }}">{{ $cartCheckout->status }}</span></td>
-                        <td>
-                            @if(in_array($cartCheckout->status,['awaiting_payment','partial'],true))
-                            <form method="POST" action="{{ route('admin.operations.cart-checkouts.paid',$cartCheckout->id) }}" style="display:inline-block;margin-right:6px">
+    @if(session('success'))<div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check-circle"></i><p><strong>{{ session('success') }}</strong></p></div>@endif
+
+    <div class="nx-sp-kpis">
+        <a href="#status" data-goto="status" @class(['nx-db-kpi', 'nx-sp-kpi--bad' => $issues > 0 || $activeIncidents > 0, 'nx-sp-kpi--good' => $issues === 0 && $activeIncidents === 0])><i class="fa fa-heartbeat"></i><span><small>Driftsstatus</small><strong>{{ $issues === 0 && $activeIncidents === 0 ? 'Alt kører' : ($activeIncidents . ' hændelser · ' . $issues . ' fejl') }}</strong></span></a>
+        <a href="#status" data-goto="status" @class(['nx-db-kpi', 'nx-sp-kpi--bad' => $offline > 0])><i class="fa fa-server"></i><span><small>Nodes online</small><strong>{{ collect($health)->count() - $offline }}/{{ collect($health)->count() }}</strong></span></a>
+        <a href="#billing" data-goto="billing" @class(['nx-db-kpi', 'nx-sp-kpi--bad' => $unpaid > 0])><i class="fa fa-file-text-o"></i><span><small>Ubetalte fakturaer</small><strong>{{ $unpaid }}</strong></span></a>
+        <a href="#billing" data-goto="billing" @class(['nx-db-kpi', 'nx-sp-kpi--bad' => $partial > 0])><i class="fa fa-exclamation-triangle"></i><span><small>Fejlede leveringer</small><strong>{{ $partial }}</strong></span></a>
+    </div>
+
+    <div class="nx-st-subtabs" data-nx-tabs aria-label="Operations">
+        <button type="button" data-tab="status"><i class="fa fa-heartbeat"></i> Status & hændelser</button>
+        <button type="button" data-tab="billing"><i class="fa fa-credit-card"></i> Fakturering @if($unpaid + $partial)<span class="nx-st-badge nx-st-badge--bad">{{ $unpaid + $partial }}</span>@endif</button>
+        <button type="button" data-tab="growth"><i class="fa fa-puzzle-piece"></i> Tilvalg & partnere</button>
+        <button type="button" data-tab="log"><i class="fa fa-history"></i> Automatik & log</button>
+    </div>
+
+    {{-- STATUS --}}
+    <div class="nx-st-panel" id="nx-panel-status">
+        <div class="nx-st-cols">
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-th-list"></i></span><div><h2>Komponenter</h2><p>Det kunderne ser på statussiden.</p></div></div>
+                    <div class="nx-st-card-body">
+                        @if(collect($components)->isEmpty())
+                            <div class="nx-st-empty"><i class="fa fa-th-list"></i>Ingen komponenter endnu. Tilføj fx "Panel", "DK-01" eller "Hjemmeside".</div>
+                        @else
+                            <div class="nx-op-components">
+                                @foreach($components as $component)
+                                    <form method="POST" action="{{ route('admin.operations.components.update', $component->id) }}" class="nx-op-comp">
+                                        @csrf
+                                        @method('PATCH')
+                                        <strong><span class="nx-op-st nx-op-st--{{ $component->status }}"></span> {{ $component->name }}</strong>
+                                        <select name="status" aria-label="Status for {{ $component->name }}">@foreach($compLabel as $s => $l)<option value="{{ $s }}" @selected($component->status === $s)>{{ $l }}</option>@endforeach</select>
+                                        <input type="text" class="nx-op-desc" name="description" value="{{ $component->description }}" placeholder="Beskrivelse" aria-label="Beskrivelse">
+                                        <label class="nx-st-chip" title="Vis på statussiden"><input type="checkbox" name="is_public" value="1" @checked($component->is_public)><span><i class="fa fa-eye"></i> Offentlig</span></label>
+                                        <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary" aria-label="Gem {{ $component->name }}"><i class="fa fa-check"></i></button>
+                                        <button type="submit" form="del-comp-{{ $component->id }}" class="nx-st-btn nx-st-btn--sm nx-st-btn--icon nx-st-btn--ghost nx-st-btn--danger" aria-label="Slet {{ $component->name }}"><i class="fa fa-trash-o"></i></button>
+                                    </form>
+                                    <form id="del-comp-{{ $component->id }}" method="POST" action="{{ route('admin.operations.components.delete', $component->id) }}" onsubmit="return confirm('Slet komponenten {{ addslashes($component->name) }}?')">@csrf @method('DELETE')</form>
+                                @endforeach
+                            </div>
+                        @endif
+                        <details style="margin-top:14px" @if(collect($components)->isEmpty()) open @endif>
+                            <summary class="nx-st-btn nx-st-btn--sm" style="list-style:none;display:inline-flex"><i class="fa fa-plus"></i> Ny komponent</summary>
+                            <form method="POST" action="{{ route('admin.operations.components.store') }}" style="margin-top:12px">
                                 @csrf
-                                <input type="hidden" name="payment_method" value="manual">
-                                <button class="btn btn-xs btn-success">{{ $cartCheckout->status === 'partial' ? 'Retry levering' : 'Markér hele ordren betalt' }}</button>
+                                <div class="nx-st-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+                                    <div class="nx-st-field"><label>Navn</label><input name="name" required placeholder="Panel"></div>
+                                    <div class="nx-st-field"><label>Status</label><select name="status">@foreach($compLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
+                                    <div class="nx-st-field"><label>Beskrivelse</label><input name="description"></div>
+                                    <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" value="0"></div>
+                                </div>
+                                <div class="nx-st-actions" style="margin-top:12px;justify-content:space-between">
+                                    <label class="nx-st-chip"><input type="checkbox" name="is_public" value="1" checked><span><i class="fa fa-eye"></i> Offentlig</span></label>
+                                    <button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-plus"></i> Opret komponent</button>
+                                </div>
                             </form>
-                            @endif
-                            @if($cartCheckout->status === 'awaiting_payment' && !$cartCheckout->paid_at)
-                            <form method="POST" action="{{ route('admin.operations.cart-checkouts.remove',$cartCheckout->id) }}" style="display:inline-block" onsubmit="return confirm('Annuller ubetalt checkout og skjul den for kunden? Betalingshistorikken bevares.');">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-xs btn-danger" type="submit">Slet ubetalt ordre</button>
+                        </details>
+                    </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-bullhorn"></i></span><div><h2>Hændelser</h2><p>Fortæl kunderne om nedbrud og vedligehold.</p></div>
+                        @if($activeIncidents)<span class="nx-mg-pill nx-mg-pill--warn">{{ $activeIncidents }} aktive</span>@endif</div>
+                    <div class="nx-st-card-body">
+                        <details @if(collect($incidents)->isEmpty()) open @endif>
+                            <summary class="nx-st-btn nx-st-btn--sm" style="list-style:none;display:inline-flex"><i class="fa fa-plus"></i> Ny hændelse</summary>
+                            <form method="POST" action="{{ route('admin.operations.incidents.store') }}" style="margin:12px 0 16px">
+                                @csrf
+                                <div class="nx-st-grid nx-st-grid--3">
+                                    <div class="nx-st-field"><label>Titel</label><input name="title" required placeholder="Problemer med DK-01"></div>
+                                    <div class="nx-st-field"><label>Alvor</label><select name="severity">@foreach($sevLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
+                                    <div class="nx-st-field"><label>Status</label><select name="status">@foreach($incLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
+                                    <div class="nx-st-field nx-st-span"><label>Besked</label><textarea name="message" rows="3" required style="min-height:90px" placeholder="Hvad sker der, og hvad gør I?"></textarea></div>
+                                </div>
+                                <div class="nx-st-actions" style="margin-top:12px;justify-content:space-between">
+                                    <label class="nx-st-chip"><input type="checkbox" name="published" value="1" checked><span><i class="fa fa-globe"></i> Publicér</span></label>
+                                    <button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-bullhorn"></i> Opret hændelse</button>
+                                </div>
                             </form>
-                            @elseif($cartCheckout->status === 'partial' && $cartCheckout->paid_at)
-                                @if(in_array($cartCheckout->payment_method, ['stripe','wallet'], true))
-                                <form method="POST" action="{{ route('admin.wallet.refund-checkout',$cartCheckout->id) }}" style="margin:9px 0;padding:9px;border:1px solid #bba15f;border-radius:5px" onsubmit="return confirm('Kreditér hele beløbet til kundens Wallet? Dette sender IKKE penge tilbage til Stripe-kortet.');">
-                                    @csrf
-                                    <strong style="display:block;margin-bottom:6px">Refundér til Wallet</strong>
-                                    <label style="font-weight:normal;display:block;font-size:11px">
-                                        <input name="confirmed_no_service" type="checkbox" value="1" required>
-                                        Ingen service er leveret (kontrolleret hos Flax/Pterodactyl).
-                                    </label>
-                                    <label style="font-weight:normal;display:block;font-size:11px">
-                                        <input name="confirmed_customer_consent" type="checkbox" value="1" required>
-                                        Kunden har accepteret Wallet-kredit i stedet for tilbagebetaling.
-                                    </label>
-                                    <button class="btn btn-xs btn-warning" type="submit">Overfør hele beløbet til Wallet</button>
-                                </form>
+                        </details>
+                        @forelse($incidents as $incident)
+                            <article @class(['nx-op-incident', 'is-active' => !$incident->resolved_at])>
+                                <header>
+                                    <div><strong>{{ $incident->title }}</strong><small>{{ $sevLabel[$incident->severity] ?? $incident->severity }} · {{ $incLabel[$incident->status] ?? $incident->status }} · startet {{ $incident->started_at }}</small></div>
+                                    <span class="nx-mg-pill nx-mg-pill--{{ $incident->resolved_at ? 'good' : 'warn' }}">{{ $incident->resolved_at ? 'Løst' : 'Aktiv' }}</span>
+                                </header>
+                                <p>{{ $incident->message }}</p>
+                                @if(($incidentUpdates[$incident->id] ?? collect())->isNotEmpty())
+                                    <ul class="nx-op-timeline">
+                                        @foreach(($incidentUpdates[$incident->id] ?? collect())->take(3) as $update)<li><strong>{{ $incLabel[$update->status] ?? $update->status }}</strong> · {{ $update->message }} <span style="color:var(--st-dim)">· {{ $update->created_at }}</span></li>@endforeach
+                                    </ul>
                                 @endif
-                                <small class="text-danger" style="display:block">Alternativ: Refundér først hele betalingen i Stripe og arkivér herefter nedenfor.</small>
-                                <form method="POST" action="{{ route('admin.operations.cart-checkouts.archive-refunded',$cartCheckout->id) }}" style="margin-top:5px" onsubmit="return confirm('Arkivér kun hvis hele betalingen er refunderet, og ingen service blev oprettet. Nodexa kontrollerer refusionen i Stripe.');">
-                                    @csrf
-                                    <label style="display:block;font-size:11px;font-weight:normal;margin:5px 0">
-                                        <input type="checkbox" name="confirmed_no_service" value="1" required>
-                                        Jeg har kontrolleret Flax/Pterodactyl og bekræfter, at ingen service blev leveret.
-                                    </label>
-                                    <button class="btn btn-xs btn-warning" type="submit">Arkivér refunderet fejlordre</button>
-                                </form>
-                            @endif
-                        </td>
-                    </tr>
-                    @empty
-                    <tr><td colspan="5" class="text-muted">Ingen samlede checkouts endnu.</td></tr>
-                    @endforelse
-                </table>
+                                @unless($incident->resolved_at)
+                                    <form method="POST" action="{{ route('admin.operations.incidents.update', $incident->id) }}" class="nx-op-update" style="margin-top:10px">
+                                        @csrf
+                                        <select name="status" aria-label="Ny status">@foreach($incLabel as $s => $l)<option value="{{ $s }}" @selected($incident->status === $s)>{{ $l }}</option>@endforeach</select>
+                                        <input name="message" required placeholder="Statusopdatering…" aria-label="Statusopdatering">
+                                        <button class="nx-st-btn nx-st-btn--sm"><i class="fa fa-paper-plane"></i> Opdatér</button>
+                                    </form>
+                                @endunless
+                            </article>
+                        @empty
+                            <div class="nx-st-empty" style="margin-top:12px"><i class="fa fa-check-circle" style="color:var(--st-good)"></i>Ingen hændelser. Godt gået.</div>
+                        @endforelse
+                    </div>
+                </section>
             </div>
-            <div class="box-body table-responsive">
-                <table class="table"><tr><th>Faktura</th><th>Kunde</th><th>Beløb</th><th>Status</th><th>Forfalder</th><th></th></tr>
-                @foreach($invoices as $invoice)<tr><td><strong>{{ $invoice->number }}</strong></td><td>{{ $invoice->user_email }}</td><td>{{ number_format($invoice->total,2,',','.') }} {{ $invoice->currency }}</td><td><span class="label {{ $invoice->status==='paid'?'label-success':($invoice->status==='overdue'?'label-danger':'label-warning') }}">{{ $invoice->status }}</span></td><td>{{ $invoice->due_at }}</td><td>@if(in_array($invoice->status,['unpaid','overdue'],true))<form method="POST" action="{{ route('admin.operations.invoices.paid',$invoice->id) }}">@csrf<input type="hidden" name="payment_method" value="manual"><button class="btn btn-xs btn-success">Markér betalt</button></form>@endif</td></tr>@endforeach
-                </table>
-            </div>
-            <div class="box-body"><h4>Abonnementer</h4><div class="table-responsive">
-                <table class="table table-condensed">
-                    <thead><tr><th>Kunde</th><th>Server/abonnement</th><th>Beløb</th><th>Næste faktura</th><th>Status</th><th>Ophørsdato</th></tr></thead>
-                    <tbody>
-                    @foreach($subscriptions as $subscription)
-                        <tr>
-                            <td>{{ $subscription->user_email }}</td>
-                            <td>#{{ $subscription->id }} · {{ $subscription->server_name ?: ($subscription->description ?: ($subscription->service_type ?: 'Gameserver')) }}</td>
-                            <td>{{ number_format((float) $subscription->amount,2,',','.') }} {{ $subscription->currency }}</td>
-                            <td>{{ $subscription->next_invoice_at }}</td>
-                            <td>
-                                <span class="label {{ $subscription->status === 'active' ? 'label-success' : ($subscription->status === 'cancel_pending' ? 'label-warning' : 'label-default') }}">{{ $subscription->status }}</span>
-                                @if($subscription->cancellation_last_error)
-                                    <div class="text-danger" style="margin-top:6px;font-size:11px"><strong>Opsigelsesfejl:</strong> {{ $subscription->cancellation_last_error }}</div>
-                                @endif
-                            </td>
-                            <td>{{ $subscription->cancel_at ?: '—' }}</td>
-                        </tr>
-                    @endforeach
-                    </tbody>
-                </table>
-                </div></div>
+
+            <section class="nx-st-card">
+                <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-server"></i></span><div><h2>Node-sundhed</h2><p>Seneste tjek fra automatikken.</p></div></div>
+                <div class="nx-st-card-body">
+                    <div class="nx-op-mini">
+                        @forelse($health as $check)
+                            <div>
+                                <span><strong><span class="nx-mg-dot is-{{ $check->status === 'online' ? 'ok' : 'bad' }}" style="margin-right:6px"></span>{{ $check->node_name }}</strong><small class="nx-st-mono">{{ $check->fqdn }}</small></span>
+                                <span class="nx-mg-pill nx-mg-pill--{{ $check->status === 'online' ? 'good' : 'bad' }}">{{ $check->status === 'online' ? $check->latency_ms . ' ms' : $check->status }}</span>
+                            </div>
+                        @empty
+                            <div class="nx-st-empty" style="display:block"><i class="fa fa-server"></i>Ingen tjek endnu. Kør automatikken.</div>
+                        @endforelse
+                    </div>
+                </div>
+            </section>
         </div>
     </div>
 
-    <div class="col-md-4">
-        <div class="box box-info">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-cogs"></i> Automation</h3></div>
-            <div class="box-body"><p class="text-muted">Kører automatisk hvert 5. minut via Laravel scheduler: node health, backup policies, fakturering, opsigelser og overdue suspension.</p><form method="POST" action="{{ route('admin.operations.automation') }}">@csrf<button class="btn btn-primary btn-block"><i class="fa fa-play"></i> Kør nu</button></form></div>
-        </div>
+    {{-- BILLING --}}
+    <div class="nx-st-panel" id="nx-panel-billing" hidden>
+        <div class="nx-st-stack">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-shopping-cart"></i></span><div><h2>Checkouts</h2><p>Samlede ordrer fra kurven.</p></div>
+                    <a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.wallet') }}"><i class="fa fa-credit-card"></i> Wallet</a></div>
+                <div class="nx-st-card-body">
+                    @if(collect($cartCheckouts)->isEmpty())
+                        <div class="nx-st-empty"><i class="fa fa-shopping-cart"></i>Ingen checkouts endnu.</div>
+                    @else
+                    <div class="nx-mg-scroll" style="max-height:none;overflow-x:auto">
+                    <table class="nx-mg-table">
+                        <thead><tr><th>Ordre</th><th>Kunde</th><th>Beløb</th><th>Status</th><th>Handling</th></tr></thead>
+                        <tbody>
+                        @foreach($cartCheckouts as $cartCheckout)
+                            @php $ok = in_array($cartCheckout->status, ['paid', 'completed']); @endphp
+                            <tr id="checkout-{{ $cartCheckout->id }}">
+                                <td><strong>{{ $cartCheckout->number }}</strong>
+                                    @foreach($vpsItems->get($cartCheckout->id, []) as $vpsItem)
+                                        <div style="margin-top:4px">@if($vpsItem->reference_id)<span class="nx-st-badge">VPS #{{ $vpsItem->reference_id }}</span>@else<small style="color:var(--st-dim)">VPS: intet ID endnu</small>@endif</div>
+                                    @endforeach
+                                </td>
+                                <td>{{ $cartCheckout->user_email }}</td>
+                                <td style="white-space:nowrap">{{ $money($cartCheckout->total) }} {{ $cartCheckout->currency }}</td>
+                                <td><span class="nx-mg-pill nx-mg-pill--{{ $ok ? 'good' : ($cartCheckout->status === 'partial' ? 'bad' : 'warn') }}">{{ $cartCheckout->status }}</span></td>
+                                <td style="min-width:240px">
+                                    <div class="nx-st-actions">
+                                        @if(in_array($cartCheckout->status, ['awaiting_payment', 'partial'], true))
+                                            <form method="POST" action="{{ route('admin.operations.cart-checkouts.paid', $cartCheckout->id) }}">@csrf<input type="hidden" name="payment_method" value="manual"><button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary">{{ $cartCheckout->status === 'partial' ? 'Prøv levering igen' : 'Markér betalt' }}</button></form>
+                                        @endif
+                                        @if($cartCheckout->status === 'awaiting_payment' && !$cartCheckout->paid_at)
+                                            <form method="POST" action="{{ route('admin.operations.cart-checkouts.remove', $cartCheckout->id) }}" onsubmit="return confirm('Annullér den ubetalte ordre og skjul den for kunden? Betalingshistorikken bevares.');">@csrf @method('DELETE')<button class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost nx-st-btn--danger" type="submit">Slet ubetalt</button></form>
+                                        @endif
+                                    </div>
+                                    @if($cartCheckout->status === 'partial' && $cartCheckout->paid_at)
+                                        @if(in_array($cartCheckout->payment_method, ['stripe', 'wallet'], true))
+                                            <form method="POST" action="{{ route('admin.wallet.refund-checkout', $cartCheckout->id) }}" class="nx-op-refund" onsubmit="return confirm('Kreditér hele beløbet til kundens Wallet? Dette sender IKKE penge tilbage til kortet.');">
+                                                @csrf
+                                                <strong>Refundér til Wallet</strong>
+                                                <label><input name="confirmed_no_service" type="checkbox" value="1" required> Ingen service er leveret (tjekket hos Flax/Pterodactyl).</label>
+                                                <label><input name="confirmed_customer_consent" type="checkbox" value="1" required> Kunden har sagt ja til Wallet-kredit i stedet for tilbagebetaling.</label>
+                                                <button class="nx-st-btn nx-st-btn--sm" type="submit">Overfør beløbet til Wallet</button>
+                                            </form>
+                                        @endif
+                                        <form method="POST" action="{{ route('admin.operations.cart-checkouts.archive-refunded', $cartCheckout->id) }}" class="nx-op-refund" onsubmit="return confirm('Arkivér kun, hvis hele betalingen er refunderet, og ingen service blev oprettet. Nodexa tjekker refusionen i Stripe.');">
+                                            @csrf
+                                            <strong>Eller: refundér i Stripe, og arkivér her</strong>
+                                            <label><input type="checkbox" name="confirmed_no_service" value="1" required> Jeg har tjekket Flax/Pterodactyl: ingen service blev leveret.</label>
+                                            <button class="nx-st-btn nx-st-btn--sm" type="submit">Arkivér refunderet ordre</button>
+                                        </form>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                    </div>
+                    @endif
+                </div>
+            </section>
 
-        <div class="box">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-server"></i> Node Health</h3></div>
-            <div class="box-body no-padding"><table class="table table-condensed"><tr><th>Node</th><th>Status</th><th>Latency</th></tr>@forelse($health as $check)<tr><td>{{ $check->node_name }}<br><small>{{ $check->fqdn }}</small></td><td><span class="label {{ $check->status==='online'?'label-success':'label-danger' }}">{{ $check->status }}</span></td><td>{{ $check->latency_ms }} ms</td></tr>@empty<tr><td colspan="3" class="text-muted">Ingen health checks endnu.</td></tr>@endforelse</table></div>
-        </div>
+            <section class="nx-st-card">
+                <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-file-text-o"></i></span><div><h2>Fakturaer</h2></div></div>
+                <div class="nx-st-card-body">
+                    @if(collect($invoices)->isEmpty())
+                        <div class="nx-st-empty"><i class="fa fa-file-text-o"></i>Ingen fakturaer endnu.</div>
+                    @else
+                    <div style="overflow-x:auto"><table class="nx-mg-table">
+                        <thead><tr><th>Faktura</th><th>Kunde</th><th>Beløb</th><th>Status</th><th>Forfalder</th><th></th></tr></thead>
+                        <tbody>
+                        @foreach($invoices as $invoice)
+                            <tr>
+                                <td><strong>{{ $invoice->number }}</strong></td>
+                                <td>{{ $invoice->user_email }}</td>
+                                <td style="white-space:nowrap">{{ $money($invoice->total) }} {{ $invoice->currency }}</td>
+                                <td><span class="nx-mg-pill nx-mg-pill--{{ $invoice->status === 'paid' ? 'good' : ($invoice->status === 'overdue' ? 'bad' : 'warn') }}">{{ $invoice->status }}</span></td>
+                                <td>{{ $invoice->due_at }}</td>
+                                <td>@if(in_array($invoice->status, ['unpaid', 'overdue'], true))<form method="POST" action="{{ route('admin.operations.invoices.paid', $invoice->id) }}">@csrf<input type="hidden" name="payment_method" value="manual"><button class="nx-st-btn nx-st-btn--sm">Markér betalt</button></form>@endif</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table></div>
+                    @endif
+                </div>
+            </section>
 
-        <div class="box">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-plus-square"></i> Service Add-ons</h3></div>
-            <form method="POST" action="{{ route('admin.operations.addons.store') }}">@csrf<div class="box-body">
-                <div class="form-group"><label>Navn</label><input class="form-control" name="name" required placeholder="+2 GB RAM"></div>
-                <div class="form-group"><label>Beskrivelse</label><input class="form-control" name="description"></div>
-                <div class="form-group"><label>Pris/md DKK</label><input class="form-control" type="number" step=".01" name="price_monthly" required></div>
-                <div class="row"><div class="col-xs-6"><label>RAM MB</label><input class="form-control" type="number" name="memory_delta" value="0"></div><div class="col-xs-6"><label>Disk MB</label><input class="form-control" type="number" name="disk_delta" value="0"></div></div>
-                <div class="row" style="margin-top:8px"><div class="col-xs-6"><label>CPU %</label><input class="form-control" type="number" name="cpu_delta" value="0"></div><div class="col-xs-6"><label>Backups</label><input class="form-control" type="number" name="backup_delta" value="0"></div></div>
-                <label style="margin-top:10px"><input type="checkbox" name="enabled" value="1" checked> Aktiv</label>
-            </div><div class="box-footer"><button class="btn btn-info btn-block">Opret add-on</button></div></form>
-            <div class="box-body no-padding"><table class="table table-condensed">@foreach($addons as $addon)<tr><td><strong>{{ $addon->name }}</strong><br><small>{{ number_format($addon->price_monthly,2,',','.') }} DKK/md</small></td><td class="text-right"><small>RAM +{{ $addon->memory_delta }} · CPU +{{ $addon->cpu_delta }} · Disk +{{ $addon->disk_delta }}</small></td></tr>@endforeach</table></div>
-        </div>
-
-        <div class="box">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-users"></i> Affiliates</h3></div>
-            <div class="box-body no-padding"><table class="table table-condensed"><tr><th>Kunde</th><th>Saldo</th><th></th></tr>@foreach($affiliates as $affiliate)<tr><td>{{ $affiliate->user_email }}<br><small>{{ $affiliate->code }} · {{ $affiliate->clicks }} klik</small></td><td>{{ number_format($affiliate->balance,2,',','.') }}</td><td>@if($affiliate->balance>0)<form method="POST" action="{{ route('admin.operations.affiliates.payout',$affiliate->id) }}">@csrf<button class="btn btn-xs btn-default">Udbetalt</button></form>@endif</td></tr>@endforeach</table></div>
-        </div>
-
-        <div class="box">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-building"></i> Teams</h3></div>
-            <div class="box-body no-padding"><table class="table table-condensed">@forelse($organizations as $org)<tr><td><strong>{{ $org->name }}</strong><br><small>{{ $org->owner_email }}</small></td></tr>@empty<tr><td class="text-muted">Ingen organisationer endnu.</td></tr>@endforelse</table></div>
-        </div>
-
-        <div class="box">
-            <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-plug"></i> Webhooks</h3></div>
-            <div class="box-body no-padding"><table class="table table-condensed">@forelse($webhooks as $webhook)<tr><td><strong>{{ $webhook->name }}</strong><br><small>{{ $webhook->last_status ?: 'aldrig kørt' }}</small></td></tr>@empty<tr><td class="text-muted">Ingen webhooks endnu.</td></tr>@endforelse</table></div>
+            <section class="nx-st-card">
+                <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-refresh"></i></span><div><h2>Abonnementer</h2><p>Løbende betalinger for servere og VPS.</p></div>
+                    <form method="POST" action="{{ route('admin.operations.subscriptions.sync') }}">@csrf<button class="nx-st-btn nx-st-btn--sm"><i class="fa fa-refresh"></i> Synk fra aktive ordrer</button></form></div>
+                <div class="nx-st-card-body">
+                    @if(collect($subscriptions)->isEmpty())
+                        <div class="nx-st-empty"><i class="fa fa-refresh"></i>Ingen abonnementer endnu.</div>
+                    @else
+                    <div style="overflow-x:auto"><table class="nx-mg-table">
+                        <thead><tr><th>Kunde</th><th>Abonnement</th><th>Beløb</th><th>Næste faktura</th><th>Status</th><th>Ophører</th></tr></thead>
+                        <tbody>
+                        @foreach($subscriptions as $subscription)
+                            <tr>
+                                <td>{{ $subscription->user_email }}</td>
+                                <td>#{{ $subscription->id }} · {{ $subscription->server_name ?: ($subscription->description ?: ($subscription->service_type ?: 'Gameserver')) }}</td>
+                                <td style="white-space:nowrap">{{ $money($subscription->amount) }} {{ $subscription->currency }}</td>
+                                <td>{{ $subscription->next_invoice_at }}</td>
+                                <td><span class="nx-mg-pill nx-mg-pill--{{ $subscription->status === 'active' ? 'good' : ($subscription->status === 'cancel_pending' ? 'warn' : 'mute') }}">{{ $subscription->status }}</span>
+                                    @if($subscription->cancellation_last_error)<div style="margin-top:6px;color:var(--st-bad);font-size:11px"><strong>Opsigelsesfejl:</strong> {{ $subscription->cancellation_last_error }}</div>@endif</td>
+                                <td>{{ $subscription->cancel_at ?: '–' }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table></div>
+                    @endif
+                </div>
+            </section>
         </div>
     </div>
-</div>
 
-<div class="box">
-    <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-history"></i> Audit Log</h3></div>
-    <div class="box-body table-responsive"><table class="table table-hover"><tr><th>Tid</th><th>Bruger</th><th>Area</th><th>Action</th><th>Target</th><th>IP</th></tr>@forelse($audit as $entry)<tr><td>{{ $entry->created_at }}</td><td>{{ $entry->user_email ?: 'System' }}</td><td>{{ $entry->area }}</td><td><strong>{{ $entry->action }}</strong><br><small>{{ $entry->description }}</small></td><td>{{ $entry->target_type }} {{ $entry->target_id }}</td><td>{{ $entry->ip }}</td></tr>@empty<tr><td colspan="6" class="text-muted">Ingen audit entries endnu.</td></tr>@endforelse</table></div>
+    {{-- GROWTH --}}
+    <div class="nx-st-panel" id="nx-panel-growth" hidden>
+        <div class="nx-st-cols nx-st-cols--even">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-plus-square"></i></span><div><h2>Tilvalg</h2><p>Ekstra ressourcer kunder kan købe.</p></div></div>
+                <div class="nx-st-card-body">
+                    <div class="nx-op-mini">
+                        @forelse($addons as $addon)
+                            <div><span><strong>{{ $addon->name }}</strong><small>RAM +{{ $addon->memory_delta }} MB · CPU +{{ $addon->cpu_delta }} % · Disk +{{ $addon->disk_delta }} MB</small></span><span class="nx-st-badge nx-st-badge--accent">{{ $money($addon->price_monthly) }} kr/md</span></div>
+                        @empty
+                            <div class="nx-st-empty" style="display:block"><i class="fa fa-plus-square"></i>Ingen tilvalg endnu.</div>
+                        @endforelse
+                    </div>
+                    <details style="margin-top:14px" @if(collect($addons)->isEmpty()) open @endif>
+                        <summary class="nx-st-btn nx-st-btn--sm" style="list-style:none;display:inline-flex"><i class="fa fa-plus"></i> Nyt tilvalg</summary>
+                        <form method="POST" action="{{ route('admin.operations.addons.store') }}" style="margin-top:12px">
+                            @csrf
+                            <div class="nx-st-grid">
+                                <div class="nx-st-field"><label>Navn</label><input name="name" required placeholder="+2 GB RAM"></div>
+                                <div class="nx-st-field"><label>Pris pr. måned <span class="nx-st-opt">DKK</span></label><input type="number" step=".01" name="price_monthly" required></div>
+                                <div class="nx-st-field nx-st-span"><label>Beskrivelse</label><input name="description"></div>
+                                <div class="nx-st-field"><label>RAM <span class="nx-st-opt">MB</span></label><input type="number" name="memory_delta" value="0"></div>
+                                <div class="nx-st-field"><label>Disk <span class="nx-st-opt">MB</span></label><input type="number" name="disk_delta" value="0"></div>
+                                <div class="nx-st-field"><label>CPU <span class="nx-st-opt">%</span></label><input type="number" name="cpu_delta" value="0"></div>
+                                <div class="nx-st-field"><label>Backups</label><input type="number" name="backup_delta" value="0"></div>
+                            </div>
+                            <div class="nx-st-actions" style="margin-top:12px;justify-content:space-between">
+                                <label class="nx-st-chip"><input type="checkbox" name="enabled" value="1" checked><span><i class="fa fa-check"></i> Aktiv</span></label>
+                                <button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-plus"></i> Opret tilvalg</button>
+                            </div>
+                        </form>
+                    </details>
+                </div>
+            </section>
+
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-handshake-o"></i></span><div><h2>Affiliates</h2><p>Partnere der henviser kunder.</p></div></div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-op-mini">
+                            @forelse($affiliates as $affiliate)
+                                <div>
+                                    <span><strong>{{ $affiliate->user_email }}</strong><small><span class="nx-st-mono">{{ $affiliate->code }}</span> · {{ $affiliate->clicks }} klik · saldo {{ $money($affiliate->balance) }} kr</small></span>
+                                    @if($affiliate->balance > 0)<form method="POST" action="{{ route('admin.operations.affiliates.payout', $affiliate->id) }}" onsubmit="return confirm('Markér {{ $money($affiliate->balance) }} kr som udbetalt?')">@csrf<button class="nx-st-btn nx-st-btn--sm">Udbetalt</button></form>@endif
+                                </div>
+                            @empty
+                                <div class="nx-st-empty" style="display:block"><i class="fa fa-handshake-o"></i>Ingen affiliates endnu.</div>
+                            @endforelse
+                        </div>
+                    </div>
+                </section>
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-building-o"></i></span><div><h2>Teams</h2></div><span class="nx-st-badge">{{ collect($organizations)->count() }}</span></div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-op-mini">
+                            @forelse($organizations as $org)<div><span><strong>{{ $org->name }}</strong><small>{{ $org->owner_email }}</small></span></div>@empty<div class="nx-st-empty" style="display:block"><i class="fa fa-building-o"></i>Ingen teams endnu.</div>@endforelse
+                        </div>
+                    </div>
+                </section>
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-plug"></i></span><div><h2>Webhooks</h2></div><span class="nx-st-badge">{{ collect($webhooks)->count() }}</span></div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-op-mini">
+                            @forelse($webhooks as $webhook)<div><span><strong>{{ $webhook->name }}</strong><small>{{ $webhook->last_status ?: 'Aldrig kørt' }}</small></span></div>@empty<div class="nx-st-empty" style="display:block"><i class="fa fa-plug"></i>Ingen webhooks endnu.</div>@endforelse
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    {{-- LOG --}}
+    <div class="nx-st-panel" id="nx-panel-log" hidden>
+        <div class="nx-st-alert nx-st-alert--info"><i class="fa fa-cogs"></i><p><strong>Automatikken kører hvert 5. minut</strong> via Laravel-scheduleren: node-sundhed, backup-politikker, fakturering, opsigelser og suspension af forfaldne. Brug <strong>Kør automatik nu</strong> øverst for at køre den med det samme.</p></div>
+        <section class="nx-st-card">
+            <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-history"></i></span><div><h2>Auditlog</h2><p>Hvem gjorde hvad, og hvornår.</p></div></div>
+            <div class="nx-st-card-body">
+                @if(collect($audit)->isEmpty())
+                    <div class="nx-st-empty"><i class="fa fa-history"></i>Ingen poster endnu.</div>
+                @else
+                    <div class="nx-st-toolbar"><div class="nx-st-input-icon"><i class="fa fa-search"></i><input type="search" id="nx-op-audit-search" placeholder="Søg i loggen" autocomplete="off"></div></div>
+                    <div style="overflow-x:auto"><table class="nx-mg-table" id="nx-op-audit">
+                        <thead><tr><th>Tid</th><th>Bruger</th><th>Område</th><th>Handling</th><th>Mål</th><th>IP</th></tr></thead>
+                        <tbody>
+                        @foreach($audit as $entry)
+                            <tr data-search="{{ mb_strtolower(($entry->user_email ?: 'system') . ' ' . $entry->area . ' ' . $entry->action . ' ' . $entry->description . ' ' . $entry->target_type . ' ' . $entry->ip) }}">
+                                <td style="white-space:nowrap">{{ $entry->created_at }}</td>
+                                <td>{{ $entry->user_email ?: 'System' }}</td>
+                                <td><span class="nx-st-badge">{{ $entry->area }}</span></td>
+                                <td><strong>{{ $entry->action }}</strong>@if($entry->description)<br><small>{{ $entry->description }}</small>@endif</td>
+                                <td>{{ $entry->target_type }} {{ $entry->target_id }}</td>
+                                <td class="nx-st-mono">{{ $entry->ip }}</td>
+                            </tr>
+                        @endforeach
+                        </tbody>
+                    </table></div>
+                @endif
+            </div>
+        </section>
+    </div>
 </div>
+@endsection
+
+@section('footer-scripts')
+    @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=3" defer></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('[data-goto]').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                var tab = document.querySelector('[data-nx-tabs] [data-tab="' + a.getAttribute('data-goto') + '"]');
+                if (tab) { e.preventDefault(); tab.click(); tab.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+            });
+        });
+        var s = document.getElementById('nx-op-audit-search');
+        if (s) s.addEventListener('input', function () {
+            var t = s.value.trim().toLowerCase();
+            document.querySelectorAll('#nx-op-audit tbody tr').forEach(function (r) { r.hidden = !!t && r.getAttribute('data-search').indexOf(t) === -1; });
+        });
+    });
+    </script>
 @endsection

@@ -1,94 +1,149 @@
 @extends('layouts.admin')
 
-@section('title','Vidensbase')
+@section('title', 'Vidensbase')
 
 @section('content-header')
-    <h1>Vidensbase <small>Administrér kategorier og artikler som i et WHMCS-lignende knowledgebase-system.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li class="active">Vidensbase</li>
-    </ol>
 @endsection
 
 @section('content')
-<div class="row">
-    <div class="col-md-4">
-        <div class="box box-primary">
-            <div class="box-header with-border"><h3 class="box-title">Ny kategori</h3></div>
-            <form method="POST" action="{{ route('admin.knowledgebase.categories.store') }}">
-                @csrf
-                <div class="box-body">
-                    <div class="form-group"><label>Navn</label><input class="form-control" name="name" required maxlength="120" placeholder="Fx Kom godt i gang"></div>
-                    <div class="form-group"><label>Beskrivelse</label><textarea class="form-control" name="description" rows="3" maxlength="500"></textarea></div>
-                    <div class="row">
-                        <div class="col-sm-6"><div class="form-group"><label>Ikon</label><input class="form-control" name="icon" maxlength="40" value="📚" placeholder="📚"></div></div>
-                        <div class="col-sm-6"><div class="form-group"><label>Sortering</label><input class="form-control" type="number" name="sort_order" min="0" max="9999" value="0"></div></div>
-                    </div>
-                    <label class="checkbox-inline" style="margin-left:0"><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" checked> Publiceret</label>
-                </div>
-                <div class="box-footer"><button class="btn btn-primary"><i class="fa fa-plus"></i> Opret kategori</button></div>
-            </form>
+@include('partials.admin.support-assets')
+@php
+    $published = $articles->where('published', true)->count();
+    $views = $articles->sum('views');
+@endphp
+<div class="nx-st nx-db nx-mg nx-sp">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Vidensbase</span></div>
+            <h1>Vidensbase</h1>
+            <p>Guides og svar, kunderne selv kan søge i.</p>
         </div>
-
-        @foreach($categories as $category)
-        <div class="box">
-            <form method="POST" action="{{ route('admin.knowledgebase.categories.update',$category) }}">
-                @csrf @method('PATCH')
-                <div class="box-header with-border"><h3 class="box-title">{{ $category->icon }} {{ $category->name }}</h3><span class="pull-right label label-default">{{ $category->articles_count }} artikler</span></div>
-                <div class="box-body">
-                    <div class="form-group"><label>Navn</label><input class="form-control" name="name" required value="{{ $category->name }}"></div>
-                    <div class="form-group"><label>Beskrivelse</label><textarea class="form-control" name="description" rows="2">{{ $category->description }}</textarea></div>
-                    <div class="row">
-                        <div class="col-sm-6"><div class="form-group"><label>Ikon</label><input class="form-control" name="icon" value="{{ $category->icon }}"></div></div>
-                        <div class="col-sm-6"><div class="form-group"><label>Sortering</label><input class="form-control" type="number" name="sort_order" value="{{ $category->sort_order }}"></div></div>
-                    </div>
-                    <label class="checkbox-inline" style="margin-left:0"><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" {{ $category->published ? 'checked' : '' }}> Publiceret</label>
-                </div>
-                <div class="box-footer">
-                    <button class="btn btn-primary btn-sm">Gem</button>
-                    <button type="submit" form="delete-kb-category-{{ $category->id }}" class="btn btn-danger btn-sm pull-right" onclick="return confirm('Slet kategorien og alle artikler i den?')">Slet</button>
-                </div>
-            </form>
-            <form id="delete-kb-category-{{ $category->id }}" method="POST" action="{{ route('admin.knowledgebase.categories.delete',$category) }}">@csrf @method('DELETE')</form>
+        <div class="nx-st-actions">
+            <a class="nx-st-btn" href="{{ route('knowledgebase.index') }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Se offentlig</a>
+            <a class="nx-st-btn nx-st-btn--primary" href="{{ route('admin.knowledgebase.articles.create') }}"><i class="fa fa-plus"></i> Ny artikel</a>
         </div>
-        @endforeach
     </div>
 
-    <div class="col-md-8">
-        <div class="box box-info">
-            <div class="box-header with-border">
-                <h3 class="box-title">Artikler</h3>
-                <div class="box-tools"><a class="btn btn-primary btn-sm" href="{{ route('admin.knowledgebase.articles.create') }}"><i class="fa fa-plus"></i> Ny artikel</a></div>
-            </div>
-            <div class="box-body no-padding">
+    <div class="nx-sp-kpis">
+        <div class="nx-db-kpi"><i class="fa fa-file-text-o"></i><span><small>Artikler</small><strong>{{ $articles->count() }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-check-circle"></i><span><small>Publiceret</small><strong>{{ $published }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-folder-o"></i><span><small>Kategorier</small><strong>{{ $categories->count() }}</strong></span></div>
+        <div class="nx-db-kpi"><i class="fa fa-eye"></i><span><small>Visninger</small><strong>{{ number_format($views, 0, ',', '.') }}</strong></span></div>
+    </div>
+
+    <div class="nx-st-cols">
+        <section class="nx-st-card">
+            <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-file-text-o"></i></span><div><h2>Artikler</h2><p>Tryk på en artikel for at redigere den.</p></div></div>
+            <div class="nx-st-card-body">
                 @if($articles->isEmpty())
-                    <div style="padding:35px;text-align:center;color:#7f8c8d">Ingen artikler endnu. Opret din første artikel.</div>
+                    <div class="nx-db-empty">
+                        <span><i class="fa fa-book"></i></span>
+                        <h2>Ingen artikler endnu</h2>
+                        <p>{{ $categories->isEmpty() ? 'Opret først en kategori, og skriv så din første guide.' : 'Skriv din første guide til kunderne.' }}</p>
+                        <a class="nx-st-btn nx-st-btn--primary" href="{{ route('admin.knowledgebase.articles.create') }}"><i class="fa fa-plus"></i> Ny artikel</a>
+                    </div>
                 @else
-                <div class="table-responsive">
-                    <table class="table table-hover" style="margin-bottom:0">
-                        <thead><tr><th>Titel</th><th>Kategori</th><th>Status</th><th>Visninger</th><th>Opdateret</th><th></th></tr></thead>
-                        <tbody>
+                    <div class="nx-st-toolbar">
+                        <div class="nx-st-input-icon"><i class="fa fa-search"></i><input type="search" id="nx-kb-search" placeholder="Søg i titler" autocomplete="off"></div>
+                        <div class="nx-st-seg" role="radiogroup" aria-label="Status">
+                            <label><input type="radio" name="nx-kb-state" value="" checked><span>Alle</span></label>
+                            <label><input type="radio" name="nx-kb-state" value="1"><span>Publiceret</span></label>
+                            <label><input type="radio" name="nx-kb-state" value="0"><span>Kladder</span></label>
+                        </div>
+                    </div>
+                    @if($categories->count() > 1)
+                        <div class="nx-kb-filter" role="group" aria-label="Kategori">
+                            <button type="button" data-cat="" aria-pressed="true">Alle</button>
+                            @foreach($categories as $category)<button type="button" data-cat="{{ $category->id }}" aria-pressed="false">{{ $category->icon }} {{ $category->name }}</button>@endforeach
+                        </div>
+                    @endif
+                    <div class="nx-op-mini" id="nx-kb-list" style="gap:8px">
                         @foreach($articles as $article)
-                            <tr>
-                                <td><strong>{{ $article->title }}</strong>@if($article->featured) <span class="label label-info">Udvalgt</span>@endif</td>
-                                <td>{{ $article->category?->name }}</td>
-                                <td>@if($article->published)<span class="label label-success">Publiceret</span>@else<span class="label label-default">Kladde</span>@endif</td>
-                                <td>{{ number_format($article->views,0,',','.') }}</td>
-                                <td>{{ $article->updated_at->format('d.m.Y H:i') }}</td>
-                                <td class="text-right"><a class="btn btn-default btn-xs" href="{{ route('admin.knowledgebase.articles.edit',$article) }}">Rediger</a></td>
-                            </tr>
+                            <a class="nx-kb-article" href="{{ route('admin.knowledgebase.articles.edit', $article) }}" data-cat="{{ $article->category_id }}" data-pub="{{ $article->published ? 1 : 0 }}" data-search="{{ mb_strtolower($article->title) }}">
+                                <span class="nx-kb-icon">{{ $article->category?->icon ?: '📄' }}</span>
+                                <span><strong>{{ $article->title }}</strong><small>{{ $article->category?->name ?? 'Ingen kategori' }} · opdateret {{ $article->updated_at->locale('da')->diffForHumans() }} · {{ number_format($article->views, 0, ',', '.') }} visninger</small></span>
+                                @if($article->featured)<span class="nx-mg-pill nx-mg-pill--warn"><i class="fa fa-star"></i> Udvalgt</span>@endif
+                                <span class="nx-mg-pill nx-mg-pill--{{ $article->published ? 'good' : 'mute' }}">{{ $article->published ? 'Publiceret' : 'Kladde' }}</span>
+                            </a>
                         @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                    </div>
+                    <div class="nx-st-empty" id="nx-kb-none" hidden style="margin-top:10px"><i class="fa fa-search"></i>Ingen artikler matcher.</div>
                 @endif
             </div>
-        </div>
+        </section>
 
-        <div class="callout callout-info">
-            <h4>Offentlig vidensbase</h4>
-            <p>Besøgende kan søge og læse publicerede artikler på <a href="{{ route('knowledgebase.index') }}" target="_blank">{{ route('knowledgebase.index') }}</a>.</p>
+        <div class="nx-st-stack">
+            <details class="nx-st-card nx-sp-dept" @if($categories->isEmpty()) open @endif>
+                <summary><span class="nx-st-card-icon"><i class="fa fa-plus"></i></span><span><strong>Ny kategori</strong><small>Fx "Kom godt i gang"</small></span><i class="fa fa-angle-down nx-sp-chev"></i></summary>
+                <form method="POST" action="{{ route('admin.knowledgebase.categories.store') }}">
+                    @csrf
+                    <div class="nx-st-card-body" style="display:grid;gap:12px">
+                        <div class="nx-st-grid" style="grid-template-columns:72px minmax(0,1fr)">
+                            <div class="nx-st-field"><label>Ikon</label><input name="icon" maxlength="40" value="📚" style="text-align:center;font-size:18px"></div>
+                            <div class="nx-st-field"><label>Navn</label><input name="name" required maxlength="120" placeholder="Kom godt i gang"></div>
+                        </div>
+                        <div class="nx-st-field"><label>Beskrivelse <span class="nx-st-opt">valgfri</span></label><textarea name="description" rows="2" maxlength="500" style="min-height:70px"></textarea></div>
+                        <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" min="0" max="9999" value="0"></div>
+                        <label class="nx-st-switch"><span><strong>Publiceret</strong></span><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" checked><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                    </div>
+                    <div class="nx-st-card-foot"><span></span><button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-plus"></i> Opret kategori</button></div>
+                </form>
+            </details>
+
+            @foreach($categories as $category)
+                <details class="nx-st-card nx-sp-dept">
+                    <summary>
+                        <span class="nx-kb-icon">{{ $category->icon }}</span>
+                        <span><strong>{{ $category->name }}</strong><small>{{ $category->articles_count }} {{ $category->articles_count === 1 ? 'artikel' : 'artikler' }}{{ $category->published ? '' : ' · skjult' }}</small></span>
+                        <i class="fa fa-angle-down nx-sp-chev"></i>
+                    </summary>
+                    <form method="POST" action="{{ route('admin.knowledgebase.categories.update', $category) }}">
+                        @csrf
+                        @method('PATCH')
+                        <div class="nx-st-card-body" style="display:grid;gap:12px">
+                            <div class="nx-st-grid" style="grid-template-columns:72px minmax(0,1fr)">
+                                <div class="nx-st-field"><label>Ikon</label><input name="icon" value="{{ $category->icon }}" maxlength="40" style="text-align:center;font-size:18px"></div>
+                                <div class="nx-st-field"><label>Navn</label><input name="name" required value="{{ $category->name }}" maxlength="120"></div>
+                            </div>
+                            <div class="nx-st-field"><label>Beskrivelse</label><textarea name="description" rows="2" style="min-height:70px">{{ $category->description }}</textarea></div>
+                            <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" value="{{ $category->sort_order }}"></div>
+                            <label class="nx-st-switch"><span><strong>Publiceret</strong></span><input type="hidden" name="published" value="0"><input type="checkbox" name="published" value="1" @checked($category->published)><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                        </div>
+                        <div class="nx-st-card-foot">
+                            <button type="submit" form="delete-kb-category-{{ $category->id }}" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost nx-st-btn--danger"><i class="fa fa-trash-o"></i> Slet</button>
+                            <button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-check"></i> Gem</button>
+                        </div>
+                    </form>
+                    <form id="delete-kb-category-{{ $category->id }}" method="POST" action="{{ route('admin.knowledgebase.categories.delete', $category) }}" onsubmit="return confirm({{ json_encode('Slet kategorien ' . $category->name . ($category->articles_count ? ' og dens ' . $category->articles_count . ' artikler' : '') . '?') }})">@csrf @method('DELETE')</form>
+                </details>
+            @endforeach
         </div>
     </div>
 </div>
+@endsection
+@section('footer-scripts')
+    @parent
+    <script>
+    (function () {
+        var list = document.getElementById('nx-kb-list'); if (!list) return;
+        var search = document.getElementById('nx-kb-search'), cat = '';
+        function apply() {
+            var t = search.value.trim().toLowerCase(), pub = (document.querySelector('input[name="nx-kb-state"]:checked') || {}).value || '', n = 0;
+            list.querySelectorAll('.nx-kb-article').forEach(function (a) {
+                var on = (!t || a.getAttribute('data-search').indexOf(t) !== -1) && (!cat || a.getAttribute('data-cat') === cat) && (pub === '' || a.getAttribute('data-pub') === pub);
+                a.hidden = !on; if (on) n++;
+            });
+            document.getElementById('nx-kb-none').hidden = n > 0;
+        }
+        search.addEventListener('input', apply);
+        document.querySelectorAll('input[name="nx-kb-state"]').forEach(function (r) { r.addEventListener('change', apply); });
+        document.querySelectorAll('.nx-kb-filter button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                cat = b.getAttribute('data-cat');
+                document.querySelectorAll('.nx-kb-filter button').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+                apply();
+            });
+        });
+    })();
+    </script>
 @endsection

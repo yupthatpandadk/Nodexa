@@ -1,36 +1,80 @@
 @extends('layouts.admin')
 @section('title', 'Support Tickets')
 @section('content-header')
-<h1>Support Tickets <small>Customer support desk</small></h1>
 @endsection
 @section('content')
-<div class="row">
-    @foreach(['open' => 'Needs a reply', 'overdue' => 'Overdue SLA', 'waiting' => 'Waiting for customer', 'rating' => 'Customer rating / 5'] as $key => $label)
-    <div class="col-sm-3"><div class="small-box bg-{{ $key === 'overdue' ? 'red' : 'blue' }}"><div class="inner"><h3>{{ $key === 'rating' ? ($stats[$key] ? number_format($stats[$key], 1) : '—') : $stats[$key] }}</h3><p>{{ $label }}</p></div></div></div>
-    @endforeach
-</div>
-<div class="box box-primary">
-    <div class="box-header with-border"><h3 class="box-title">Ticket queue</h3>
-        @if(auth()->user()->root_admin)<a href="{{ route('admin.tickets.settings') }}" class="btn btn-default btn-sm pull-right"><i class="fa fa-cog"></i> Support settings</a>@endif
+@php
+    $W = \Pterodactyl\Services\Support\TicketWorkflow::class;
+    $statusLabel = ['open' => 'Åben', 'customer_reply' => 'Kundesvar', 'waiting_customer' => 'Venter på kunde', 'answered' => 'Besvaret', 'closed' => 'Lukket'];
+    $statusTone = ['open' => 'warn', 'customer_reply' => 'warn', 'waiting_customer' => 'mute', 'answered' => 'good', 'closed' => 'mute'];
+    $prioLabel = ['low' => 'Lav', 'normal' => 'Normal', 'high' => 'Høj', 'urgent' => 'Akut'];
+    $filters = array_filter(request()->only(['q', 'status', 'department', 'assigned_to', 'priority', 'overdue']));
+@endphp
+@include('partials.admin.support-assets')
+
+<div class="nx-st nx-db nx-mg nx-sp">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Support Tickets</span></div>
+            <h1>Support Tickets</h1>
+            <p>Kundernes henvendelser, sorteret så det vigtigste kommer først.</p>
+        </div>
+        @if(auth()->user()->root_admin)<a href="{{ route('admin.tickets.settings') }}" class="nx-st-btn"><i class="fa fa-cog"></i> Indstillinger</a>@endif
     </div>
-    <div class="box-body">
-        <form class="form-inline" method="GET">
-            <input class="form-control input-sm" type="search" name="q" value="{{ request('q') }}" placeholder="Ticket, subject or customer" aria-label="Search tickets">
-            <select class="form-control input-sm" name="status" aria-label="Status"><option value="">All statuses</option>@foreach(\Pterodactyl\Services\Support\TicketWorkflow::STATUSES as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ ucfirst(str_replace('_', ' ', $s)) }}</option>@endforeach</select>
-            <select class="form-control input-sm" name="department" aria-label="Department"><option value="">All departments</option>@foreach($departments as $d)<option value="{{ $d->key }}" @selected(request('department') === $d->key)>{{ $d->name }}</option>@endforeach</select>
-            <select class="form-control input-sm" name="assigned_to" aria-label="Assigned staff"><option value="">All staff</option>@foreach($staff as $u)<option value="{{ $u->id }}" @selected((string)request('assigned_to') === (string)$u->id)>{{ $u->username }}</option>@endforeach</select>
-            <select class="form-control input-sm" name="priority" aria-label="Priority"><option value="">All priorities</option>@foreach(\Pterodactyl\Services\Support\TicketWorkflow::PRIORITIES as $p)<option value="{{ $p }}" @selected(request('priority') === $p)>{{ ucfirst($p) }}</option>@endforeach</select>
-            <label style="margin:8px"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue'))> Overdue only</label>
-            <button class="btn btn-primary btn-sm">Search</button> <a class="btn btn-default btn-sm" href="{{ route('admin.tickets') }}">Reset</a>
-        </form>
+
+    <div class="nx-sp-kpis">
+        <a href="{{ route('admin.tickets', ['status' => 'open']) }}" class="nx-db-kpi"><i class="fa fa-inbox"></i><span><small>Mangler svar</small><strong>{{ $stats['open'] }}</strong></span></a>
+        <a href="{{ route('admin.tickets', ['overdue' => 1]) }}" @class(['nx-db-kpi', 'nx-sp-kpi--bad' => $stats['overdue'] > 0])><i class="fa fa-clock-o"></i><span><small>Over SLA</small><strong>{{ $stats['overdue'] }}</strong></span></a>
+        <a href="{{ route('admin.tickets', ['status' => 'waiting_customer']) }}" class="nx-db-kpi"><i class="fa fa-hourglass-half"></i><span><small>Venter på kunde</small><strong>{{ $stats['waiting'] }}</strong></span></a>
+        <div class="nx-db-kpi"><i class="fa fa-star"></i><span><small>Bedømmelse</small><strong>{{ $stats['rating'] ? number_format($stats['rating'], 1, ',', '.') . ' / 5' : '–' }}</strong></span></div>
     </div>
-    <div class="box-body table-responsive no-padding">
-        <table class="table table-hover"><thead><tr><th>Ticket</th><th>Customer</th><th>Department</th><th>Priority</th><th>Status</th><th>Assigned</th><th>SLA</th><th>Rating</th><th>Last reply</th></tr></thead><tbody>
-        @forelse($tickets as $t)
-            <tr><td><a href="{{ route('admin.tickets.show', $t) }}"><strong>{{ $t->ticket_number }}</strong><br>{{ $t->subject }}</a></td><td>{{ $t->user->email ?? 'Deleted user' }}</td><td>{{ $t->department }}</td><td>{{ ucfirst($t->priority) }} @if($t->escalated_at)<span class="label label-danger">Escalated</span>@endif</td><td>{{ ucfirst(str_replace('_', ' ', $t->status)) }} @if($t->merged_into_id)<span class="label label-default">Merged</span>@endif</td><td>{{ $t->assignee->username ?? 'Unassigned' }}</td><td>@if($t->due_at && in_array($t->status, ['open', 'customer_reply']))<span class="{{ $t->due_at->isPast() ? 'text-red' : '' }}">{{ $t->due_at->isPast() ? 'OVERDUE' : $t->due_at->diffForHumans() }}</span>@else — @endif</td><td>{{ $t->rating ? $t->rating . '/5' : '—' }}</td><td>{{ $t->last_reply_at?->diffForHumans() ?? '—' }}</td></tr>
-        @empty<tr><td colspan="9" class="text-center text-muted" style="padding:35px">No tickets match your filters.</td></tr>@endforelse
-        </tbody></table>
-    </div>
-    <div class="box-footer">{{ $tickets->links() }}</div>
+
+    <form method="GET" class="nx-st-card nx-sp-filters">
+        <div class="nx-st-input-icon nx-sp-q"><i class="fa fa-search"></i><input type="search" name="q" value="{{ request('q') }}" placeholder="Ticketnummer, emne eller kunde" aria-label="Søg tickets"></div>
+        <select name="status" aria-label="Status"><option value="">Alle statusser</option>@foreach($W::STATUSES as $s)<option value="{{ $s }}" @selected(request('status') === $s)>{{ $statusLabel[$s] ?? $s }}</option>@endforeach</select>
+        <select name="department" aria-label="Afdeling"><option value="">Alle afdelinger</option>@foreach($departments as $d)<option value="{{ $d->key }}" @selected(request('department') === $d->key)>{{ $d->name }}</option>@endforeach</select>
+        <select name="assigned_to" aria-label="Medarbejder"><option value="">Alle medarbejdere</option>@foreach($staff as $u)<option value="{{ $u->id }}" @selected((string) request('assigned_to') === (string) $u->id)>{{ $u->username }}</option>@endforeach</select>
+        <select name="priority" aria-label="Prioritet"><option value="">Alle prioriteter</option>@foreach($W::PRIORITIES as $p)<option value="{{ $p }}" @selected(request('priority') === $p)>{{ $prioLabel[$p] ?? $p }}</option>@endforeach</select>
+        <label class="nx-st-chip"><input type="checkbox" name="overdue" value="1" @checked(request()->boolean('overdue'))><span><i class="fa fa-clock-o"></i> Kun over SLA</span></label>
+        <div class="nx-st-actions">
+            <button class="nx-st-btn nx-st-btn--primary nx-st-btn--sm"><i class="fa fa-filter"></i> Filtrér</button>
+            @if($filters)<a class="nx-st-btn nx-st-btn--ghost nx-st-btn--sm" href="{{ route('admin.tickets') }}">Nulstil</a>@endif
+        </div>
+    </form>
+
+    @if($tickets->isEmpty())
+        <section class="nx-st-card"><div class="nx-st-card-body"><div class="nx-db-empty">
+            <span><i class="fa fa-life-ring"></i></span>
+            <h2>{{ $filters ? 'Ingen tickets matcher' : 'Ingen tickets endnu' }}</h2>
+            <p>{{ $filters ? 'Prøv at fjerne et filter.' : 'Når kunder skriver til support, dukker deres tickets op her.' }}</p>
+        </div></div></section>
+    @else
+        <div class="nx-sp-list">
+            @foreach($tickets as $t)
+                @php
+                    $needsReply = in_array($t->status, ['open', 'customer_reply']);
+                    $overdue = $t->due_at && $needsReply && $t->due_at->isPast();
+                @endphp
+                <a href="{{ route('admin.tickets.show', $t) }}" @class(['nx-sp-ticket', 'is-overdue' => $overdue, 'is-closed' => $t->status === 'closed'])>
+                    <span class="nx-sp-prio nx-sp-prio--{{ $t->priority }}" title="Prioritet: {{ $prioLabel[$t->priority] ?? $t->priority }}"></span>
+                    <span class="nx-sp-ticket-main">
+                        <span class="nx-sp-ticket-top"><span class="nx-st-mono">{{ $t->ticket_number }}</span><span>{{ $t->department }}</span>@if($t->escalated_at)<span class="nx-mg-pill nx-mg-pill--bad"><i class="fa fa-level-up"></i> Eskaleret</span>@endif @if($t->merged_into_id)<span class="nx-mg-pill nx-mg-pill--mute">Flettet</span>@endif</span>
+                        <strong>{{ $t->subject }}</strong>
+                        <small>{{ $t->user->email ?? 'Slettet bruger' }} · {{ $t->assignee->username ?? 'Ikke tildelt' }}</small>
+                    </span>
+                    <span class="nx-sp-ticket-side">
+                        <span class="nx-mg-pill nx-mg-pill--{{ $statusTone[$t->status] ?? 'mute' }}">{{ $statusLabel[$t->status] ?? $t->status }}</span>
+                        @if($t->due_at && $needsReply)
+                            <small @class(['nx-sp-due', 'is-bad' => $overdue])><i class="fa fa-clock-o"></i> {{ $overdue ? 'Over SLA ' . $t->due_at->locale('da')->diffForHumans() : 'Svar ' . $t->due_at->locale('da')->diffForHumans() }}</small>
+                        @else
+                            <small>{{ $t->last_reply_at?->locale('da')->diffForHumans() ?? '–' }}</small>
+                        @endif
+                        @if($t->rating)<small class="nx-sp-rating">@for($i = 1; $i <= 5; $i++)<i class="fa fa-star{{ $i <= $t->rating ? '' : '-o' }}"></i>@endfor</small>@endif
+                    </span>
+                </a>
+            @endforeach
+        </div>
+        @if($tickets->hasPages())<div class="nx-mg-pages">{{ $tickets->withQueryString()->links() }}</div>@endif
+    @endif
 </div>
 @endsection

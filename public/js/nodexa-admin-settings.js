@@ -51,6 +51,34 @@
         });
     }
 
-    function boot() { initSaveBars(); initDrops(); initReveal(); }
+    // Generic sub-tabs: <div data-nx-tabs> with <button data-tab="x">, panels #nx-panel-x. Synced to the URL hash.
+    function initTabs() {
+        document.querySelectorAll('[data-nx-tabs]').forEach(function (bar) {
+            var tabs = Array.prototype.slice.call(bar.querySelectorAll('[data-tab]'));
+            if (!tabs.length) return;
+            function show(name, push) {
+                var hit = tabs.filter(function (t) { return t.getAttribute('data-tab') === name; })[0] || tabs[0];
+                tabs.forEach(function (t) {
+                    var on = t === hit, panel = document.getElementById('nx-panel-' + t.getAttribute('data-tab'));
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                    t.setAttribute('tabindex', on ? '0' : '-1');
+                    if (panel) panel.hidden = !on;
+                });
+                if (push && history.replaceState) history.replaceState(null, '', '#' + hit.getAttribute('data-tab'));
+            }
+            tabs.forEach(function (t, i) {
+                t.setAttribute('role', 'tab');
+                t.addEventListener('click', function () { show(t.getAttribute('data-tab'), true); });
+                t.addEventListener('keydown', function (e) {
+                    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+                    var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
+                    next.click(); next.focus();
+                });
+            });
+            show((location.hash || '').slice(1), false);
+        });
+    }
+
+    function boot() { initSaveBars(); initDrops(); initReveal(); initTabs(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
