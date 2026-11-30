@@ -1,6 +1,18 @@
 {
-  "latest": "1.9.2",
+  "latest": "1.9.3",
   "releases": [
+    {
+      "version": "1.9.3",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Redigerbar menu, ny mobilmenu og Platform-siden fjernet",
+      "changes": [
+        "Ny fane under Admin → Indstillinger → Navigation: tilføj, omdøb, flyt, skjul og fjern links i hjemmesidens menu, med åbning i ny fane og live forhåndsvisning.",
+        "Menuen bruges i alle frontend-designs, både på computer og telefon.",
+        "Ny mobilmenu i V3 (Ember): menuknap i toppen, store links, Wallet-saldo, genveje til konto og en knap til serverpanelet.",
+        "Platform-siden er fjernet fra menu og footer. /features sender nu videre til forsiden."
+      ]
+    },
     {
       "version": "1.9.2",
       "date": "2026-11-30",

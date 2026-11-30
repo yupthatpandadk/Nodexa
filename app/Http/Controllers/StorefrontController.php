@@ -36,7 +36,8 @@ class StorefrontController extends Controller
         ]);
     }
 
-    public function features() { return view('store.features'); }
+    // The separate Platform page has been retired; keep the URL working.
+    public function features() { return redirect()->route('store.home', [], 301); }
     public function about() { return view('store.about'); }
     public function support() { return view('store.support'); }
 

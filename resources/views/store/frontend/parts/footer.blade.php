@@ -7,7 +7,7 @@
     </div>
     <div class="container nx-footer-main">
         <div class="nx-footer-brand"><a href="{{route('store.home')}}"><span class="nx-ember-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M5 19V5l14 14V5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Node<em>xa</em></a><p>Game server hosting og serveradministration samlet i Nodexa-platformen.</p><span class="nx-ember-status"><i></i> Alle systemer kører</span></div>
-        <div><h3>Hosting</h3><a href="{{route('store.hosting')}}">Game servere</a><a href="{{route('store.vps')}}">VPS</a><a href="{{route('store.features')}}">Platform</a></div>
+        <div><h3>Hosting</h3><a href="{{route('store.hosting')}}">Game servere</a><a href="{{route('store.vps')}}">VPS</a><a href="{{route('store.status')}}">Driftsstatus</a></div>
         <div><h3>Hjælp</h3><a href="{{route('store.docs')}}">Dokumentation</a><a href="{{route('knowledgebase.index')}}">Vidensbase</a><a href="{{route('store.support')}}">Support</a><a href="{{route('store.status')}}">Systemstatus</a></div>
         <div><h3>Konto</h3><a href="{{route('store.client')}}">Kundeområde</a><a href="{{route('store.orders')}}">Mine ordrer</a><a href="{{route('store.client.wallet')}}">Wallet</a><a href="/panel">Serverpanel</a></div>
     </div>

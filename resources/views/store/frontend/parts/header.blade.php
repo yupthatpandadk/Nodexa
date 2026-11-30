@@ -1,18 +1,48 @@
 {{-- Each frontend pack has a distinct header structure, not only a palette. --}}
+@php($nodexaNavItems = app(\Pterodactyl\Services\Nodexa\NavigationService::class)->visible())
 <div class="nx-global-header nx-global-header--{{ $nodexaFrontendLayout }}">
 @if($nodexaFrontendLayout === 'ember')
     <header class="nx-head-shell nx-head-ember" role="banner">
         <div class="container nx-ember-bar">
             <a class="nx-head-brand" href="{{route('store.home')}}">@if(!empty($nodexaLogoUrl))<img class="nx-ember-logo-img" src="{{ $nodexaLogoUrl }}" alt="">@else<span class="nx-ember-logo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M5 19V5l14 14V5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>@endif<span>Node<em>xa</em></span></a>
             <nav class="nx-head-links" aria-label="Hovednavigation">
-                <a href="{{route('store.hosting')}}" @class(['is-active' => request()->routeIs('store.hosting', 'store.product')])>Game servere</a>
-                <a href="{{route('store.vps')}}" @class(['is-active' => request()->routeIs('store.vps*')])>VPS</a>
-                <a href="{{route('store.features')}}" @class(['is-active' => request()->routeIs('store.features')])>Platform</a>
-                <a href="{{route('store.docs')}}" @class(['is-active' => request()->routeIs('store.docs')])>Docs</a>
-                <a href="{{route('store.support')}}" @class(['is-active' => request()->routeIs('store.support', 'knowledgebase.*')])>Support</a>
-                <a href="{{route('store.status')}}" @class(['is-active' => request()->routeIs('store.status')])>Status</a>
+                @foreach($nodexaNavItems as $navItem)
+                    <a href="{{ $navItem['url'] }}" @class(['is-active' => \Pterodactyl\Services\Nodexa\NavigationService::isActive($navItem, request()->path())]) @if($navItem['new_tab']) target="_blank" rel="noopener" @endif>{{ $navItem['label'] }}</a>
+                @endforeach
             </nav>
             <div class="nx-head-actions">@include('store.frontend.parts.nav-actions')</div>
+            <details class="nx-ember-burger">
+                <summary aria-label="Åbn menu"><span class="nx-ember-burger-icon" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+                <div class="nx-ember-drawer">
+                    <nav aria-label="Mobilnavigation">
+                        @foreach($nodexaNavItems as $navItem)
+                            <a href="{{ $navItem['url'] }}" @class(['is-active' => \Pterodactyl\Services\Nodexa\NavigationService::isActive($navItem, request()->path())]) @if($navItem['new_tab']) target="_blank" rel="noopener" @endif>{{ $navItem['label'] }}<span aria-hidden="true">→</span></a>
+                        @endforeach
+                    </nav>
+                    @auth
+                        <div class="nx-ember-drawer-wallet">
+                            <span>Wallet</span>
+                            <strong>{{ number_format($nodexaWalletBalanceCents / 100, 2, ',', '.') }} kr.</strong>
+                        </div>
+                        <div class="nx-ember-drawer-grid">
+                            <a href="{{ route('store.client') }}">Kundeområde</a>
+                            <a href="{{ route('store.client.servers') }}">Mine servere</a>
+                            <a href="{{ route('store.orders') }}">Ordrer</a>
+                            <a href="{{ route('store.client.billing') }}">Fakturaer</a>
+                            <a href="/cart">Kurv @if($nodexaCartCount > 0)<b>{{ $nodexaCartCount }}</b>@endif</a>
+                            <a href="{{ route('store.client.tickets') }}">Tickets</a>
+                        </div>
+                        <a class="nx-ember-drawer-primary" href="{{ rtrim(config('app.url'), '/') }}/panel">Åbn serverpanel ↗</a>
+                        <form method="POST" action="{{ route('auth.logout') }}">@csrf<button type="submit" class="nx-ember-drawer-logout">Log ud</button></form>
+                    @else
+                        <div class="nx-ember-drawer-grid">
+                            <a href="/auth/login">Log ind</a>
+                            <a href="/auth/register">Opret konto</a>
+                        </div>
+                        <a class="nx-ember-drawer-primary" href="{{ route('store.hosting') }}">Se serverpakker →</a>
+                    @endauth
+                </div>
+            </details>
         </div>
     </header>
 @elseif($nodexaFrontendLayout === 'latch')
@@ -57,9 +87,11 @@
         <div class="nx-dino-games"><div class="container"><span>SERVER KATEGORIER</span><a href="{{route('store.hosting')}}">Minecraft & Games</a><a href="{{route('store.vps')}}">VPS Cloud</a><a href="{{route('store.features')}}">Kontrolpanel</a></div></div>
     </header>
 @endif
+@if($nodexaFrontendLayout !== 'ember')
     <details class="nx-mobile-menu">
         <summary aria-label="Åbn navigation"><span>☰</span> Menu</summary>
         <nav aria-label="Mobilnavigation">@include('store.frontend.parts.nav-links')</nav>
         <div class="nx-mobile-actions">@include('store.frontend.parts.nav-actions')</div>
     </details>
+@endif
 </div>
