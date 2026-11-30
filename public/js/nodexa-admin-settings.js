@@ -8,7 +8,8 @@
             if (!bar) return;
             var text = bar.querySelector('[data-nx-dirty-text]');
             var idle = text ? text.textContent : '';
-            var mark = function () {
+            var mark = function (event) {
+                if (event && event.target && event.target.closest && event.target.closest('[data-nx-ignore]')) return;
                 bar.classList.add('is-dirty');
                 if (text) text.textContent = text.getAttribute('data-nx-dirty-text') || idle;
             };

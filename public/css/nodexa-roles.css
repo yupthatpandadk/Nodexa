@@ -1,0 +1,69 @@
+/* Nodexa Roles & Permissions (V3). Builds on nodexa-admin-settings.css. */
+.nx-ro-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; align-items: start; }
+.nx-ro-list { position: sticky; top: 16px; display: grid; gap: 8px; }
+.nx-ro-owner, .nx-ro-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--st-line); border-radius: 14px; background: var(--st-card); text-decoration: none !important; color: var(--st-text) !important; }
+.nx-ro-owner { border-style: dashed; background: transparent; }
+.nx-ro-owner strong, .nx-ro-item strong { display: block; font-size: 13.5px; color: var(--st-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-ro-owner small, .nx-ro-item small { display: block; font-size: 11.5px; color: var(--st-dim); }
+.nx-ro-item { transition: border-color .15s, background .15s; }
+.nx-ro-item:hover { border-color: var(--st-line2); }
+.nx-ro-item.is-active { border-color: color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--st-card) 88%, var(--c) 8%); box-shadow: inset 3px 0 0 var(--c); }
+.nx-ro-item-main { flex: 1; min-width: 0; }
+.nx-ro-item-chev { color: var(--st-dim); }
+.nx-ro-dot { display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 9px; background: color-mix(in srgb, var(--c) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); font-size: 12px; }
+.nx-ro-dot:empty::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.nx-ro-meter { display: block; height: 4px; margin-top: 7px; border-radius: 4px; background: var(--st-field); overflow: hidden; }
+.nx-ro-meter i { display: block; height: 100%; border-radius: 4px; background: var(--c); }
+
+.nx-ro-head { background: radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%); }
+.nx-ro-avatar { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 13px; background: var(--c); color: #0b0b0d; font-size: 18px; font-weight: 800; }
+.nx-ro-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nx-ro-swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); cursor: pointer; }
+.nx-ro-swatch.is-active { border-color: #fff; box-shadow: 0 0 0 2px var(--c); }
+.nx-ro-swatch:disabled { cursor: default; opacity: .6; }
+.nx-ro-custom { position: relative; display: grid; place-items: center; width: 30px; height: 30px; margin: 0; border-radius: 50%; border: 1px dashed var(--st-line2); color: var(--st-muted); cursor: pointer; overflow: hidden; }
+.nx-ro-custom input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-height: 0 !important; padding: 0 !important; opacity: 0; cursor: pointer; }
+
+.nx-ro-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.nx-ro-tools > .nx-st-input-icon { flex: 1 1 180px; }
+.nx-ro-tools input[type=search] { min-height: 34px; }
+.nx-ro-matrix { border: 1px solid var(--st-line); border-radius: 14px; overflow: hidden; }
+.nx-ro-row { display: grid; grid-template-columns: minmax(0, 1.6fr) 72px 104px minmax(0, 1.4fr); gap: 8px; align-items: center; min-height: 50px; padding: 6px 14px; border-top: 1px solid var(--st-line); background: var(--st-field); }
+.nx-ro-row:first-child { border-top: 0; }
+.nx-ro-row--head { min-height: 38px; background: var(--st-card); color: var(--st-dim); font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.nx-ro-row--head > span:nth-child(2), .nx-ro-row--head > span:nth-child(3), .nx-ro-row > [data-label] { text-align: center; }
+.nx-ro-row.is-on { background: color-mix(in srgb, var(--st-field) 92%, var(--st-accent) 5%); }
+.nx-ro-area { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--st-text); font-weight: 600; font-size: 13px; }
+.nx-ro-area i { display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px; border-radius: 8px; background: var(--st-card2); color: var(--st-muted); font-size: 12px; }
+.nx-ro-row.is-on .nx-ro-area i { color: var(--st-accent); }
+.nx-ro-na { color: var(--st-dim); }
+.nx-ro-check { position: relative; display: inline-grid; place-items: center; margin: 0; cursor: pointer; }
+.nx-ro-check input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.nx-ro-check span { position: relative; width: 38px; height: 22px; border-radius: 99px; background: #3f3f46; transition: background .15s; }
+.nx-ro-check span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.nx-ro-check input:checked + span { background: var(--st-accent); }
+.nx-ro-check input:checked + span::after { transform: translateX(16px); }
+.nx-ro-check input:disabled + span { opacity: .55; cursor: not-allowed; }
+.nx-ro-check input:focus-visible + span { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+.nx-ro-extras { display: flex; flex-wrap: wrap; gap: 6px; }
+.nx-ro-extras .nx-st-chip span { min-height: 30px; font-size: 11.5px; }
+.nx-ro-matrix > .nx-st-empty { margin: 10px; }
+.nx-ro-members { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-height: 360px; overflow-y: auto; }
+.nx-ro-members .nx-st-row { text-decoration: none !important; color: inherit !important; }
+.nx-ro-members .nx-st-row:hover { border-color: var(--st-line2); }
+.nx-ro .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+@media (max-width: 1000px) {
+    .nx-ro-layout { grid-template-columns: 1fr; }
+    .nx-ro-list { position: static; }
+}
+@media (max-width: 640px) {
+    .nx-ro-row--head { display: none; }
+    .nx-ro-row { grid-template-columns: 1fr 1fr; padding: 12px; }
+    .nx-ro-area { grid-column: 1 / -1; }
+    .nx-ro-row > [data-label] { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: var(--st-card); }
+    .nx-ro-row > [data-label]::before { content: attr(data-label); color: var(--st-muted); font-size: 12px; font-weight: 600; }
+    .nx-ro-extras { grid-column: 1 / -1; }
+    .nx-ro-extras:empty { display: none; }
+    .nx-ro-members { grid-template-columns: 1fr; }
+}
