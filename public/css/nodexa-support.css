@@ -39,7 +39,7 @@ span.nx-sp-prio[style] { border-radius: 50%; align-self: center; }
 .nx-sp-msg { display: flex; gap: 12px; max-width: 88%; }
 .nx-sp-msg.is-staff, .nx-sp-msg.is-note { flex-direction: row-reverse; margin-left: auto; }
 .nx-sp-avatar { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; background: var(--st-card2); color: var(--st-muted); font-size: 12px; font-weight: 800; }
-.nx-sp-msg.is-staff .nx-sp-avatar { background: var(--st-accent); color: #0b0b0d; }
+.nx-sp-msg.is-staff .nx-sp-avatar { background: var(--st-accent); color: var(--nx-on-accent, #0b0b0d); }
 .nx-sp-msg.is-note .nx-sp-avatar { background: rgba(250,204,21,.2); color: var(--st-warn); }
 .nx-sp-bubble { min-width: 0; padding: 12px 14px; border-radius: 4px 16px 16px 16px; border: 1px solid var(--st-line); background: var(--st-field); }
 .nx-sp-msg.is-staff .nx-sp-bubble { border-radius: 16px 4px 16px 16px; border-color: color-mix(in srgb, var(--st-accent) 35%, transparent); background: color-mix(in srgb, var(--st-field) 85%, var(--st-accent) 8%); }

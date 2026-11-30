@@ -9,7 +9,7 @@
 
 @section('content')
 @php $serverTotal = $location->nodes->sum(fn ($n) => $n->servers->count()); @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3a">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=accent1">
 <link rel="stylesheet" href="{{ asset('css/nodexa-databases.css') }}?v=1a">
 <link rel="stylesheet" href="{{ asset('css/nodexa-locations.css') }}?v=1a">
 

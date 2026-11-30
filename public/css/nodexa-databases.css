@@ -11,7 +11,7 @@
 .nx-db-host { display: flex; flex-direction: column; gap: 12px; padding: 18px; border: 1px solid var(--st-line); border-radius: 16px; background: var(--st-card); color: var(--st-text) !important; text-decoration: none !important; transition: border-color .15s, transform .15s, box-shadow .15s; }
 .nx-db-host:hover { border-color: color-mix(in srgb, var(--st-accent) 50%, transparent); transform: translateY(-2px); box-shadow: 0 16px 34px rgba(0,0,0,.35); }
 .nx-db-host-top { display: flex; align-items: center; gap: 12px; }
-.nx-db-host-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--st-accent), color-mix(in srgb, var(--st-accent) 50%, #000)); color: #0b0b0d; font-size: 17px; }
+.nx-db-host-icon { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, var(--st-accent), color-mix(in srgb, var(--st-accent) 50%, #000)); color: var(--nx-on-accent, #0b0b0d); font-size: 17px; }
 .nx-db-host-name { flex: 1; min-width: 0; }
 .nx-db-host-name strong { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nx-db-host-name small { color: var(--st-dim); font-size: 11.5px; }

@@ -16,7 +16,7 @@ final class SettingsBladeTest extends TestCase
             'general' => ['admin/settings/index.blade.php', 'nx-st-savebar'],
             'mail' => ['admin/settings/mail.blade.php', 'nx-panel-resend'],
             'advanced' => ['admin/settings/advanced.blade.php', 'recaptcha:enabled'],
-            'themes' => ['admin/settings/themes.blade.php', 'nx-st-wire'],
+            'themes' => ['admin/settings/themes.blade.php', 'nxAccentHex'],
             'navigation' => ['admin/settings/navigation.blade.php', 'nxNavRows'],
             'error center' => ['admin/errors/index.blade.php', 'nx-ec-hero'],
             'site access' => ['admin/site-access/index.blade.php', 'nx-sa-state'],

@@ -1,6 +1,18 @@
 {
-  "latest": "1.17.3",
+  "latest": "1.18.0",
   "releases": [
+    {
+      "version": "1.18.0",
+      "date": "2026-11-30",
+      "type": "feature",
+      "title": "Vælg din egen accentfarve",
+      "changes": [
+        "Settings → Temaer: ny \"Egen farve\" hvor du kan skifte den orange farve ud med en hvilken som helst farve, via forslag, farvevælger eller hex-kode.",
+        "Live forhåndsvisning af knapper, mærker, links og bjælker, før du gemmer.",
+        "Teksten på knapper skifter automatisk mellem lys og mørk, så den altid kan læses.",
+        "Farven gælder hele siden: admin, kontrolpanel og hjemmeside. Halloween og Jul beholder deres egne farver."
+      ]
+    },
     {
       "version": "1.17.3",
       "date": "2026-11-30",

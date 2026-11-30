@@ -16,7 +16,7 @@
 .nx-ro-meter i { display: block; height: 100%; border-radius: 4px; background: var(--c); }
 
 .nx-ro-head { background: radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%); }
-.nx-ro-avatar { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 13px; background: var(--c); color: #0b0b0d; font-size: 18px; font-weight: 800; }
+.nx-ro-avatar { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 13px; background: var(--c); color: var(--nx-on-accent, #0b0b0d); font-size: 18px; font-weight: 800; }
 .nx-ro-colors { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .nx-ro-swatch { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--c); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25); cursor: pointer; }
 .nx-ro-swatch.is-active { border-color: #fff; box-shadow: 0 0 0 2px var(--c); }

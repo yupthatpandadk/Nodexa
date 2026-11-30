@@ -12,7 +12,7 @@
     $reopen = $errors->any() || old('short') !== null;
     $maxServers = max(1, (int) $locations->max('servers_count'));
 @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=3a">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=accent1">
 <link rel="stylesheet" href="{{ asset('css/nodexa-databases.css') }}?v=1a">
 <link rel="stylesheet" href="{{ asset('css/nodexa-locations.css') }}?v=1a">
 

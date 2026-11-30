@@ -32,7 +32,7 @@
 /* Buttons */
 .nx-uc-btn { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--uc-line); background: var(--uc-card2); color: var(--uc-text) !important; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none !important; cursor: pointer; white-space: nowrap; transition: border-color .15s, background .15s, filter .15s; }
 .nx-uc-btn:hover { border-color: #3f3f46; }
-.nx-uc-btn--primary { border-color: var(--uc-accent); background: var(--uc-accent); color: #0b0b0d !important; font-weight: 700; box-shadow: 0 10px 28px color-mix(in srgb, var(--uc-accent) 25%, transparent); }
+.nx-uc-btn--primary { border-color: var(--uc-accent); background: var(--uc-accent); color: var(--nx-on-accent, #0b0b0d) !important; font-weight: 700; box-shadow: 0 10px 28px color-mix(in srgb, var(--uc-accent) 25%, transparent); }
 .nx-uc-btn--primary:hover { filter: brightness(1.08); border-color: var(--uc-accent); }
 .nx-uc-btn:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; }
 .nx-uc-btn--primary:disabled { background: var(--uc-card2); border-color: var(--uc-line); color: var(--uc-muted) !important; }
@@ -99,7 +99,7 @@
 .nx-uc-stages i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--uc-line); background: var(--uc-card); display: flex; align-items: center; justify-content: center; }
 .nx-uc-stages li.is-done { color: var(--uc-muted); }
 .nx-uc-stages li.is-done i { border-color: var(--uc-accent); background: var(--uc-accent); }
-.nx-uc-stages li.is-done i::after { content: "✓"; font-style: normal; font-size: 11px; font-weight: 800; color: #0b0b0d; }
+.nx-uc-stages li.is-done i::after { content: "✓"; font-style: normal; font-size: 11px; font-weight: 800; color: var(--nx-on-accent, #0b0b0d); }
 .nx-uc-stages li.is-current { color: var(--uc-text); font-weight: 700; }
 .nx-uc-stages li.is-current i { border-color: var(--uc-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--uc-accent) 20%, transparent); }
 .nx-updates__progress.is-error .nx-uc-stages li.is-current i { border-color: var(--uc-bad); box-shadow: 0 0 0 4px rgba(248,113,113,.2); }
