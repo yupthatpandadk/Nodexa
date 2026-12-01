@@ -65,7 +65,7 @@ fun LoginScreen(app: AppState) {
     var code by remember { mutableStateOf("") }
     var useRecovery by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf(app.signOutReason) }
 
     val device = remember { "${Build.MANUFACTURER} ${Build.MODEL}".trim() }
     var siteIssue by remember { mutableStateOf<String?>(null) }

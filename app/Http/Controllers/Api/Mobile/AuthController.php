@@ -188,8 +188,9 @@ class AuthController extends Controller
             ->property('identifier', $token->accessToken->identifier)
             ->log();
 
+        // An account key is "<identifier><secret>"; plainTextToken is only the secret part.
         return response()->json([
-            'token' => $token->plainTextToken,
+            'token' => $token->accessToken->identifier . $token->plainTextToken,
             'user' => self::profile($user),
         ]);
     }

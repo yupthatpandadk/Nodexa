@@ -15,12 +15,20 @@ class AppState(context: Context) {
 
     val signedIn: Boolean get() = profile != null && session.token != null
 
+    /** Shown on the login screen after an automatic sign-out. */
+    var signOutReason by mutableStateOf<String?>(null)
+
     /** Nodexa version reported by the website (null until known). */
     var websiteVersion by mutableStateOf<String?>(null)
         private set
 
     init {
-        api.onUnauthorized = { android.os.Handler(android.os.Looper.getMainLooper()).post { signOutLocally() } }
+        api.onUnauthorized = {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (profile != null) signOutReason = "Du blev logget ud, fordi hjemmesiden ikke godkendte appens adgang. Log ind igen."
+                signOutLocally()
+            }
+        }
         org.nordicnode.app.ui.theme.NN.apply(session.themeJson)
     }
 
@@ -36,6 +44,7 @@ class AppState(context: Context) {
     }
 
     fun signIn(token: String, user: kotlinx.serialization.json.JsonObject) {
+        signOutReason = null
         session.token = token
         session.userJson = user.toString()
         profile = Profile.from(user)
