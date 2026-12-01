@@ -23,31 +23,7 @@ jobs:
       - run: vendor/bin/phpunit --bootstrap tests/Nodexa/bootstrap.php tests/Nodexa
       - run: vendor/bin/phpunit -c phpunit-support.xml
       - run: composer audit --locked || true
-      - run: composer show --locked laravel/framework league/commonmark symfony/http-foundation phpseclib/phpseclib | grep -E '^(name|versions)'
       - uses: actions/upload-artifact@v4
         with:
           name: composer-lock
           path: composer.lock
-  js:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-      - run: npm install --global yarn@1.22.22
-      - run: yarn install --frozen-lockfile --ignore-scripts
-      - run: yarn upgrade --ignore-scripts --non-interactive
-      - run: python3 -c 'import json,subprocess; assert json.load(open("package.json")) == json.loads(subprocess.check_output(["git","show","HEAD:package.json"]))' && git checkout -- package.json
-      - run: yarn install --frozen-lockfile
-      - run: yarn tsc
-      - run: yarn build:production
-      - run: node --test tests/Frontend/update-progress.test.cjs
-      - run: yarn audit --level low --summary || true
-      - uses: actions/upload-artifact@v4
-        if: ${{ always() }}
-        with:
-          name: yarn-lock
-          path: yarn.lock
