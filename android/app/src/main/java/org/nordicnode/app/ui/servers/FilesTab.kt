@@ -24,7 +24,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileRenameOutline
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.InsertDriveFile
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Refresh
@@ -170,7 +170,7 @@ private fun FileRow(f: FileEntry, onOpen: () -> Unit, onRename: () -> Unit, onDe
     var menu by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            if (!f.isFile) Icons.Default.Folder else if (f.isText) Icons.Default.Description else Icons.Default.InsertDriveFile, null,
+            if (!f.isFile) Icons.Default.Folder else if (f.isText) Icons.Default.Description else Icons.AutoMirrored.Filled.InsertDriveFile, null,
             tint = if (!f.isFile) NN.Warn else NN.Muted,
         )
         Spacer(Modifier.width(14.dp))

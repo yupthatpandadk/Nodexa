@@ -9,3 +9,6 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+# Tink (security-crypto) references compile-only annotations
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
