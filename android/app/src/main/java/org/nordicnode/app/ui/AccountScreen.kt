@@ -38,7 +38,7 @@ import org.nordicnode.app.data.AppState
 import org.nordicnode.app.ui.theme.NN
 
 @Composable
-fun AccountScreen(app: AppState) {
+fun AccountScreen(app: AppState, go: (String) -> Unit) {
     val p = app.profile ?: return
     val uri = LocalUriHandler.current
     val scope = rememberCoroutineScope()
@@ -65,8 +65,8 @@ fun AccountScreen(app: AppState) {
             SectionTitle("Notifikationer")
             NotificationSettings(app)
             SectionTitle("Sikkerhed")
-            ListRow("Kontoindstillinger", "Adgangskode, e-mail og 2FA på hjemmesiden", Icons.Default.Security) { uri.openUri("${app.api.baseUrl}/account") }
-            ListRow("API-nøgler og enheder", "Se og fjern enheder, der er logget ind", Icons.Default.Key) { uri.openUri("${app.api.baseUrl}/account/api") }
+            ListRow("Kontoindstillinger", "E-mail, adgangskode og 2FA", Icons.Default.Security) { go("account/settings") }
+            ListRow("API-nøgler og enheder", "Se og fjern enheder, der er logget ind", Icons.Default.Key) { go("account/keys") }
             ListRow("Åbn hjemmesiden", app.api.baseUrl.removePrefix("https://"), Icons.Default.OpenInBrowser) { uri.openUri(app.api.baseUrl) }
             SectionTitle("App")
             ListRow("Log ud", "Fjerner appens adgang fra denne enhed", Icons.AutoMirrored.Filled.Logout, NN.Bad) { confirm = true }
