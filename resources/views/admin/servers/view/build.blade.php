@@ -1,177 +1,147 @@
 @extends('layouts.admin')
 
 @section('title')
-    Server — {{ $server->name }}: Build Details
+    {{ $server->name }}: Ressourcer
 @endsection
 
 @section('content-header')
-    <h1>{{ $server->name }}<small>Control allocations and system resources for this server.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.servers') }}">Servers</a></li>
-        <li><a href="{{ route('admin.servers.view', $server->id) }}">{{ $server->name }}</a></li>
-        <li class="active">Build Configuration</li>
-    </ol>
 @endsection
 
 @section('content')
-@include('admin.servers.partials.navigation')
-<div class="row">
-    <form action="{{ route('admin.servers.view.build', $server->id) }}" method="POST">
-        <div class="col-sm-5">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Resource Management</h3>
-                </div>
-                <div class="box-body">
-                <div class="form-group">
-                        <label for="cpu" class="control-label">CPU Limit</label>
-                        <div class="input-group">
-                            <input type="text" name="cpu" class="form-control" value="{{ old('cpu', $server->cpu) }}"/>
-                            <span class="input-group-addon">%</span>
-                        </div>
-                        <p class="text-muted small">Each <em>virtual</em> core (thread) on the system is considered to be <code>100%</code>. Setting this value to <code>0</code> will allow a server to use CPU time without restrictions.</p>
+@php $oom = (string) (int) old('oom_disabled', $server->oom_disabled); @endphp
+<div class="nx-st nx-db nx-mg nx-nv nx-sv nx-skin">
+    @include('admin.servers.partials.navigation')
+
+    <form action="{{ route('admin.servers.view.build', $server->id) }}" method="POST" data-nx-dirty>
+        @csrf
+        <div class="nx-st-cols nx-st-cols--even">
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-microchip"></i></span>
+                        <div><h2>Ressourcer</h2><p><code>0</code> betyder ubegrænset.</p></div>
                     </div>
-                    <div class="form-group">
-                        <label for="threads" class="control-label">CPU Pinning</label>
-                        <div>
-                            <input type="text" name="threads" class="form-control" value="{{ old('threads', $server->threads) }}"/>
-                        </div>
-                        <p class="text-muted small"><strong>Advanced:</strong> Enter the specific CPU cores that this process can run on, or leave blank to allow all cores. This can be a single number, or a comma seperated list. Example: <code>0</code>, <code>0-1,3</code>, or <code>0,1,3,4</code>.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="memory" class="control-label">Allocated Memory</label>
-                        <div class="input-group">
-                            <input type="text" name="memory" data-multiplicator="true" class="form-control" value="{{ old('memory', $server->memory) }}"/>
-                            <span class="input-group-addon">MiB</span>
-                        </div>
-                        <p class="text-muted small">The maximum amount of memory allowed for this container. Setting this to <code>0</code> will allow unlimited memory in a container.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="swap" class="control-label">Allocated Swap</label>
-                        <div class="input-group">
-                            <input type="text" name="swap" data-multiplicator="true" class="form-control" value="{{ old('swap', $server->swap) }}"/>
-                            <span class="input-group-addon">MiB</span>
-                        </div>
-                        <p class="text-muted small">Setting this to <code>0</code> will disable swap space on this server. Setting to <code>-1</code> will allow unlimited swap.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="cpu" class="control-label">Disk Space Limit</label>
-                        <div class="input-group">
-                            <input type="text" name="disk" class="form-control" value="{{ old('disk', $server->disk) }}"/>
-                            <span class="input-group-addon">MiB</span>
-                        </div>
-                        <p class="text-muted small">This server will not be allowed to boot if it is using more than this amount of space. If a server goes over this limit while running it will be safely stopped and locked until enough space is available. Set to <code>0</code> to allow unlimited disk usage.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="io" class="control-label">Block IO Proportion</label>
-                        <div>
-                            <input type="text" name="io" class="form-control" value="{{ old('io', $server->io) }}"/>
-                        </div>
-                        <p class="text-muted small"><strong>Advanced</strong>: The IO performance of this server relative to other <em>running</em> containers on the system. Value should be between <code>10</code> and <code>1000</code>.</code></p>
-                    </div>
-                    <div class="form-group">
-                        <label for="cpu" class="control-label">OOM Killer</label>
-                        <div>
-                            <div class="radio radio-danger radio-inline">
-                                <input type="radio" id="pOomKillerEnabled" value="0" name="oom_disabled" @if(!$server->oom_disabled)checked @endif>
-                                <label for="pOomKillerEnabled">Enabled</label>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-grid">
+                            <div class="nx-st-field">
+                                <label for="sb-mem">RAM</label>
+                                <div class="nx-sv-unit"><input id="sb-mem" type="text" inputmode="numeric" name="memory" data-multiplicator="true" value="{{ old('memory', $server->memory) }}"><span>MiB</span></div>
+                                <p class="nx-st-hint" data-gib-for="sb-mem"></p>
                             </div>
-                            <div class="radio radio-success radio-inline">
-                                <input type="radio" id="pOomKillerDisabled" value="1" name="oom_disabled" @if($server->oom_disabled)checked @endif>
-                                <label for="pOomKillerDisabled">Disabled</label>
+                            <div class="nx-st-field">
+                                <label for="sb-swap">Swap</label>
+                                <div class="nx-sv-unit"><input id="sb-swap" type="text" inputmode="numeric" name="swap" data-multiplicator="true" value="{{ old('swap', $server->swap) }}"><span>MiB</span></div>
+                                <p class="nx-st-hint"><code>0</code> slår fra, <code>-1</code> er ubegrænset.</p>
                             </div>
-                            <p class="text-muted small">
-                                Enabling OOM killer may cause server processes to exit unexpectedly.
-                            </p>
+                            <div class="nx-st-field">
+                                <label for="sb-disk">Disk</label>
+                                <div class="nx-sv-unit"><input id="sb-disk" type="text" inputmode="numeric" name="disk" value="{{ old('disk', $server->disk) }}"><span>MiB</span></div>
+                                <p class="nx-st-hint" data-gib-for="sb-disk"></p>
+                            </div>
+                            <div class="nx-st-field">
+                                <label for="sb-cpu">CPU</label>
+                                <div class="nx-sv-unit"><input id="sb-cpu" type="text" inputmode="numeric" name="cpu" value="{{ old('cpu', $server->cpu) }}"><span>%</span></div>
+                                <p class="nx-st-hint">100 % svarer til én CPU-tråd.</p>
+                            </div>
+                        </div>
+                        <p class="nx-st-hint" style="margin-top:12px">Bruger serveren mere disk end grænsen, stoppes den sikkert og kan ikke starte, før der er ryddet op.</p>
+                    </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-cogs"></i></span>
+                        <div><h2>Avanceret</h2><p>Lad stå, hvis du er i tvivl.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-grid">
+                            <div class="nx-st-field">
+                                <label for="sb-threads">CPU-fastlåsning <span class="nx-st-opt">valgfri</span></label>
+                                <input id="sb-threads" type="text" name="threads" autocomplete="off" spellcheck="false" placeholder="Alle tråde" value="{{ old('threads', $server->threads) }}">
+                                <p class="nx-st-hint">Fx <code>0</code>, <code>0-1,3</code> eller <code>0,1,3,4</code>.</p>
+                            </div>
+                            <div class="nx-st-field">
+                                <label for="sb-io">Block IO-vægt</label>
+                                <input id="sb-io" type="text" inputmode="numeric" name="io" value="{{ old('io', $server->io) }}">
+                                <p class="nx-st-hint">Mellem <code>10</code> og <code>1000</code>. Standard er <code>500</code>.</p>
+                            </div>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <span class="nx-st-label">OOM-killer</span>
+                            <div class="nx-st-seg nx-st-seg--block">
+                                <label><input type="radio" name="oom_disabled" value="1" @checked($oom === '1')><span><i class="fa fa-shield"></i> Slået fra</span></label>
+                                <label><input type="radio" name="oom_disabled" value="0" @checked($oom === '0')><span><i class="fa fa-bolt"></i> Slået til</span></label>
+                            </div>
+                            <p class="nx-st-hint">Slået til kan processen blive lukket uventet, når den rammer RAM-grænsen.</p>
                         </div>
                     </div>
-                </div>
+                </section>
+            </div>
+
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-th-large"></i></span>
+                        <div><h2>Funktionsgrænser</h2><p>Hvor mange ejeren selv må oprette.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-grid nx-st-grid--3">
+                            <div class="nx-st-field">
+                                <label for="sb-db">Databaser</label>
+                                <input id="sb-db" type="text" inputmode="numeric" name="database_limit" value="{{ old('database_limit', $server->database_limit) }}">
+                            </div>
+                            <div class="nx-st-field">
+                                <label for="sb-al">Porte</label>
+                                <input id="sb-al" type="text" inputmode="numeric" name="allocation_limit" value="{{ old('allocation_limit', $server->allocation_limit) }}">
+                            </div>
+                            <div class="nx-st-field">
+                                <label for="sb-bk">Backups</label>
+                                <input id="sb-bk" type="text" inputmode="numeric" name="backup_limit" value="{{ old('backup_limit', $server->backup_limit) }}">
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-plug"></i></span>
+                        <div><h2>Porte</h2><p>Hovedadresse og ekstra porte.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pAllocation">Hovedport</label>
+                            <select id="pAllocation" name="allocation_id">
+                                @foreach ($assigned as $assignment)
+                                    <option value="{{ $assignment->id }}" @selected($assignment->id === $server->allocation_id)>{{ $assignment->alias }}:{{ $assignment->port }}</option>
+                                @endforeach
+                            </select>
+                            <p class="nx-st-hint">Adressen spillerne forbinder til.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pAddAllocations">Tilføj porte</label>
+                            <select name="add_allocations[]" multiple id="pAddAllocations" data-placeholder="Vælg ledige porte">
+                                @foreach ($unassigned as $assignment)
+                                    <option value="{{ $assignment->id }}">{{ $assignment->alias }}:{{ $assignment->port }}</option>
+                                @endforeach
+                            </select>
+                            <p class="nx-st-hint">Samme port på to forskellige IP'er kan ikke tildeles én server.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pRemoveAllocations">Fjern porte</label>
+                            <select name="remove_allocations[]" multiple id="pRemoveAllocations" data-placeholder="Vælg porte, der skal fjernes">
+                                @foreach ($assigned as $assignment)
+                                    <option value="{{ $assignment->id }}">{{ $assignment->alias }}:{{ $assignment->port }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                </section>
             </div>
         </div>
-        <div class="col-sm-7">
-            <div class="row">
-                <div class="col-xs-12">
-                    <div class="box">
-                        <div class="box-header with-border">
-                            <h3 class="box-title">Application Feature Limits</h3>
-                        </div>
-                        <div class="box-body">
-                            <div class="row">
-                                <div class="form-group col-xs-6">
-                                    <label for="database_limit" class="control-label">Database Limit</label>
-                                    <div>
-                                        <input type="text" name="database_limit" class="form-control" value="{{ old('database_limit', $server->database_limit) }}"/>
-                                    </div>
-                                    <p class="text-muted small">The total number of databases a user is allowed to create for this server.</p>
-                                </div>
-                                <div class="form-group col-xs-6">
-                                    <label for="allocation_limit" class="control-label">Allocation Limit</label>
-                                    <div>
-                                        <input type="text" name="allocation_limit" class="form-control" value="{{ old('allocation_limit', $server->allocation_limit) }}"/>
-                                    </div>
-                                    <p class="text-muted small">The total number of allocations a user is allowed to create for this server.</p>
-                                </div>
-                                <div class="form-group col-xs-6">
-                                    <label for="backup_limit" class="control-label">Backup Limit</label>
-                                    <div>
-                                        <input type="text" name="backup_limit" class="form-control" value="{{ old('backup_limit', $server->backup_limit) }}"/>
-                                    </div>
-                                    <p class="text-muted small">The total number of backups that can be created for this server.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-xs-12">
-                    <div class="box">
-                        <div class="box-header with-border">
-                            <h3 class="box-title">Allocation Management</h3>
-                        </div>
-                        <div class="box-body">
-                            <div class="form-group">
-                                <label for="pAllocation" class="control-label">Game Port</label>
-                                <select id="pAllocation" name="allocation_id" class="form-control">
-                                    @foreach ($assigned as $assignment)
-                                        <option value="{{ $assignment->id }}"
-                                            @if($assignment->id === $server->allocation_id)
-                                                selected="selected"
-                                            @endif
-                                        >{{ $assignment->alias }}:{{ $assignment->port }}</option>
-                                    @endforeach
-                                </select>
-                                <p class="text-muted small">The default connection address that will be used for this game server.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pAddAllocations" class="control-label">Assign Additional Ports</label>
-                                <div>
-                                    <select name="add_allocations[]" class="form-control" multiple id="pAddAllocations">
-                                        @foreach ($unassigned as $assignment)
-                                            <option value="{{ $assignment->id }}">{{ $assignment->alias }}:{{ $assignment->port }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <p class="text-muted small">Please note that due to software limitations you cannot assign identical ports on different IPs to the same server.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pRemoveAllocations" class="control-label">Remove Additional Ports</label>
-                                <div>
-                                    <select name="remove_allocations[]" class="form-control" multiple id="pRemoveAllocations">
-                                        @foreach ($assigned as $assignment)
-                                            <option value="{{ $assignment->id }}">{{ $assignment->alias }}:{{ $assignment->port }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <p class="text-muted small">Simply select which ports you would like to remove from the list above. If you want to assign a port on a different IP that is already in use you can select it from the left and delete it here.</p>
-                            </div>
-                        </div>
-                        <div class="box-footer">
-                            {!! csrf_field() !!}
-                            <button type="submit" class="btn btn-primary pull-right">Update Build Configuration</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">Alle ændringer er gemt.</span></p>
+            <div class="nx-st-actions"><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem ressourcer</button></div>
         </div>
     </form>
 </div>
@@ -179,9 +149,14 @@
 
 @section('footer-scripts')
     @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <script>
-    $('#pAddAllocations').select2();
-    $('#pRemoveAllocations').select2();
-    $('#pAllocation').select2();
+    $('#pAddAllocations, #pRemoveAllocations').each(function () { $(this).select2({ placeholder: $(this).data('placeholder'), width: '100%' }); });
+    $('#pAllocation').select2({ width: '100%' });
+    document.querySelectorAll('[data-gib-for]').forEach(function (hint) {
+        var input = document.getElementById(hint.getAttribute('data-gib-for'));
+        function show() { var v = parseInt(input.value, 10); hint.textContent = v > 0 ? '≈ ' + (v / 1024).toLocaleString('da-DK', { maximumFractionDigits: 1 }) + ' GiB' : (v === 0 ? 'Ubegrænset' : ''); }
+        input.addEventListener('input', show); show();
+    });
     </script>
 @endsection

@@ -1,196 +1,200 @@
 @extends('layouts.admin')
-@section('title', 'Proxmox VM Templates')
+@section('title', 'Proxmox VM-skabeloner')
 
 @section('content-header')
-<h1>VM Templates <small>Færdige OS-skabeloner til Proxmox VE</small></h1>
-<ol class="breadcrumb"><li><a href="{{ route('admin.index') }}">Admin</a></li><li><a href="{{ route('admin.proxmox') }}">Proxmox VE</a></li><li class="active">VM Templates</li></ol>
 @endsection
 
 @section('content')
-@if(session('success'))
-    <div class="alert alert-success"><i class="fa fa-check-circle"></i> {{ session('success') }}</div>
-@endif
-@if($errors->any())
-    <div class="alert alert-danger"><i class="fa fa-exclamation-circle"></i> {{ $errors->first() }}</div>
-@endif
-@if(!$ready)
-    <div class="alert alert-warning">Databasetabellerne til VM Templates mangler. Kør Nodexas normale opdatering, som anvender migrations.</div>
-@else
-<div class="pve-vm-intro">
-    <div><div class="pve-vm-label">NODEXA / PROXMOX</div><h2>Opret VM på få klik</h2><p>Vælg en OS-skabelon, angiv et navn, og lad Nodexa oprette en fuld klon og starte den automatisk, når Proxmox er færdig med kloningen.</p></div>
-    <a class="btn btn-default" href="{{ route('admin.proxmox') }}"><i class="fa fa-plug"></i> Mine Proxmox-forbindelser</a>
-</div>
-<div class="row">
-    <div class="col-lg-8">
-        <div class="pve-vm-section-header">
-            <div><div class="pve-vm-label">OS KATALOG</div><h3>Premade VM Templates</h3></div>
-            <span class="pve-vm-count">{{ $mapped->count() }} aktive skabeloner</span>
+@include('partials.admin.manage-assets')
+@php
+    $stateLabels = [
+        'reserved' => ['Afventer', 'mute'], 'clone_requesting' => ['Sender kloning', 'warn'], 'cloning' => ['Kloner…', 'warn'],
+        'ready' => ['Klar, afventer start', 'warn'], 'start_requesting' => ['Sender opstart', 'warn'], 'starting' => ['Starter…', 'warn'],
+        'running' => ['Startet', 'good'], 'failed' => ['Fejlet', 'bad'], 'unknown' => ['Kontrollér Proxmox', 'bad'],
+    ];
+@endphp
+<style>
+.nx-vt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.nx-vt-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid var(--st-line); border-radius: 16px; background: var(--st-card); min-width: 0; }
+.nx-vt-card.is-on { border-color: color-mix(in srgb, var(--st-accent) 35%, var(--st-line)); }
+.nx-vt-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nx-vt-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: rgba(251,191,36,.12); color: #fbbf24; font-size: 22px; }
+.nx-vt-icon.is-windows { background: rgba(96,165,250,.12); color: #60a5fa; }
+.nx-vt-card h3 { margin: 4px 0 0; font-size: 16px; font-weight: 700; color: var(--st-text); }
+.nx-vt-card > p { margin: 0; color: var(--st-muted); font-size: 12.5px; line-height: 1.55; }
+.nx-vt-src { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--st-line); border-radius: 10px; background: var(--st-field); color: var(--st-muted); font-size: 11.5px; }
+.nx-vt-src span { overflow-wrap: anywhere; }
+.nx-vt-src form { margin: 0; flex-shrink: 0; }
+.nx-vt-launch { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--st-line); }
+.nx-vt-off { margin-top: auto; padding: 12px; border: 1.5px dashed var(--st-line2, var(--st-line)); border-radius: 12px; color: var(--st-dim); font-size: 12px; }
+.nx-vt-steps { margin: 0; padding-left: 18px; display: grid; gap: 8px; color: var(--st-muted); font-size: 12.5px; line-height: 1.55; }
+.nx-vt-job { display: grid; grid-template-columns: minmax(0, 1.3fr) 80px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 120px; gap: 12px; align-items: center; padding: 11px 14px; border-top: 1px solid var(--st-line); background: var(--st-field); }
+.nx-vt-job:first-child { border-top: 0; }
+.nx-vt-job > * { min-width: 0; }
+.nx-vt-job--head { background: var(--st-card); color: var(--st-dim); font-size: 10.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; }
+.nx-vt-job strong { display: block; color: var(--st-text); }
+.nx-vt-job small { display: block; color: var(--st-muted); font-size: 11.5px; }
+.nx-vt-job .is-err { color: var(--st-bad); overflow-wrap: anywhere; }
+@media (max-width: 900px) { .nx-vt-job { grid-template-columns: minmax(0, 1fr) auto; } .nx-vt-job--head { display: none; } .nx-vt-job > :nth-child(2), .nx-vt-job > :nth-child(3), .nx-vt-job > :nth-child(4), .nx-vt-job > :nth-child(6) { display: none; } }
+</style>
+<div class="nx-st nx-db nx-mg">
+    <div class="nx-st-head">
+        <div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.proxmox') }}">Proxmox VE</a><i class="fa fa-angle-right"></i><span>VM-skabeloner</span></div>
+            <h1>VM-skabeloner</h1>
+            <p>Vælg et styresystem, giv VM'en et navn, og Nodexa laver en fuld klon og starter den, når Proxmox er færdig.</p>
         </div>
-        <div class="pve-vm-grid">
-            @foreach($presets as $key => $preset)
-                @php $links = $mapped->where('preset_key', $key); @endphp
-                <article class="pve-vm-card">
-                    <div class="pve-vm-card-head">
-                        <div class="pve-vm-icon {{ $preset['icon'] === 'windows' ? 'is-windows' : '' }}">
-                            <i class="fa {{ $preset['icon'] === 'windows' ? 'fa-windows' : 'fa-linux' }}" aria-hidden="true"></i>
-                        </div>
-                        <span class="pve-vm-tag">{{ $preset['group'] }}</span>
-                    </div>
-                    <h4>{{ $preset['name'] }}</h4>
-                    <p>{{ $preset['description'] }}</p>
-                    @forelse($links as $link)
-                        <div class="pve-vm-source">
-                            <span><i class="fa fa-server"></i> {{ $link->connection_name }} / {{ $link->node }} / #{{ $link->source_vmid }}</span>
-                            <form method="POST" action="{{ route('admin.proxmox.templates.delete', $link->id) }}" onsubmit="return confirm('Fjern denne skabelon fra Nodexa? Allerede oprettede VM’er bliver ikke berørt.');">
-                                @csrf @method('DELETE')
-                                <button type="submit" title="Fjern skabelon" aria-label="Fjern skabelon" class="pve-vm-remove"><i class="fa fa-times" aria-hidden="true"></i></button>
-                            </form>
-                        </div>
-                        <form method="POST" action="{{ route('admin.proxmox.templates.deploy', $link->id) }}" class="pve-vm-launch" onsubmit="return confirm('Opret en ny, uafhængig Proxmox-VM fra denne skabelon og start den automatisk, når kloningen er færdig?');">
-                            @csrf
-                            <input type="hidden" name="request_id" value="{{ \Illuminate\Support\Str::uuid() }}">
-                            <label for="pve-name-{{ $link->id }}">Navn på din nye VM</label>
-                            <input id="pve-name-{{ $link->id }}" type="text" name="name" class="form-control" required minlength="2" maxlength="63" pattern="[a-z0-9][a-z0-9-]*[a-z0-9]" placeholder="fx {{ $key }}-01" autocomplete="off">
-                            <input type="hidden" name="auto_start" value="1">
-                            <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-play-circle"></i> Opret og start VM</button>
-                        </form>
-                    @empty
-                        <div class="pve-vm-not-ready"><i class="fa fa-link"></i> Forbind først en Proxmox-template for at aktivere dette OS.</div>
-                    @endforelse
-                </article>
-            @endforeach
-        </div>
+        <a href="{{ route('admin.proxmox') }}" class="nx-st-btn"><i class="fa fa-plug"></i> Proxmox-forbindelser</a>
     </div>
-    <div class="col-lg-4">
-        <div class="box box-primary pve-vm-setup">
-            <div class="box-header with-border"><h3 class="box-title">Forbind din OS-skabelon</h3></div>
-            <form method="POST" action="{{ route('admin.proxmox.templates.store') }}">
-                @csrf
-                <div class="box-body">
-                    <p>Vælg en eksisterende <strong>QEMU VM-template</strong> i Proxmox. Nodexa bruger den som grundlag for nye VM’er.</p>
-                    <div class="form-group">
-                        <label for="pve-tpl-connection">Proxmox-forbindelse</label>
-                        <select name="connection_id" id="pve-tpl-connection" class="form-control" required>
-                            <option value="">Vælg forbindelse</option>
-                            @foreach($connections as $connection)
-                                <option value="{{ $connection->id }}" {{ (int) old('connection_id') === $connection->id ? 'selected' : '' }}>{{ $connection->name }}{{ $connection->status !== 'connected' ? ' (ikke testet)' : '' }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="pve-tpl-preset">Operativsystem</label>
-                        <select name="preset_key" id="pve-tpl-preset" class="form-control" required>
-                            @foreach($presets as $key => $preset)
-                                <option value="{{ $key }}" {{ old('preset_key') === $key ? 'selected' : '' }}>{{ $preset['name'] }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="pve-tpl-node">Node</label>
-                        <input class="form-control" type="text" id="pve-tpl-node" name="node" value="{{ old('node') }}" placeholder="pve" maxlength="80" required>
-                        <p class="help-block">Det præcise navn på noden i dit Proxmox-panel.</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="pve-tpl-vmid">VM-template ID</label>
-                        <input class="form-control" type="number" min="100" max="999999999" id="pve-tpl-vmid" name="source_vmid" value="{{ old('source_vmid') }}" placeholder="9000" required>
-                        <p class="help-block">Opret eller konvertér en klargjort VM til template i Proxmox først. Nodexa kontrollerer, at VM-ID'et faktisk er en template.</p>
-                    </div>
-                    <button type="submit" class="btn btn-primary btn-block" {{ $connections->isEmpty() ? 'disabled' : '' }}><i class="fa fa-check-circle"></i> Aktivér OS-skabelon</button>
-                </div>
-            </form>
+
+    @if(session('success'))
+        <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check-circle"></i><p><strong>{{ session('success') }}</strong></p></div>
+    @endif
+    @if($errors->any())
+        <div class="nx-st-alert nx-st-alert--bad"><i class="fa fa-exclamation-circle"></i><p>{{ $errors->first() }}</p></div>
+    @endif
+
+    @if(!$ready)
+        <div class="nx-st-alert nx-st-alert--warn"><i class="fa fa-database"></i><p><strong>Databaseopdatering mangler.</strong> Kør Nodexas normale opdatering, så tabellerne til VM-skabeloner oprettes.</p></div>
+    @else
+        <div class="nx-db-kpis">
+            <div class="nx-db-kpi"><i class="fa fa-clone"></i><span><small>Aktive skabeloner</small><strong>{{ $mapped->count() }}</strong></span></div>
+            <div class="nx-db-kpi"><i class="fa fa-th-large"></i><span><small>Styresystemer</small><strong>{{ count($presets) }}</strong></span></div>
+            <div class="nx-db-kpi"><i class="fa fa-desktop"></i><span><small>VM'er oprettet</small><strong>{{ $deployments->count() }}</strong></span></div>
         </div>
-        <div class="box box-default pve-vm-help">
-            <div class="box-header with-border"><h3 class="box-title">Sådan virker det</h3></div>
-            <div class="box-body">
-                <ol>
-                    <li>Forbind Proxmox med et API-token, som har rettigheder til kloning og VM-start.</li>
-                    <li>Opret en ren Windows/Linux-template på Proxmox (gerne med cloud-init og QEMU Guest Agent).</li>
-                    <li>Vælg OS, node og VM-ID i formularen ovenfor.</li>
-                    <li>Skriv et VM-navn i kataloget, og klik <strong>Opret og start VM</strong>.</li>
-                </ol>
-                <p class="text-muted">Kloningen udføres i baggrunden. Det kan tage tid, før VM'en er startet. En fuld klon får egne diske og påvirker ikke kildeskabelonen.</p>
-                <p class="text-muted">VM'ens CPU, RAM, netværk og disk bliver arvet fra Proxmox-skabelonen. Windows kræver en gyldig licens og korrekt sysprep.</p>
+
+        <div class="nx-st-cols">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-th-large"></i></span>
+                    <div><h2>Katalog</h2><p>Styresystemer med en forbundet skabelon kan oprettes med det samme.</p></div>
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-vt-grid">
+                        @foreach($presets as $key => $preset)
+                            @php $links = $mapped->where('preset_key', $key); $win = $preset['icon'] === 'windows'; @endphp
+                            <article @class(['nx-vt-card', 'is-on' => $links->isNotEmpty()])>
+                                <div class="nx-vt-top">
+                                    <span @class(['nx-vt-icon', 'is-windows' => $win])><i class="fa {{ $win ? 'fa-windows' : 'fa-linux' }}" aria-hidden="true"></i></span>
+                                    <span class="nx-mg-pill">{{ $preset['group'] }}</span>
+                                </div>
+                                <h3>{{ $preset['name'] }}</h3>
+                                <p>{{ $preset['description'] }}</p>
+                                @forelse($links as $link)
+                                    <div class="nx-vt-src">
+                                        <span class="nx-st-mono"><i class="fa fa-server"></i> {{ $link->connection_name }} / {{ $link->node }} / #{{ $link->source_vmid }}</span>
+                                        <form method="POST" action="{{ route('admin.proxmox.templates.delete', $link->id) }}" onsubmit="return confirm('Fjern skabelonen fra Nodexa? VM\'er, der allerede er oprettet, påvirkes ikke.');">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost nx-st-btn--danger" title="Fjern skabelon" aria-label="Fjern skabelon"><i class="fa fa-times"></i></button>
+                                        </form>
+                                    </div>
+                                    <form method="POST" action="{{ route('admin.proxmox.templates.deploy', $link->id) }}" class="nx-vt-launch" onsubmit="return confirm('Opret en ny VM fra skabelonen og start den, når kloningen er færdig?');">
+                                        @csrf
+                                        <input type="hidden" name="request_id" value="{{ \Illuminate\Support\Str::uuid() }}">
+                                        <input type="hidden" name="auto_start" value="1">
+                                        <div class="nx-st-field">
+                                            <label for="pve-name-{{ $link->id }}">Navn på den nye VM</label>
+                                            <input id="pve-name-{{ $link->id }}" type="text" name="name" required minlength="2" maxlength="63" pattern="[a-z0-9][a-z0-9-]*[a-z0-9]" placeholder="fx {{ $key }}-01" autocomplete="off" spellcheck="false">
+                                        </div>
+                                        <button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-play-circle"></i> Opret og start VM</button>
+                                    </form>
+                                @empty
+                                    <div class="nx-vt-off"><i class="fa fa-link"></i> Forbind en Proxmox-skabelon for at slå dette styresystem til.</div>
+                                @endforelse
+                            </article>
+                        @endforeach
+                    </div>
+                </div>
+            </section>
+
+            <div class="nx-st-stack">
+                <form method="POST" action="{{ route('admin.proxmox.templates.store') }}" class="nx-st-card">
+                    @csrf
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-link"></i></span>
+                        <div><h2>Forbind skabelon</h2><p>Brug en eksisterende QEMU-template i Proxmox.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        @if($connections->isEmpty())
+                            <div class="nx-st-alert nx-st-alert--warn" style="margin:0 0 14px"><i class="fa fa-plug"></i><p>Du skal først <a href="{{ route('admin.proxmox') }}">forbinde Proxmox</a>.</p></div>
+                        @endif
+                        <div class="nx-st-field">
+                            <label for="pve-tpl-connection">Proxmox-forbindelse</label>
+                            <select name="connection_id" id="pve-tpl-connection" required>
+                                <option value="">Vælg forbindelse</option>
+                                @foreach($connections as $connection)
+                                    <option value="{{ $connection->id }}" @selected((int) old('connection_id') === $connection->id)>{{ $connection->name }}{{ $connection->status !== 'connected' ? ' (ikke testet)' : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pve-tpl-preset">Styresystem</label>
+                            <select name="preset_key" id="pve-tpl-preset" required>
+                                @foreach($presets as $key => $preset)
+                                    <option value="{{ $key }}" @selected(old('preset_key') === $key)>{{ $preset['name'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="nx-st-grid" style="margin-top:14px">
+                            <div class="nx-st-field">
+                                <label for="pve-tpl-node">Node</label>
+                                <input type="text" id="pve-tpl-node" name="node" value="{{ old('node') }}" placeholder="pve" maxlength="80" spellcheck="false" required>
+                            </div>
+                            <div class="nx-st-field">
+                                <label for="pve-tpl-vmid">Template-id</label>
+                                <input type="number" min="100" max="999999999" id="pve-tpl-vmid" name="source_vmid" value="{{ old('source_vmid') }}" placeholder="9000" required>
+                            </div>
+                        </div>
+                        <p class="nx-st-hint">Node-navnet skal stå præcis som i Proxmox. Nodexa tjekker, at id'et faktisk er en template.</p>
+                    </div>
+                    <div class="nx-st-card-foot"><span></span><button type="submit" class="nx-st-btn nx-st-btn--primary" @disabled($connections->isEmpty())><i class="fa fa-check"></i> Slå skabelon til</button></div>
+                </form>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-question-circle"></i></span>
+                        <div><h2>Sådan virker det</h2></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <ol class="nx-vt-steps">
+                            <li>Forbind Proxmox med et API-token, der må klone og starte VM'er.</li>
+                            <li>Lav en ren Windows- eller Linux-template i Proxmox, gerne med cloud-init og QEMU Guest Agent.</li>
+                            <li>Vælg styresystem, node og template-id i formularen.</li>
+                            <li>Skriv et navn i kataloget, og klik <strong>Opret og start VM</strong>.</li>
+                        </ol>
+                        <p class="nx-st-hint" style="margin-top:12px">Kloningen kører i baggrunden og kan tage et stykke tid. VM'en arver CPU, RAM, netværk og disk fra skabelonen. Windows kræver en gyldig licens og sysprep.</p>
+                    </div>
+                </section>
             </div>
         </div>
-    </div>
-</div>
 
-<div class="box box-default pve-vm-jobs">
-    <div class="box-header with-border">
-        <h3 class="box-title"><i class="fa fa-tasks"></i> VM-oprettelser</h3>
-        <div class="box-tools pull-right">
-            <form method="POST" action="{{ route('admin.proxmox.deployments.refresh') }}">
-                @csrf
-                <button type="submit" class="btn btn-sm btn-default"><i class="fa fa-refresh"></i> Opdatér status</button>
-            </form>
-        </div>
-    </div>
-    <div class="box-body table-responsive">
-        <table class="table table-striped">
-            <thead><tr><th>VM</th><th>ID</th><th>OS</th><th>Proxmox</th><th>Status</th><th>Oprettet</th></tr></thead>
-            <tbody>
-                @forelse($deployments as $job)
-                    @php
-                        $stateLabels = [
-                            'reserved' => 'Afventer',
-                            'clone_requesting' => 'Sender kloning',
-                            'cloning' => 'Kloner...',
-                            'ready' => 'Klar / afventer start',
-                            'start_requesting' => 'Sender opstart',
-                            'starting' => 'Starter...',
-                            'running' => 'Startet',
-                            'failed' => 'Fejlet',
-                            'unknown' => 'Kontrollér Proxmox',
-                        ];
-                        $stateClass = $job->status === 'running' ? 'label-success' : ($job->status === 'failed' || $job->status === 'unknown' ? 'label-danger' : 'label-info');
-                    @endphp
-                    <tr>
-                        <td><strong>{{ $job->name }}</strong><small class="pve-vm-small">{{ $job->node }}</small></td>
-                        <td>{{ $job->vmid }}</td>
-                        <td>{{ $presets[$job->preset_key]['name'] ?? $job->preset_key }}</td>
-                        <td>{{ $job->connection_name ?: 'Frakoblet' }}</td>
-                        <td><span class="label {{ $stateClass }}">{{ $stateLabels[$job->status] ?? $job->status }}</span>
-                            @if($job->last_error)<small class="pve-vm-small text-danger">{{ $job->last_error }}</small>@endif
-                        </td>
-                        <td>{{ \Carbon\Carbon::parse($job->created_at)->format('d.m.Y H:i') }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="6" class="text-muted">Du har endnu ikke startet en VM fra Nodexa.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    </div>
+        <section class="nx-st-card" style="margin-top:18px">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-tasks"></i></span>
+                <div><h2>VM-oprettelser</h2><p>Status for VM'er startet fra Nodexa.</p></div>
+                <form method="POST" action="{{ route('admin.proxmox.deployments.refresh') }}" style="margin:0">@csrf<button type="submit" class="nx-st-btn nx-st-btn--sm"><i class="fa fa-refresh"></i> Opdatér status</button></form>
+            </div>
+            <div class="nx-st-card-body">
+                @if($deployments->isEmpty())
+                    <div class="nx-st-empty"><i class="fa fa-desktop"></i>Du har ikke oprettet en VM fra Nodexa endnu.</div>
+                @else
+                    <div class="nx-sv-rows" style="border:1px solid var(--st-line);border-radius:14px;overflow:hidden">
+                        <div class="nx-vt-job nx-vt-job--head"><span>VM</span><span>Id</span><span>Styresystem</span><span>Proxmox</span><span>Status</span><span>Oprettet</span></div>
+                        @foreach($deployments as $job)
+                            @php [$sLabel, $sTone] = $stateLabels[$job->status] ?? [$job->status, 'mute']; @endphp
+                            <div class="nx-vt-job">
+                                <span><strong>{{ $job->name }}</strong><small>{{ $job->node }}</small></span>
+                                <span class="nx-st-mono">{{ $job->vmid }}</span>
+                                <span>{{ $presets[$job->preset_key]['name'] ?? $job->preset_key }}</span>
+                                <span>{{ $job->connection_name ?: 'Frakoblet' }}</span>
+                                <span><span class="nx-mg-pill nx-mg-pill--{{ $sTone }}">{{ $sLabel }}</span>@if($job->last_error)<small class="is-err">{{ $job->last_error }}</small>@endif</span>
+                                <span><small>{{ \Carbon\Carbon::parse($job->created_at)->format('d.m.Y H:i') }}</small></span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        </section>
+    @endif
 </div>
-@endif
-
-<style>
-.pve-vm-intro{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:#101e2e;border:1px solid #26425d;border-radius:12px;padding:22px 24px;margin-bottom:25px}
-.pve-vm-intro h2{margin:4px 0 8px;color:#f0f6ff;font-size:25px;font-weight:750}
-.pve-vm-intro p{color:#a1b7cf;margin:0;max-width:770px;line-height:1.6}
-.pve-vm-label{font-size:10px;font-weight:800;letter-spacing:.11em;color:#83b4e9}
-.pve-vm-section-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:15px}
-.pve-vm-section-header h3{margin:4px 0 0;font-size:19px}
-.pve-vm-count{font-size:11px;color:#b6c5d6;background:#14283e;padding:7px 10px;border:1px solid #29445f;border-radius:9px}
-.pve-vm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-bottom:24px}
-.pve-vm-card{background:#0a1827;border:1px solid #29435e;border-radius:11px;padding:18px;min-width:0;display:flex;flex-direction:column;gap:9px}
-.pve-vm-card-head{display:flex;align-items:center;justify-content:space-between}
-.pve-vm-icon{width:43px;height:43px;background:#34281d;color:#e2a36a;border-radius:10px;display:grid;place-items:center;font-size:23px}
-.pve-vm-icon.is-windows{background:#102f50;color:#81c1ff}
-.pve-vm-tag{border-radius:8px;font-size:10px;font-weight:750;padding:5px 8px;background:#183149;color:#accdeb}
-.pve-vm-card h4{font-size:15px;font-weight:750;margin:3px 0 0;color:#edf6ff}
-.pve-vm-card>p{font-size:12px;color:#9ab0c7;line-height:1.5;min-height:36px}
-.pve-vm-not-ready{font-size:11px;border:1px dashed #375068;border-radius:9px;padding:12px;color:#8da5c0;margin-top:auto}
-.pve-vm-source{display:flex;gap:7px;justify-content:space-between;align-items:center;background:#14283c;border:1px solid #2d4a66;border-radius:7px;padding:8px 9px;font-size:11px;color:#a8c6e6}
-.pve-vm-source span{overflow-wrap:anywhere}
-.pve-vm-source form{flex-shrink:0}
-.pve-vm-remove{border:0;background:none;color:#d08b9b;cursor:pointer;padding:5px}
-.pve-vm-launch{display:grid;gap:8px;margin-top:5px;border-top:1px solid #263f57;padding-top:13px}
-.pve-vm-launch label{font-size:11px;margin-bottom:0;color:#bad0e6}
-.pve-vm-setup .help-block,.pve-vm-help p,.pve-vm-help li{font-size:12px;line-height:1.6}
-.pve-vm-help li{margin-bottom:9px}
-.pve-vm-jobs{margin-top:14px}
-.pve-vm-small{display:block;font-size:11px;color:#8097b0;margin-top:4px;line-height:1.4}
-@media(max-width:900px){.pve-vm-grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:767px){.pve-vm-intro{padding:17px}.pve-vm-intro h2{font-size:22px}.pve-vm-grid{grid-template-columns:minmax(0,1fr)}}
-</style>
 @endsection
