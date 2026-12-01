@@ -45,6 +45,8 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('nodexa:support:automation')->everyFiveMinutes()->withoutOverlapping();
         $schedule->command('nodexa:support:mail')->everyMinute()->withoutOverlapping();
+        // Discord: keep the Customer role in step with active services.
+        $schedule->command('nodexa:discord:sync-roles')->hourly()->withoutOverlapping();
 
         if (config('backups.prune_age')) {
             // Every 30 minutes, run the backup pruning command so that any abandoned backups can be deleted.

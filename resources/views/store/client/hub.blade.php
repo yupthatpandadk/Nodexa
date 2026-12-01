@@ -93,6 +93,29 @@
             @else<div class="empty">Ingen add-ons er tilgængelige lige nu.</div>@endif
         </section>
 
+        @php
+            $discordSettings = app(\Pterodactyl\Services\Nodexa\Discord\DiscordSettings::class);
+            $discordLink = \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::linksReady()
+                ? \Illuminate\Support\Facades\DB::table('nodexa_discord_links')->where('user_id', $user->id)->first() : null;
+        @endphp
+        @if($discordSettings->linkReady() || $discordLink)
+        <section class="hubCard" id="discord" style="scroll-margin-top:112px">
+            <div class="hubTitle"><h2>Discord</h2><span>{{ $discordLink ? 'Forbundet' : 'Ikke forbundet' }}</span></div>
+            @if(session('error'))<div class="noticeHub" style="border-color:#5b2532;background:#2a1118;color:#ffb3c0">{{ session('error') }}</div>@endif
+            @if($discordLink)
+                <div class="rowCard"><div><strong>{{ $discordLink->username }}</strong><small>Forbundet {{ \Carbon\Carbon::parse($discordLink->linked_at)->format('d.m.Y') }}@if($discordLink->has_role) · Kunde-rolle givet @endif</small></div><span class="badge good">Aktiv</span></div>
+                <p class="tiny" style="margin:12px 0">Brug <code>/servers</code>, <code>/status</code>, <code>/power</code>, <code>/konto</code>, <code>/ticket</code> og <code>/tickets</code> i Discord.</p>
+                <div class="inlineActions">
+                    <form method="POST" action="{{ route('store.client.discord.dm') }}">@csrf<input type="hidden" name="dm_enabled" value="{{ $discordLink->dm_enabled ? 0 : 1 }}"><button class="btn">{{ $discordLink->dm_enabled ? 'Slå DM-notifikationer fra' : 'Slå DM-notifikationer til' }}</button></form>
+                    <form method="POST" action="{{ route('store.client.discord.unlink') }}" onsubmit="return confirm('Fjern forbindelsen til Discord?')">@csrf<button class="btn">Fjern forbindelse</button></form>
+                </div>
+            @else
+                <p class="muted">Forbind din Discord, og styr dine servere, se din konto og skriv til support direkte fra Discord. Du får også notifikationer som DM.</p>
+                <a class="btn primary" href="{{ route('store.client.discord.link') }}">Forbind Discord</a>
+            @endif
+        </section>
+        @endif
+
         <section class="hubCard">
             <div class="hubTitle"><h2>Affiliate</h2><span>Referral program</span></div>
             @if($affiliate)
