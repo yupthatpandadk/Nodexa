@@ -1,0 +1,84 @@
+name: Android app
+on:
+  push:
+    paths:
+      - 'android/**'
+      - 'routes/api-mobile*.php'
+      - 'app/Http/Controllers/Api/Mobile/**'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      NN_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Version
+        run: echo "NN_VERSION_NAME=$(cat android/VERSION)" >> "$GITHUB_ENV"
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.NN_ANDROID_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nordicnode.jks"
+            echo "NN_KEYSTORE_FILE=$RUNNER_TEMP/nordicnode.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::No NN_ANDROID_KEYSTORE secret. The APK is signed with a temporary debug key."
+          fi
+      - name: Build APK
+        working-directory: android
+        env:
+          NN_KEYSTORE_PASSWORD: ${{ secrets.NN_ANDROID_KEYSTORE_PASSWORD }}
+          NN_KEY_ALIAS: ${{ secrets.NN_ANDROID_KEY_ALIAS }}
+          NN_KEY_PASSWORD: ${{ secrets.NN_ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/NordicNode-${NN_VERSION_NAME}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NordicNode-android
+          path: out/*.apk
+          if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: NordicNode-android
+          path: out
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(cat android/VERSION)"
+          TAG="android-v${VERSION}"
+          NOTES="NordicNode Android ${VERSION}. Installér APK-filen på din telefon (tillad installation fra ukendte kilder)."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/*.apk --clobber
+          else
+            gh release create "$TAG" out/*.apk --title "NordicNode Android ${VERSION}" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi

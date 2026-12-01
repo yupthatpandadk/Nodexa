@@ -1,0 +1,12 @@
+<resources>
+    <style name="Theme.NordicNode" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/nn_bg</item>
+        <item name="android:statusBarColor">@color/nn_bg</item>
+        <item name="android:navigationBarColor">@color/nn_bg</item>
+    </style>
+    <style name="Theme.NordicNode.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/nn_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.NordicNode</item>
+    </style>
+</resources>
