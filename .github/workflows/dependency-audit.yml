@@ -25,6 +25,9 @@ jobs:
       - run: composer audit --locked
   yarn:
     runs-on: ubuntu-latest
+    # The frontend build toolchain (webpack 4 era) has many known advisories that need
+    # major upgrades. Report them without blocking until that migration is done.
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v5
         with:

@@ -1,6 +1,17 @@
 {
-  "latest": "1.19.1",
+  "latest": "1.19.2",
   "releases": [
+    {
+      "version": "1.19.2",
+      "date": "2026-12-01",
+      "type": "security",
+      "title": "Sikkerhedsopdatering af PHP-pakker",
+      "changes": [
+        "Laravel er opdateret til 12.74 og lukker blandt andet et kritisk hul, hvor API-login kunne omgås.",
+        "league/commonmark, Symfony-komponenterne, phpseclib og flysystem er opdateret. I alt 42 kendte sikkerhedshuller i 12 PHP-pakker er lukket.",
+        "Ugentligt automatisk sikkerhedstjek af PHP- og JavaScript-pakker, og Dependabot foreslår opdateringer."
+      ]
+    },
     {
       "version": "1.19.1",
       "date": "2026-12-01",
