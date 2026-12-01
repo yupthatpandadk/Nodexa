@@ -54,6 +54,8 @@ class MobileApiTest extends TestCase
         $src = $this->source('app/Http/Controllers/Api/Mobile/AuthController.php');
         $this->assertStringContainsString('RateLimiter::tooManyAttempts', $src);
         $this->assertStringContainsString('->createToken($memo, [])', $src);
+        // ApiKey::findToken() expects identifier + secret, like the website shows it.
+        $this->assertStringContainsString("'token' => \$token->accessToken->identifier . \$token->plainTextToken", $src);
         $this->assertStringContainsString("Cache::put(\$this->ticketKey(", $src);
         $this->assertStringNotContainsString('totp_secret\' =>', $src);
     }
