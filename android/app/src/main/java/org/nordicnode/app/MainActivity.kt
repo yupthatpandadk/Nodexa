@@ -47,5 +47,6 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Pick up colour changes made on the website (Settings -> Temaer).
         lifecycleScope.launch { app.syncWebsite() }
+        org.nordicnode.app.data.PushConnectionService.sync(this)
     }
 }

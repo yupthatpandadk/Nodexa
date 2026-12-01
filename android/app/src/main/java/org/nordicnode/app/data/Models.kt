@@ -12,6 +12,8 @@ data class Profile(
     val admin: Boolean,
     val avatar: String,
     private val permissions: JsonObject,
+    val pushUrl: String?,
+    val pushTopic: String?,
 ) {
     fun can(area: String, action: String = "view"): Boolean = rootAdmin || permissions.o(area).bool(action)
 
@@ -26,6 +28,8 @@ data class Profile(
             admin = o.bool("admin"),
             avatar = o.str("avatar"),
             permissions = o.o("admin_permissions"),
+            pushUrl = o.o("push").s("url"),
+            pushTopic = o.o("push").s("topic"),
         )
     }
 }

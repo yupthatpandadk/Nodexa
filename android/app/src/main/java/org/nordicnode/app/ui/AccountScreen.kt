@@ -105,6 +105,37 @@ private fun NotificationSettings(app: AppState) {
                 androidx.compose.material3.Switch(checked = on, onCheckedChange = { on = it; app.session.setNotificationsEnabled(id, it) })
             }
         }
-        Text("Appen tjekker hjemmesiden ca. hvert 15. minut.", color = NN.Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        val hasPush = app.profile?.pushTopic != null
+        if (hasPush) {
+            var instant by remember { mutableStateOf(app.session.instantPush) }
+            androidx.compose.material3.HorizontalDivider(color = NN.Line, modifier = Modifier.padding(vertical = 8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Øjeblikkelige notifikationer")
+                    Text("Holder en forbindelse åben til NordicNodes egen push-server. Der vises en lille, stille notifikation, mens den kører.", color = NN.Muted, fontSize = 12.sp)
+                }
+                androidx.compose.material3.Switch(checked = instant, onCheckedChange = {
+                    instant = it
+                    app.session.instantPush = it
+                    org.nordicnode.app.data.PushConnectionService.sync(context)
+                })
+            }
+            val power = context.getSystemService(android.os.PowerManager::class.java)
+            var unrestricted by remember { mutableStateOf(power?.isIgnoringBatteryOptimizations(context.packageName) == true) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                unrestricted = power?.isIgnoringBatteryOptimizations(context.packageName) == true
+                onPauseOrDispose { }
+            }
+            if (instant && !unrestricted) {
+                Text("Telefonen kan lukke forbindelsen for at spare strøm. Tillad NordicNode at køre i baggrunden for at være sikker.", color = NN.Warn, fontSize = 12.sp)
+                androidx.compose.material3.TextButton(onClick = {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, android.net.Uri.parse("package:" + context.packageName)))
+                    }
+                }) { Text("Tillad baggrundskørsel") }
+            }
+        } else {
+            Text("Appen tjekker hjemmesiden ca. hvert 15. minut.", color = NN.Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+        }
     }
 }

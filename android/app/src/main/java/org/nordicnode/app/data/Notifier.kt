@@ -24,6 +24,7 @@ import org.nordicnode.app.MainActivity
 import org.nordicnode.app.NordicNodeApp
 import org.nordicnode.app.R
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.sync.withLock
 
 /** Phone notifications: channels, background polling of /api/mobile/notifications/feed. */
 object Notifier {
@@ -35,6 +36,7 @@ object Notifier {
         Triple("support", "Support", "Svar på dine support-tickets"),
         Triple("admin", "Admin", "Nye tickets, kundesvar og betalte ordrer"),
     )
+    const val CHANNEL_CONNECTION = "connection"
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -42,6 +44,10 @@ object Notifier {
         categories.forEach { (id, name, description) ->
             manager.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply { this.description = description })
         }
+        manager.createNotificationChannel(NotificationChannel(CHANNEL_CONNECTION, "Forbindelse", NotificationManager.IMPORTANCE_MIN).apply {
+            description = "Holder forbindelsen åben til øjeblikkelige notifikationer. Du kan skjule denne kanal."
+            setShowBadge(false)
+        })
     }
 
     fun schedule(context: Context) {
@@ -91,33 +97,39 @@ object Notifier {
     }
 }
 
-class FeedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
-        val app = (applicationContext as NordicNodeApp).state
-        if (!app.signedIn) return Result.success()
+/** Fetches new items from /api/mobile/notifications/feed and posts them. Shared by the worker and the push service. */
+object FeedCheck {
+    private val mutex = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun run(context: Context) = mutex.withLock {
+        val app = (context.applicationContext as NordicNodeApp).state
+        if (!app.signedIn) return@withLock
         val session = app.session
-        return try {
-            val query = mutableMapOf<String, String?>()
-            session.feedNotificationCursor?.let { query["notification"] = it.toString() }
-            if (session.feedOrderCursor > 0) query["order_paid_at"] = session.feedOrderCursor.toString()
-            val res = app.api.get("/api/mobile/notifications/feed", query)
-            val first = session.feedNotificationCursor == null
-            if (!first) {
-                res.a("data").map { it.obj() }.forEach { item ->
-                    val category = item.str("category", "general")
-                    if (session.notificationsEnabled(category)) {
-                        Notifier.post(applicationContext, item.str("id"), category, item.str("title"), item.str("message"), item.s("route"))
-                    }
+        val query = mutableMapOf<String, String?>()
+        session.feedNotificationCursor?.let { query["notification"] = it.toString() }
+        if (session.feedOrderCursor > 0) query["order_paid_at"] = session.feedOrderCursor.toString()
+        val res = app.api.get("/api/mobile/notifications/feed", query)
+        if (session.feedNotificationCursor != null) {
+            res.a("data").map { it.obj() }.forEach { item ->
+                val category = item.str("category", "general")
+                if (session.notificationsEnabled(category)) {
+                    Notifier.post(context, item.str("id"), category, item.str("title"), item.str("message"), item.s("route"))
                 }
             }
-            val cursor = res.o("cursor")
-            cursor.long("notification")?.let { session.feedNotificationCursor = it }
-            session.feedOrderCursor = cursor.long("order_paid_at") ?: 0
-            Result.success()
-        } catch (e: ApiException) {
-            if (e.status == 0 || e.status >= 500) Result.retry() else Result.success()
-        } catch (e: Exception) {
-            Result.retry()
         }
+        val cursor = res.o("cursor")
+        cursor.long("notification")?.let { session.feedNotificationCursor = it }
+        session.feedOrderCursor = cursor.long("order_paid_at") ?: 0
+    }
+}
+
+class FeedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = try {
+        FeedCheck.run(applicationContext)
+        Result.success()
+    } catch (e: ApiException) {
+        if (e.status == 0 || e.status >= 500) Result.retry() else Result.success()
+    } catch (e: Exception) {
+        Result.retry()
     }
 }

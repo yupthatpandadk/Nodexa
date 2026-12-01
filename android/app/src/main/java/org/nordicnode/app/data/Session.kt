@@ -50,11 +50,19 @@ class Session(context: Context) {
         get() = prefs.getBoolean("asked_notify", false)
         set(value) = prefs.edit().putBoolean("asked_notify", value).apply()
 
+    var instantPush: Boolean
+        get() = prefs.getBoolean("instant_push", true)
+        set(value) = prefs.edit().putBoolean("instant_push", value).apply()
+
+    var pushLastId: String?
+        get() = prefs.getString("push_last", null)
+        set(value) = prefs.edit().putString("push_last", value).apply()
+
     fun notificationsEnabled(category: String): Boolean = prefs.getBoolean("notify_$category", true)
     fun setNotificationsEnabled(category: String, enabled: Boolean) = prefs.edit().putBoolean("notify_$category", enabled).apply()
 
     fun clear() {
-        prefs.edit().remove("token").remove("user").remove("feed_n").remove("feed_o").apply()
+        prefs.edit().remove("token").remove("user").remove("feed_n").remove("feed_o").remove("push_last").apply()
     }
 
     companion object {

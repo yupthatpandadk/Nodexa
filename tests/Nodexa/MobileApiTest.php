@@ -76,4 +76,14 @@ class MobileApiTest extends TestCase
         $this->assertStringContainsString('$initial ? $lastNotification', $src);
         $this->assertStringContainsString("\$user->hasPermission('store.view')", $src);
     }
+
+    public function testPushTopicIsSecretAndPingsCarryNoData(): void
+    {
+        $src = $this->source('app/Services/Nodexa/PushService.php');
+        $this->assertStringContainsString("hash_hmac('sha256', 'push:' . \$user->uuid, (string) config('app.key'))", $src);
+        $this->assertStringContainsString("->withBody('sync', 'text/plain')", $src);
+        $installer = $this->source('installers/ntfy.sh');
+        $this->assertStringContainsString('auth-default-access: "deny-all"', $installer);
+        $this->assertStringContainsString("ntfy access everyone 'nn-*' read-only", $installer);
+    }
 }

@@ -4,6 +4,7 @@ namespace Pterodactyl\Http\Controllers\Api\Mobile;
 
 use Illuminate\Http\JsonResponse;
 use Pterodactyl\Http\Controllers\Controller;
+use Pterodactyl\Services\Nodexa\PushService;
 use Pterodactyl\Services\Nodexa\ThemeService;
 
 /**
@@ -25,6 +26,7 @@ class AppInfoController extends Controller
         return response()->json(['data' => [
             'name' => config('app.name', 'NordicNode'),
             'version' => trim((string) @file_get_contents(base_path('NODEXA_VERSION'))) ?: null,
+            'push' => PushService::enabled() ? ['url' => config('nodexa-push.url')] : null,
             'theme' => [
                 'active' => $theme['active'],
                 'name' => $presets[$theme['active']]['name'] ?? $theme['active'],

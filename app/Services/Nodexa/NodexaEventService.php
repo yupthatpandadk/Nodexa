@@ -27,6 +27,7 @@ class NodexaEventService
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            PushService::ping($userId);
         } catch (\Throwable $exception) {
             report($exception);
         }
@@ -65,6 +66,11 @@ class NodexaEventService
         // White-label customer webhook event names. Old event subscriptions
         // remain accepted, but outbound payloads use the public name.
         $publicEvent = preg_replace('/^flax_vps\./i', 'vps.', $event) ?: $event;
+
+        // Wake admins' phones for paid orders (they show up in the app's feed).
+        if (in_array($event, ['cart.checkout.paid', 'invoice.paid'], true)) {
+            PushService::pingAdmins('store');
+        }
 
         try {
             $webhooks = DB::table('nodexa_webhooks')

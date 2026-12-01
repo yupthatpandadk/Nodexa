@@ -70,6 +70,7 @@ class AppState(context: Context) {
 
     fun signOutLocally() {
         Notifier.cancel(appContext)
+        appContext.stopService(android.content.Intent(appContext, PushConnectionService::class.java))
         session.clear()
         profile = null
     }

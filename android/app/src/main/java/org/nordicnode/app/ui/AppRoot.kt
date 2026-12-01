@@ -55,9 +55,11 @@ fun AppRoot(app: AppState) {
         return
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
     // Refresh permissions in the background so role changes on the website apply.
     LaunchedEffect(profile.id) {
         runCatching { app.api.get("/api/mobile/me").o("data") }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { app.updateProfile(it) }
+        org.nordicnode.app.data.PushConnectionService.sync(context)
     }
 
     val nav = rememberNavController()
