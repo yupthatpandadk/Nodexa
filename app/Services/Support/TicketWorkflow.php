@@ -60,7 +60,7 @@ class TicketWorkflow
             return $ticket;
         });
         $this->notifications->created($ticket);
-        $this->notifyStaff($ticket, 'New support ticket');
+        $this->notifyStaff($ticket, 'Ny support-ticket');
         $this->events->emit('ticket.created', ['ticket_id' => $ticket->id, 'ticket_number' => $ticket->ticket_number, 'subject' => $ticket->subject], $customer->id);
         return $ticket;
     }
@@ -95,13 +95,13 @@ class TicketWorkflow
                 }
                 if ($staff) {
                     $this->notifications->staffReply($ticket);
-                    $this->events->notify($ticket->user_id, 'Reply to ' . $ticket->ticket_number, $ticket->subject, 'ticket', '/client/tickets/' . $ticket->id);
+                    $this->events->notify($ticket->user_id, 'Nyt svar på ' . $ticket->ticket_number, $ticket->subject, 'ticket', '/client/tickets/' . $ticket->id);
                     if ($ticket->status === 'closed') {
                         $this->notifications->closed($ticket);
                     }
                 } else {
                     $this->notifications->customerReply($ticket);
-                    $this->notifyStaff($ticket, 'Customer reply');
+                    $this->notifyStaff($ticket, 'Kundesvar');
                 }
                 $this->events->emit('ticket.reply', ['ticket_id' => $ticket->id, 'ticket_number' => $ticket->ticket_number, 'from' => $staff ? 'staff' : 'customer'], $ticket->user_id);
             });

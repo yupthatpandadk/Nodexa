@@ -38,8 +38,23 @@ class Session(context: Context) {
         get() = prefs.getString("theme", null)
         set(value) = prefs.edit().putString("theme", value).apply()
 
+    var feedNotificationCursor: Long?
+        get() = if (prefs.contains("feed_n")) prefs.getLong("feed_n", 0) else null
+        set(value) = prefs.edit().apply { if (value == null) remove("feed_n") else putLong("feed_n", value) }.apply()
+
+    var feedOrderCursor: Long
+        get() = prefs.getLong("feed_o", 0)
+        set(value) = prefs.edit().putLong("feed_o", value).apply()
+
+    var askedNotificationPermission: Boolean
+        get() = prefs.getBoolean("asked_notify", false)
+        set(value) = prefs.edit().putBoolean("asked_notify", value).apply()
+
+    fun notificationsEnabled(category: String): Boolean = prefs.getBoolean("notify_$category", true)
+    fun setNotificationsEnabled(category: String, enabled: Boolean) = prefs.edit().putBoolean("notify_$category", enabled).apply()
+
     fun clear() {
-        prefs.edit().remove("token").remove("user").apply()
+        prefs.edit().remove("token").remove("user").remove("feed_n").remove("feed_o").apply()
     }
 
     companion object {

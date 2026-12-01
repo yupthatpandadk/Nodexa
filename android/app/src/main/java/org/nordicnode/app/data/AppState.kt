@@ -7,6 +7,11 @@ import androidx.compose.runtime.setValue
 
 /** App-wide session state: one API client, the signed-in profile and logout. */
 class AppState(context: Context) {
+    private val appContext = context.applicationContext
+
+    /** Screen to open after tapping a phone notification. */
+    var pendingRoute by mutableStateOf<String?>(null)
+
     val session = Session(context.applicationContext)
     val api = Api(session)
 
@@ -48,6 +53,8 @@ class AppState(context: Context) {
         session.token = token
         session.userJson = user.toString()
         profile = Profile.from(user)
+        Notifier.schedule(appContext)
+        Notifier.checkNow(appContext)
     }
 
     fun updateProfile(user: kotlinx.serialization.json.JsonObject) {
@@ -62,6 +69,7 @@ class AppState(context: Context) {
     }
 
     fun signOutLocally() {
+        Notifier.cancel(appContext)
         session.clear()
         profile = null
     }

@@ -68,4 +68,12 @@ class MobileApiTest extends TestCase
         $this->assertSame(2, substr_count($public, "->middleware('throttle:authentication')"));
         $this->assertStringContainsString("Route::prefix('/api/mobile')", $provider);
     }
+
+    public function testNotificationFeedIsScopedAndDoesNotReplayOnFirstCall(): void
+    {
+        $src = $this->source('app/Http/Controllers/Api/Mobile/NotificationFeedController.php');
+        $this->assertSame(3, substr_count($src, "->where('user_id', \$user->id)"));
+        $this->assertStringContainsString('$initial ? $lastNotification', $src);
+        $this->assertStringContainsString("\$user->hasPermission('store.view')", $src);
+    }
 }

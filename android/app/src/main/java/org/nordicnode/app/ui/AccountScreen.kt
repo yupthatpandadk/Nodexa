@@ -62,6 +62,8 @@ fun AccountScreen(app: AppState) {
                     }
                 }
             }
+            SectionTitle("Notifikationer")
+            NotificationSettings(app)
             SectionTitle("Sikkerhed")
             ListRow("Kontoindstillinger", "Adgangskode, e-mail og 2FA på hjemmesiden", Icons.Default.Security) { uri.openUri("${app.api.baseUrl}/account") }
             ListRow("API-nøgler og enheder", "Se og fjern enheder, der er logget ind", Icons.Default.Key) { uri.openUri("${app.api.baseUrl}/account/api") }
@@ -73,5 +75,36 @@ fun AccountScreen(app: AppState) {
     }
     if (confirm) ConfirmDialog("Log ud?", "Appens adgangsnøgle slettes, og du skal logge ind igen.", "Log ud", danger = true, onDismiss = { confirm = false }) {
         scope.launch { app.signOut() }
+    }
+}
+
+@Composable
+private fun NotificationSettings(app: AppState) {
+    val context = LocalContext.current
+    var allowed by remember { mutableStateOf(org.nordicnode.app.data.Notifier.canPost(context)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        allowed = org.nordicnode.app.data.Notifier.canPost(context)
+        onPauseOrDispose { }
+    }
+    Card {
+        if (!allowed) {
+            Text("Notifikationer er slået fra for appen på telefonen.", color = NN.Warn, fontSize = 13.sp)
+            androidx.compose.material3.TextButton(onClick = {
+                context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName))
+            }) { Text("Åbn telefonens indstillinger") }
+        }
+        org.nordicnode.app.data.Notifier.categories.forEach { (id, name, description) ->
+            if (id == "admin" && app.profile?.admin != true) return@forEach
+            var on by remember(id) { mutableStateOf(app.session.notificationsEnabled(id)) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(name)
+                    Text(description, color = NN.Muted, fontSize = 12.sp)
+                }
+                androidx.compose.material3.Switch(checked = on, onCheckedChange = { on = it; app.session.setNotificationsEnabled(id, it) })
+            }
+        }
+        Text("Appen tjekker hjemmesiden ca. hvert 15. minut.", color = NN.Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
     }
 }

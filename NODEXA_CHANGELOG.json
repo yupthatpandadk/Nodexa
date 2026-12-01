@@ -1,6 +1,19 @@
 {
-  "latest": "1.20.2",
+  "latest": "1.21.0",
   "releases": [
+    {
+      "version": "1.21.0",
+      "date": "2026-12-01",
+      "type": "feature",
+      "title": "Notifikationer i Android-appen",
+      "changes": [
+        "Android-appen viser nu notifikationer på telefonen. Den tjekker hjemmesiden ca. hvert 15. minut i baggrunden.",
+        "Kunder får besked om alt fra klokken på hjemmesiden, fx fakturaer, ordrer og VPS, og om svar fra support.",
+        "Admins får besked om nye support-tickets, kundesvar og betalte ordrer.",
+        "Hver type kan slås til og fra under Konto i appen. Et tryk på en notifikation åbner den rigtige side.",
+        "Support-notifikationer på hjemmesiden er nu på dansk."
+      ]
+    },
     {
       "version": "1.20.2",
       "date": "2026-12-01",
