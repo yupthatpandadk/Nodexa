@@ -51,13 +51,20 @@ class PushConnectionService : Service() {
     }
 
     private fun startInForeground() {
+        // Tapping the notice opens its own channel settings, so it can be switched off in one tap.
+        // Instant notifications keep working; only this notice disappears.
+        val hide = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, Notifier.CHANNEL_CONNECTION)
+        } else Intent(this, MainActivity::class.java)
         val open = android.app.PendingIntent.getActivity(
-            this, 1, Intent(this, MainActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE,
+            this, 1, hide.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), android.app.PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(this, Notifier.CHANNEL_CONNECTION)
             .setSmallIcon(R.drawable.ic_stat_nordicnode)
             .setContentTitle("NordicNode er forbundet")
-            .setContentText("Øjeblikkelige notifikationer er slået til.")
+            .setContentText("Tryk for at skjule denne besked. Notifikationer virker stadig.")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setShowWhen(false)
             .setContentIntent(open)
