@@ -61,6 +61,24 @@ fun AppRoot(app: AppState) {
     }
 
     val nav = rememberNavController()
+
+    // Ask for permission to show phone notifications (Android 13+), once per install.
+    val permission = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { }
+    LaunchedEffect(profile.id) {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !app.session.askedNotificationPermission) {
+            app.session.askedNotificationPermission = true
+            permission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    // Open the screen a tapped notification points to.
+    LaunchedEffect(app.pendingRoute) {
+        val route = app.pendingRoute ?: return@LaunchedEffect
+        app.pendingRoute = null
+        runCatching { nav.navigate(route) }
+    }
     val tabs = buildList {
         add(Tab("servers", "Servere", Icons.Default.Dns))
         add(Tab("client", "Kundeområde", Icons.Default.Home))

@@ -1,5 +1,6 @@
 package org.nordicnode.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -9,6 +10,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import org.nordicnode.app.data.AppState
+import org.nordicnode.app.data.Notifier
 import org.nordicnode.app.ui.AppRoot
 import org.nordicnode.app.ui.theme.NordicNodeTheme
 
@@ -23,11 +25,22 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         app = (application as NordicNodeApp).state
+        handle(intent)
         setContent {
             NordicNodeTheme {
                 AppRoot(app)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handle(intent)
+    }
+
+    private fun handle(intent: Intent?) {
+        intent?.getStringExtra(Notifier.EXTRA_ROUTE)?.let { app.pendingRoute = it }
+        intent?.removeExtra(Notifier.EXTRA_ROUTE)
     }
 
     override fun onResume() {

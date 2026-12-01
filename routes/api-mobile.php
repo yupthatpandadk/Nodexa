@@ -5,6 +5,7 @@ use Pterodactyl\Http\Controllers\Api\Mobile;
 
 Route::get('/me', [Mobile\AuthController::class, 'me'])->name('api.mobile.me');
 Route::post('/auth/logout', [Mobile\AuthController::class, 'logout'])->name('api.mobile.logout');
+Route::get('/notifications/feed', [Mobile\NotificationFeedController::class, 'index'])->name('api.mobile.feed');
 
 Route::prefix('/client')->group(function () {
     Route::get('/overview', [Mobile\ClientAreaController::class, 'overview']);

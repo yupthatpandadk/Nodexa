@@ -10,5 +10,7 @@ class NordicNodeApp : Application() {
     override fun onCreate() {
         super.onCreate()
         state = AppState(this)
+        org.nordicnode.app.data.Notifier.createChannels(this)
+        if (state.signedIn) org.nordicnode.app.data.Notifier.schedule(this)
     }
 }
