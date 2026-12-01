@@ -1,6 +1,20 @@
 {
-  "latest": "1.22.1",
+  "latest": "1.23.0",
   "releases": [
+    {
+      "version": "1.23.0",
+      "date": "2026-12-01",
+      "type": "feature",
+      "title": "Discord-bot indbygget i Nodexa",
+      "changes": [
+        "Ny side Admin → Discord Bot (kun ejeren). Botten kører i panelet via Discords Interactions Endpoint, så der er intet ekstra program at installere.",
+        "Kunder forbinder Discord under Services Hub eller med /link og kan derefter bruge /servers, /status, /power, /konto, /ticket og /tickets.",
+        "Notifikationer fra hjemmesiden kan komme som Discord-DM, og ticket-svar har en Svar-knap. Slås fra med /dm.",
+        "Kunder med en aktiv server, VPS eller et aktivt abonnement får automatisk Kunde-rollen på din Discord-server.",
+        "Staff-kanal: nye tickets og kundesvar med Svar/Luk-knapper, betalte ordrer, leverede servere/VPS, noder offline/online og driftshændelser.",
+        "Alle beskeder fra Discord bekræftes med appens public key, og botten giver samme rettigheder som panelet."
+      ]
+    },
     {
       "version": "1.22.1",
       "date": "2026-12-01",

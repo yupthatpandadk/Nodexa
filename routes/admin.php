@@ -6,6 +6,13 @@ use Pterodactyl\Http\Middleware\Admin\Servers\ServerInstalled;
 
 Route::get('/', [Admin\BaseController::class, 'index'])->name('admin.index');
     
+// Nodexa Discord bot (owner-only: holds the bot token)
+Route::get('/discord', [Admin\DiscordController::class, 'index'])->name('admin.discord');
+Route::post('/discord', [Admin\DiscordController::class, 'save'])->middleware('throttle:10,1')->name('admin.discord.save');
+Route::post('/discord/commands', [Admin\DiscordController::class, 'register'])->middleware('throttle:5,1')->name('admin.discord.commands');
+Route::post('/discord/test', [Admin\DiscordController::class, 'test'])->middleware('throttle:5,1')->name('admin.discord.test');
+Route::post('/discord/roles', [Admin\DiscordController::class, 'syncRoles'])->middleware('throttle:3,1')->name('admin.discord.roles');
+
 // Nodexa Proxmox VE (owner-only, read-only inventory)
 Route::get('/proxmox', [Admin\ProxmoxController::class, 'index'])->name('admin.proxmox');
 Route::get('/proxmox/templates', [Admin\ProxmoxVmTemplatesController::class, 'index'])->name('admin.proxmox.templates');

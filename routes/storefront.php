@@ -87,6 +87,10 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/vps/{service}/action', [FlaxVpsController::class, 'action'])->middleware('auth')->name('store.client.vps.action');
     Route::post('/vps/{product}/order', [FlaxVpsController::class, 'order'])->middleware('auth')->name('store.vps.order');
     Route::get('/vps/orders/{service}/checkout', [FlaxVpsController::class, 'checkout'])->middleware('auth')->name('store.vps.checkout');
+    Route::get('/client/discord/link', [\Pterodactyl\Http\Controllers\DiscordLinkController::class, 'redirect'])->middleware(['auth', 'throttle:10,1'])->name('store.client.discord.link');
+    Route::get('/client/discord/callback', [\Pterodactyl\Http\Controllers\DiscordLinkController::class, 'callback'])->middleware(['auth', 'throttle:10,1'])->name('store.client.discord.callback');
+    Route::post('/client/discord/unlink', [\Pterodactyl\Http\Controllers\DiscordLinkController::class, 'unlink'])->middleware('auth')->name('store.client.discord.unlink');
+    Route::post('/client/discord/dm', [\Pterodactyl\Http\Controllers\DiscordLinkController::class, 'dm'])->middleware('auth')->name('store.client.discord.dm');
     Route::get('/client/hub', [ClientHubController::class, 'index'])->middleware('auth')->name('store.client.hub');
     Route::post('/client/hub/notifications/{notification}/read', [ClientHubController::class, 'markNotification'])->middleware('auth')->name('store.client.hub.notifications.read');
     Route::post('/client/hub/notifications/read-all', [ClientHubController::class, 'markAllNotifications'])->middleware('auth')->name('store.client.hub.notifications.read-all');

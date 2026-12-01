@@ -60,11 +60,13 @@ class TicketNotificationService
     {
         $this->mail($ticket, "[{$ticket->ticket_number}] Ticket received", "We have received your ticket: {$ticket->subject}.\nTicket: {$ticket->ticket_number}\nOur support team will respond as soon as possible.");
         $this->discord('New ticket · ' . $ticket->ticket_number, $ticket->subject . "\nDepartment: " . $ticket->department . "\n" . route('admin.tickets.show', $ticket), 15105570);
+        \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::ticket($ticket, 'created');
     }
 
     public function customerReply(SupportTicket $ticket): void
     {
         $this->discord('Customer reply · ' . $ticket->ticket_number, $ticket->subject . "\n" . route('admin.tickets.show', $ticket), 15844367);
+        \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::ticket($ticket, 'reply');
     }
 
     public function staffReply(SupportTicket $ticket): void
@@ -81,5 +83,6 @@ class TicketNotificationService
     public function escalated(SupportTicket $ticket): void
     {
         $this->discord('Overdue ticket · ' . $ticket->ticket_number, $ticket->subject . "\nPriority: " . $ticket->priority . "\n" . route('admin.tickets.show', $ticket), 15158332);
+        \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::ticket($ticket, 'escalated');
     }
 }

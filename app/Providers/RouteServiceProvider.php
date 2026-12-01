@@ -79,6 +79,10 @@ class RouteServiceProvider extends ServiceProvider
             Route::prefix('/api/mobile')
                 ->group(base_path('routes/api-mobile-public.php'));
 
+            // Discord bot (slash commands, buttons and forms). Signed by Discord.
+            Route::prefix('/api/discord')
+                ->group(base_path('routes/api-discord.php'));
+
             Route::middleware(['api', RequireClientApiKey::class, 'throttle:api.client'])
                 ->prefix('/api/mobile')
                 ->group(base_path('routes/api-mobile.php'));

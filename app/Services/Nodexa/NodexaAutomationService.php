@@ -54,6 +54,11 @@ class NodexaAutomationService
                 fclose($socket);
             }
 
+            $previous = DB::table('nodexa_health_checks')->where('node_id', $node->id)->orderByDesc('checked_at')->value('status');
+            if ($previous !== null && $previous !== $status) {
+                \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::nodeStatus($node->name, $status, $status === 'online' ? null : ($error ?: null));
+            }
+
             DB::table('nodexa_health_checks')->insert([
                 'node_id' => $node->id,
                 'status' => $status,

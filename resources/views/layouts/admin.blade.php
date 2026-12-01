@@ -156,6 +156,11 @@
                             </a>
                         </li>
                         @if(Auth::user()->root_admin)
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.discord') ?: 'active' }}">
+                            <a href="{{ route('admin.discord') }}">
+                                <i class="fa fa-comments"></i> <span>Discord Bot</span>
+                            </a>
+                        </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.proxmox') ?: 'active' }}">
                             <a href="{{ route('admin.proxmox') }}">
                                 <i class="fa fa-cubes"></i> <span>Proxmox VE</span>
