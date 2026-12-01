@@ -163,30 +163,41 @@ fun ServicesScreen(app: AppState, back: () -> Unit, openServer: (String) -> Unit
     val loader = rememberLoader { app.api.get("/api/mobile/client/services").o("data") }
     Scaffold(containerColor = NN.Bg, topBar = { TopBar("Tjenester", onBack = back) }) { padding ->
         LoadList(loader, padding) { d ->
-            val subs = d.a("subscriptions").map { it.obj() }
-            val vps = d.a("vps").map { it.obj() }
+            val subs = d.a("subscriptions").map { it.obj() }.filter { isActiveService(it) }
+            val vps = d.a("vps").map { it.obj() }.filter { isActiveService(it) }
             item { SectionTitle("Abonnementer") }
-            if (subs.isEmpty()) item { EmptyState(Icons.Default.Inventory2, "Ingen abonnementer.") }
+            if (subs.isEmpty()) item { EmptyState(Icons.Default.Inventory2, "Ingen aktive abonnementer.") }
             items(subs) { s -> SubscriptionRow(s, openServer) }
             item { SectionTitle("VPS") }
-            if (vps.isEmpty()) item { EmptyState(Icons.Default.Cloud, "Ingen VPS'er.") }
-            items(vps) { v ->
-                val status = v.str("status")
-                ListRow(
-                    title = v.str("hostname"),
-                    subtitle = listOfNotNull(
-                        v.s("product"),
-                        v.int("vcpu")?.let { "$it vCPU" },
-                        v.int("memory_mb")?.let { "${it / 1024} GB RAM" },
-                        v.s("expires_at")?.let { "Udløber ${date(it)}" },
-                    ).joinToString(" · "),
-                    icon = Icons.Default.Cloud, tint = statusColor(status),
-                    trailing = { Pill(statusLabel(status), statusColor(status)) },
-                    onClick = { uri.openUri(v.str("url")) },
-                )
-            }
+            if (vps.isEmpty()) item { EmptyState(Icons.Default.Cloud, "Ingen aktive VPS'er.") }
+            items(vps) { v -> VpsRow(v) { uri.openUri(v.str("url")) } }
         }
     }
+}
+
+/** Cancelled, terminated and expired services are hidden in the app; the website keeps the history. */
+private val INACTIVE = setOf("cancelled", "canceled", "terminated", "expired", "ended", "deleted", "failed")
+
+fun isActiveService(item: JsonObject): Boolean {
+    if (item.str("status").lowercase() in INACTIVE) return false
+    val ends = item.s("cancel_at") ?: return true
+    return runCatching { java.time.OffsetDateTime.parse(ends).isAfter(java.time.OffsetDateTime.now()) }.getOrDefault(true)
+}
+
+@Composable
+fun VpsRow(v: JsonObject, onClick: () -> Unit) {
+    val status = v.str("status")
+    ListRow(
+        title = v.str("hostname"),
+        subtitle = listOfNotNull(
+            v.s("product"),
+            v.int("vcpu")?.let { "$it vCPU" },
+            v.int("memory_mb")?.let { "${it / 1024} GB RAM" },
+        ).joinToString(" · "),
+        icon = Icons.Default.Cloud, tint = statusColor(status),
+        trailing = { Pill(statusLabel(status), statusColor(status)) },
+        onClick = onClick,
+    )
 }
 
 @Composable
