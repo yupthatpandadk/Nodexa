@@ -172,9 +172,10 @@ menu() {
     echo " 10) Remove Nodexa Panel"
     echo " 11) Fix www/Storefront domain"
     echo " 12) Use nordicnode.org only"
+    echo " 13) Install push server (app notifications)"
     echo "  0) Exit"
     echo
-    read -r -p "Vælg [0-12]: " choice
+    read -r -p "Vælg [0-13]: " choice
     echo
     case "$choice" in
       1) run_remote panel.sh; pause ;;
@@ -189,6 +190,7 @@ menu() {
       10) run_remote remove_panel.sh; pause ;;
       11) run_remote fix_storefront_domain.sh; pause ;;
       12) run_remote single_domain.sh; pause ;;
+      13) NODEXA_PANEL_DIR="$PANEL_DIR" run_remote ntfy.sh; pause ;;
       0) exit 0 ;;
       *) warn "Ugyldigt valg."; sleep 1 ;;
     esac
@@ -207,6 +209,7 @@ case "${1:-}" in
   remove-wings) run_remote remove_wings.sh ;;
   remove-phpmyadmin) run_remote remove_phpmyadmin.sh ;;
   single-domain) run_remote single_domain.sh ;;
+  push) NODEXA_PANEL_DIR="$PANEL_DIR" run_remote ntfy.sh ;;
   "") menu ;;
   *) fail "Ukendt kommando: $1" ;;
 esac

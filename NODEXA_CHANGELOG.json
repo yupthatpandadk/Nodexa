@@ -1,6 +1,19 @@
 {
-  "latest": "1.21.0",
+  "latest": "1.22.0",
   "releases": [
+    {
+      "version": "1.22.0",
+      "date": "2026-12-01",
+      "type": "feature",
+      "title": "Øjeblikkelige notifikationer i appen (uden Google)",
+      "changes": [
+        "Ny egen push-server (ntfy) til Android-appen. Installér den med valg 13 i Nodexa-installeren eller: sudo bash installers/ntfy.sh",
+        "Når hjemmesiden laver en notifikation, eller en ordre bliver betalt, får appen besked med det samme.",
+        "Push-serveren får kun et \"tjek for nyt\"-signal. Selve beskeden hentes fra hjemmesiden med appens egen nøgle.",
+        "Hver bruger har sit eget hemmelige emne, og kun hjemmesiden kan sende.",
+        "Appen viser en lille, stille notifikation, mens forbindelsen er åben. Funktionen kan slås fra under Konto. Uden push-server bruger appen stadig 15-minutters-tjekket."
+      ]
+    },
     {
       "version": "1.21.0",
       "date": "2026-12-01",

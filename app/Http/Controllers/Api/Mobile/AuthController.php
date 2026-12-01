@@ -16,6 +16,7 @@ use Pterodactyl\Facades\Activity;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication;
 use Pterodactyl\Models\User;
+use Pterodactyl\Services\Nodexa\PushService;
 
 /**
  * Sign-in for the NordicNode Android app.
@@ -161,6 +162,8 @@ class AuthController extends Controller
             'admin' => $user->hasAdminAccess(),
             'admin_permissions' => $permissions,
             'avatar' => 'https://www.gravatar.com/avatar/' . md5(Str::lower($user->email)) . '?s=160&d=identicon',
+            // Secret ntfy topic for instant notifications (null when push is not set up).
+            'push' => PushService::enabled() ? ['url' => config('nodexa-push.url'), 'topic' => PushService::topic($user)] : null,
         ];
     }
 
