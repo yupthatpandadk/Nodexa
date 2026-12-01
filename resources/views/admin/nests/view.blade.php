@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title')
-    Nests &rarr; {{ $nest->name }}
+    Nest: {{ $nest->name }}
 @endsection
 
 @section('content-header')

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title')
-    Nodes &rarr; New
+    Ny node
 @endsection
 
 @section('content-header')
@@ -9,172 +9,188 @@
 
 @section('content')
 @include('partials.admin.manage-assets')
+@php
+    $secure = request()->isSecure();
+    $pub = (string) old('public', '1');
+    $scheme = old('scheme', 'https');
+    $proxy = (string) old('behind_proxy', '0');
+@endphp
 <div class="nx-st nx-mg nx-skin">
     <div class="nx-st-head">
         <div>
-            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.nodes') }}">Nodes</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
+            <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.nodes') }}">Noder</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
             <h1>Ny node</h1>
             <p>Tilføj en maskine, der kører Wings. Bagefter får du konfigurationen til Wings.</p>
         </div>
         <a href="{{ route('admin.nodes') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Tilbage</a>
     </div>
-<form action="{{ route('admin.nodes.new') }}" method="POST">
-    <div class="row">
-        <div class="col-sm-6">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Basic Details</h3>
-                </div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label for="pName" class="form-label">Name</label>
-                        <input type="text" name="name" id="pName" class="form-control" value="{{ old('name') }}"/>
-                        <p class="text-muted small">Character limits: <code>a-zA-Z0-9_.-</code> and <code>[Space]</code> (min 1, max 100 characters).</p>
-                    </div>
-                    <div class="form-group">
-                        <label for="pDescription" class="form-label">Description</label>
-                        <textarea name="description" id="pDescription" rows="4" class="form-control">{{ old('description') }}</textarea>
-                    </div>
-                    <div class="form-group">
-                        <label for="pLocationId" class="form-label">Location</label>
-                        <select name="location_id" id="pLocationId">
-                            @foreach($locations as $location)
-                                <option value="{{ $location->id }}" {{ $location->id != old('location_id') ?: 'selected' }}>{{ $location->short }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Node Visibility</label>
-                        <div>
-                            <div class="radio radio-success radio-inline">
 
-                                <input type="radio" id="pPublicTrue" value="1" name="public" checked>
-                                <label for="pPublicTrue"> Public </label>
+    @if($locations->isEmpty())
+        <div class="nx-st-alert nx-st-alert--warn"><i class="fa fa-map-marker"></i><p><strong>Der er ingen locations endnu.</strong> En node skal høre til en location. <a href="{{ route('admin.locations') }}">Opret en location</a> først.</p></div>
+    @endif
+
+    <form action="{{ route('admin.nodes.new') }}" method="POST" data-nx-dirty>
+        @csrf
+        <div class="nx-st-cols nx-st-cols--even">
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-tag"></i></span>
+                        <div><h2>Generelt</h2><p>Navn, sted og synlighed.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pName">Navn</label>
+                            <input type="text" name="name" id="pName" maxlength="100" autocomplete="off" value="{{ old('name') }}" placeholder="Fx DE-01" required>
+                            <p class="nx-st-hint">Bogstaver, tal, mellemrum og <code>_.-</code>. 1 til 100 tegn.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pDescription">Beskrivelse <span class="nx-st-opt">valgfri</span></label>
+                            <textarea name="description" id="pDescription" rows="3" style="min-height:90px">{{ old('description') }}</textarea>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pLocationId">Location</label>
+                            <select name="location_id" id="pLocationId">
+                                @foreach($locations as $location)
+                                    <option value="{{ $location->id }}" @selected((int) old('location_id') === $location->id)>{{ $location->short }}{{ $location->long ? ' – ' . $location->long : '' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <span class="nx-st-label">Automatisk placering</span>
+                            <div class="nx-st-seg nx-st-seg--block">
+                                <label><input type="radio" id="pPublicTrue" name="public" value="1" @checked($pub === '1')><span><i class="fa fa-eye"></i> Offentlig</span></label>
+                                <label><input type="radio" id="pPublicFalse" name="public" value="0" @checked($pub === '0')><span><i class="fa fa-eye-slash"></i> Privat</span></label>
                             </div>
-                            <div class="radio radio-danger radio-inline">
-                                <input type="radio" id="pPublicFalse" value="0" name="public">
-                                <label for="pPublicFalse"> Private </label>
+                            <p class="nx-st-hint">Privat betyder, at nye servere ikke placeres her automatisk.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-plug"></i></span>
+                        <div><h2>Forbindelse</h2><p>Hvordan panelet og browsere når Wings.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pFQDN">Domæne (FQDN)</label>
+                            <input type="text" name="fqdn" id="pFQDN" autocomplete="off" spellcheck="false" value="{{ old('fqdn') }}" placeholder="node.example.com" required>
+                            <p class="nx-st-hint">Brug et domæne. En IP-adresse virker kun uden SSL.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <span class="nx-st-label">Protokol</span>
+                            <div class="nx-st-seg nx-st-seg--block">
+                                <label><input type="radio" id="pSSLTrue" name="scheme" value="https" @checked($scheme === 'https' || $secure)><span><i class="fa fa-lock"></i> HTTPS (SSL)</span></label>
+                                <label><input type="radio" id="pSSLFalse" name="scheme" value="http" @checked($scheme === 'http' && ! $secure) @disabled($secure)><span><i class="fa fa-unlock"></i> HTTP</span></label>
+                            </div>
+                            @if($secure)
+                                <p class="nx-st-hint" style="color:var(--st-warn)">Panelet kører på HTTPS, så browsere kan kun forbinde til noden med SSL.</p>
+                            @else
+                                <p class="nx-st-hint">Vælg HTTPS i de fleste tilfælde. HTTP bruges kun med en IP-adresse eller helt uden SSL.</p>
+                            @endif
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <span class="nx-st-label">Proxy</span>
+                            <div class="nx-st-seg nx-st-seg--block">
+                                <label><input type="radio" id="pProxyFalse" name="behind_proxy" value="0" @checked($proxy === '0')><span>Ingen proxy</span></label>
+                                <label><input type="radio" id="pProxyTrue" name="behind_proxy" value="1" @checked($proxy === '1')><span><i class="fa fa-cloud"></i> Bag proxy</span></label>
+                            </div>
+                            <p class="nx-st-hint">Vælg "Bag proxy" ved fx Cloudflare, så Wings ikke leder efter certifikater ved opstart.</p>
+                        </div>
+                        <div class="nx-st-grid" style="margin-top:14px">
+                            <div class="nx-st-field">
+                                <label for="pDaemonListen">Daemon-port</label>
+                                <input type="number" min="1" max="65535" name="daemonListen" id="pDaemonListen" value="{{ old('daemonListen', 8080) }}">
+                            </div>
+                            <div class="nx-st-field">
+                                <label for="pDaemonSFTP">SFTP-port</label>
+                                <input type="number" min="1" max="65535" name="daemonSFTP" id="pDaemonSFTP" value="{{ old('daemonSFTP', 2022) }}">
                             </div>
                         </div>
-                        <p class="text-muted small">By setting a node to <code>private</code> you will be denying the ability to auto-deploy to this node.
+                        <p class="nx-st-hint">Wings har sin egen SFTP-server. Brug <strong>ikke</strong> samme port som maskinens SSH. Bag Cloudflare bør daemon-porten være <code>8443</code>.</p>
                     </div>
-                    <div class="form-group">
-                        <label for="pFQDN" class="form-label">FQDN</label>
-                        <input type="text" name="fqdn" id="pFQDN" class="form-control" value="{{ old('fqdn') }}"/>
-                        <p class="text-muted small">Please enter domain name (e.g <code>node.example.com</code>) to be used for connecting to the daemon. An IP address may be used <em>only</em> if you are not using SSL for this node.</p>
+                </section>
+            </div>
+
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-tachometer"></i></span>
+                        <div><h2>Kapacitet</h2><p>Hvor meget servere må bruge i alt.</p></div>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Communicate Over SSL</label>
-                        <div>
-                            <div class="radio radio-success radio-inline">
-                                <input type="radio" id="pSSLTrue" value="https" name="scheme" checked>
-                                <label for="pSSLTrue"> Use SSL Connection</label>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-grid">
+                            <div class="nx-st-field">
+                                <label for="pMemory">RAM <span class="nx-st-opt">MiB</span></label>
+                                <input type="text" inputmode="numeric" name="memory" data-multiplicator="true" id="pMemory" value="{{ old('memory') }}" placeholder="Fx 16384" required>
+                                <p class="nx-st-hint" data-gib-for="pMemory"></p>
                             </div>
-                            <div class="radio radio-danger radio-inline">
-                                <input type="radio" id="pSSLFalse" value="http" name="scheme" @if(request()->isSecure()) disabled @endif>
-                                <label for="pSSLFalse"> Use HTTP Connection</label>
+                            <div class="nx-st-field">
+                                <label for="pMemoryOverallocate">Overallokering <span class="nx-st-opt">%</span></label>
+                                <input type="text" inputmode="numeric" name="memory_overallocate" id="pMemoryOverallocate" value="{{ old('memory_overallocate', 0) }}">
                             </div>
-                        </div>
-                        @if(request()->isSecure())
-                            <p class="text-danger small">Your Panel is currently configured to use a secure connection. In order for browsers to connect to your node it <strong>must</strong> use a SSL connection.</p>
-                        @else
-                            <p class="text-muted small">In most cases you should select to use a SSL connection. If using an IP Address or you do not wish to use SSL at all, select a HTTP connection.</p>
-                        @endif
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Behind Proxy</label>
-                        <div>
-                            <div class="radio radio-success radio-inline">
-                                <input type="radio" id="pProxyFalse" value="0" name="behind_proxy" checked>
-                                <label for="pProxyFalse"> Not Behind Proxy </label>
+                            <div class="nx-st-field">
+                                <label for="pDisk">Disk <span class="nx-st-opt">MiB</span></label>
+                                <input type="text" inputmode="numeric" name="disk" data-multiplicator="true" id="pDisk" value="{{ old('disk') }}" placeholder="Fx 204800" required>
+                                <p class="nx-st-hint" data-gib-for="pDisk"></p>
                             </div>
-                            <div class="radio radio-info radio-inline">
-                                <input type="radio" id="pProxyTrue" value="1" name="behind_proxy">
-                                <label for="pProxyTrue"> Behind Proxy </label>
+                            <div class="nx-st-field">
+                                <label for="pDiskOverallocate">Overallokering <span class="nx-st-opt">%</span></label>
+                                <input type="text" inputmode="numeric" name="disk_overallocate" id="pDiskOverallocate" value="{{ old('disk_overallocate', 0) }}">
                             </div>
                         </div>
-                        <p class="text-muted small">If you are running the daemon behind a proxy such as Cloudflare, select this to have the daemon skip looking for certificates on boot.</p>
+                        <p class="nx-st-hint">Overallokering: <code>0</code> stopper nye servere, når grænsen er nået. <code>-1</code> slår tjekket fra. Fx <code>20</code> tillader 20 % mere end grænsen.</p>
                     </div>
-                </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-folder-open"></i></span>
+                        <div><h2>Lagring</h2><p>Hvor serverfilerne gemmes på maskinen.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pDaemonBase">Mappe til serverfiler</label>
+                            <input type="text" name="daemonBase" id="pDaemonBase" class="nx-st-mono" spellcheck="false" value="{{ old('daemonBase', '/var/lib/pterodactyl/volumes') }}">
+                            <p class="nx-st-hint">Tjek partitionerne hos fx OVH. Her kan det være nødvendigt at bruge <code>/home/daemon-data</code> for at få plads nok.</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-list-ol"></i></span>
+                        <div><h2>Næste skridt</h2></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <ol style="margin:0;padding-left:18px;display:grid;gap:6px;color:var(--st-muted);line-height:1.55">
+                            <li>Opret noden her.</li>
+                            <li>Kopiér konfigurationen fra fanen <strong>Konfiguration</strong> til Wings.</li>
+                            <li>Tilføj IP'er og porte under <strong>Porte</strong>.</li>
+                        </ol>
+                    </div>
+                </section>
             </div>
         </div>
-        <div class="col-sm-6">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Configuration</h3>
-                </div>
-                <div class="box-body">
-                    <div class="row">
-                        <div class="form-group col-md-6">
-                            <label for="pDaemonBase" class="form-label">Daemon Server File Directory</label>
-                            <input type="text" name="daemonBase" id="pDaemonBase" class="form-control" value="/var/lib/pterodactyl/volumes" />
-                            <p class="text-muted small">Enter the directory where server files should be stored. <strong>If you use OVH you should check your partition scheme. You may need to use <code>/home/daemon-data</code> to have enough space.</strong></p>
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label for="pMemory" class="form-label">Total Memory</label>
-                            <div class="input-group">
-                                <input type="text" name="memory" data-multiplicator="true" class="form-control" id="pMemory" value="{{ old('memory') }}"/>
-                                <span class="input-group-addon">MiB</span>
-                            </div>
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label for="pMemoryOverallocate" class="form-label">Memory Over-Allocation</label>
-                            <div class="input-group">
-                                <input type="text" name="memory_overallocate" class="form-control" id="pMemoryOverallocate" value="{{ old('memory_overallocate') }}"/>
-                                <span class="input-group-addon">%</span>
-                            </div>
-                        </div>
-                        <div class="col-md-12">
-                            <p class="text-muted small">Enter the total amount of memory available for new servers. If you would like to allow overallocation of memory enter the percentage that you want to allow. To disable checking for overallocation enter <code>-1</code> into the field. Entering <code>0</code> will prevent creating new servers if it would put the node over the limit.</p>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="form-group col-md-6">
-                            <label for="pDisk" class="form-label">Total Disk Space</label>
-                            <div class="input-group">
-                                <input type="text" name="disk" data-multiplicator="true" class="form-control" id="pDisk" value="{{ old('disk') }}"/>
-                                <span class="input-group-addon">MiB</span>
-                            </div>
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label for="pDiskOverallocate" class="form-label">Disk Over-Allocation</label>
-                            <div class="input-group">
-                                <input type="text" name="disk_overallocate" class="form-control" id="pDiskOverallocate" value="{{ old('disk_overallocate') }}"/>
-                                <span class="input-group-addon">%</span>
-                            </div>
-                        </div>
-                        <div class="col-md-12">
-                            <p class="text-muted small">Enter the total amount of disk space available for new servers. If you would like to allow overallocation of disk space enter the percentage that you want to allow. To disable checking for overallocation enter <code>-1</code> into the field. Entering <code>0</code> will prevent creating new servers if it would put the node over the limit.</p>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="form-group col-md-6">
-                            <label for="pDaemonListen" class="form-label">Daemon Port</label>
-                            <input type="text" name="daemonListen" class="form-control" id="pDaemonListen" value="8080" />
-                        </div>
-                        <div class="form-group col-md-6">
-                            <label for="pDaemonSFTP" class="form-label">Daemon SFTP Port</label>
-                            <input type="text" name="daemonSFTP" class="form-control" id="pDaemonSFTP" value="2022" />
-                        </div>
-                        <div class="col-md-12">
-                            <p class="text-muted small">The daemon runs its own SFTP management container and does not use the SSHd process on the main physical server. <Strong>Do not use the same port that you have assigned for your physical server's SSH process.</strong> If you will be running the daemon behind CloudFlare&reg; you should set the daemon port to <code>8443</code> to allow websocket proxying over SSL.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-success pull-right">Create Node</button>
-                </div>
-            </div>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Udfyld formularen og opret noden">Udfyld formularen og opret noden.</span></p>
+            <div class="nx-st-actions"><button type="submit" class="nx-st-btn nx-st-btn--primary" @disabled($locations->isEmpty())><i class="fa fa-plus"></i> Opret node</button></div>
         </div>
-    </div>
-</form>
+    </form>
 </div>
 @endsection
 
 @section('footer-scripts')
     @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <script>
-        $('#pLocationId').select2();
+    $('#pLocationId').select2({ width: '100%' });
+    document.querySelectorAll('[data-gib-for]').forEach(function (hint) {
+        var input = document.getElementById(hint.getAttribute('data-gib-for'));
+        function show() { var v = parseInt(input.value, 10); hint.textContent = v > 0 ? '≈ ' + (v / 1024).toLocaleString('da-DK', { maximumFractionDigits: 1 }) + ' GiB' : ''; }
+        input.addEventListener('input', show); show();
+    });
     </script>
 @endsection

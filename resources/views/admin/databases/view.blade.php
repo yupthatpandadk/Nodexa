@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title')
-    Database Hosts &rarr; {{ $host->name }}
+    Database-host: {{ $host->name }}
 @endsection
 
 @section('content-header')
