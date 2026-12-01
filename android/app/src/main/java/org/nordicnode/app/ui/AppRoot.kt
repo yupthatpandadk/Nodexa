@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -83,7 +84,7 @@ fun AppRoot(app: AppState) {
     }
     val tabs = buildList {
         add(Tab("servers", "Servere", Icons.Default.Dns))
-        add(Tab("client", "Kundeområde", Icons.Default.Home))
+        add(Tab("client", "Kunde", Icons.Default.Home))
         if (profile.admin) add(Tab("admin", "Admin", Icons.Default.AdminPanelSettings))
         add(Tab("account", "Konto", Icons.Default.Person))
     }
@@ -100,7 +101,16 @@ fun AppRoot(app: AppState) {
                             selected = current == tab.route,
                             onClick = { nav.navigateTab(tab.route) },
                             icon = { Icon(tab.icon, null) },
-                            label = { Text(tab.label) },
+                            label = {
+                                Text(
+                                    tab.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    fontSize = 12.sp,
+                                    letterSpacing = 0.sp,
+                                )
+                            },
                             colors = NavigationBarItemDefaults.colors(indicatorColor = NN.Accent.copy(alpha = 0.18f), selectedIconColor = NN.Accent, selectedTextColor = NN.Accent),
                         )
                     }
