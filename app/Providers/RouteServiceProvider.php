@@ -13,6 +13,7 @@ use Pterodactyl\Http\Middleware\AdminAuthenticate;
 use Pterodactyl\Http\Middleware\AdminPermission;
 use Pterodactyl\Http\Middleware\SiteAccessGate;
 use Pterodactyl\Http\Middleware\NodexaApiAuthenticate;
+use Pterodactyl\Http\Middleware\Api\Client\RequireClientApiKey;
 use Pterodactyl\Http\Middleware\NodexaAdminAudit;
 use Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication;
 use Illuminate\Foundation\Support\Providers\RouteServiceProvider as ServiceProvider;
@@ -71,6 +72,16 @@ class RouteServiceProvider extends ServiceProvider
             Route::middleware(['api', NodexaApiAuthenticate::class])
                 ->prefix('/api/nodexa')
                 ->group(base_path('routes/api-nodexa.php'));
+
+            // NordicNode Android app. Login issues a normal, revocable account API key
+            // (shown under Account -> API) which also works against /api/client.
+            Route::middleware(['throttle:authentication'])
+                ->prefix('/api/mobile/auth')
+                ->group(base_path('routes/api-mobile-auth.php'));
+
+            Route::middleware(['api', RequireClientApiKey::class, 'throttle:api.client'])
+                ->prefix('/api/mobile')
+                ->group(base_path('routes/api-mobile.php'));
 
             Route::middleware(['api', RequireTwoFactorAuthentication::class])->group(function () {
                 Route::middleware(['application-api', 'throttle:api.application'])

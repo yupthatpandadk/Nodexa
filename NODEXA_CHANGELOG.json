@@ -1,6 +1,20 @@
 {
-  "latest": "1.19.2",
+  "latest": "1.20.0",
   "releases": [
+    {
+      "version": "1.20.0",
+      "date": "2026-12-01",
+      "type": "feature",
+      "title": "NordicNode Android-app",
+      "changes": [
+        "Ny Android-app til kunder og admins. Den henter alle data direkte fra hjemmesiden.",
+        "Servere: live status, konsol, start/genstart/stop, filer, backups, databaser, omdøb og geninstallation.",
+        "Kundeområde: Wallet, fakturaer, abonnementer og VPS, notifikationer og support-tickets.",
+        "Admin: overblik, servere (suspendér/ophæv), brugere, noder og support-tickets med de samme roller som på hjemmesiden. Ændringer skrives i audit-loggen.",
+        "Login med e-mail og adgangskode samt 2FA. Appen får sin egen API-nøgle, som kan ses og fjernes under Konto → API.",
+        "Ny mobil-API under /api/mobile."
+      ]
+    },
     {
       "version": "1.19.2",
       "date": "2026-12-01",
