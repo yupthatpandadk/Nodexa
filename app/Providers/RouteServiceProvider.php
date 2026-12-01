@@ -75,9 +75,9 @@ class RouteServiceProvider extends ServiceProvider
 
             // NordicNode Android app. Login issues a normal, revocable account API key
             // (shown under Account -> API) which also works against /api/client.
-            Route::middleware(['throttle:authentication'])
-                ->prefix('/api/mobile/auth')
-                ->group(base_path('routes/api-mobile-auth.php'));
+            // Public: sign-in, plus theme colours and version so the app can match the website.
+            Route::prefix('/api/mobile')
+                ->group(base_path('routes/api-mobile-public.php'));
 
             Route::middleware(['api', RequireClientApiKey::class, 'throttle:api.client'])
                 ->prefix('/api/mobile')

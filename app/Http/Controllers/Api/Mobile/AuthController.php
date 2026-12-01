@@ -183,6 +183,7 @@ class AuthController extends Controller
         });
 
         Activity::event('user:api-key.create')
+            ->actor($user)
             ->subject($token->accessToken)
             ->property('identifier', $token->accessToken->identifier)
             ->log();

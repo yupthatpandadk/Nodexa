@@ -28,6 +28,8 @@ class Api(private val session: Session) {
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(45, TimeUnit.SECONDS)
         .writeTimeout(45, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .build()
 
     var onUnauthorized: (() -> Unit)? = null
@@ -47,25 +49,46 @@ class Api(private val session: Session) {
     }
 
     private suspend fun execute(req: Request): Response = withContext(Dispatchers.IO) {
-        try {
-            http.newCall(req).execute()
-        } catch (e: IOException) {
-            throw ApiException(0, "Ingen forbindelse til ${req.url.host}. Tjek din internetforbindelse.")
+        var request = req
+        repeat(3) {
+            val resp = try {
+                http.newCall(request).execute()
+            } catch (e: IOException) {
+                throw ApiException(0, "Ingen forbindelse til ${request.url.host}. Tjek din internetforbindelse.")
+            }
+            if (!resp.isRedirect) return@withContext resp
+            // The website moved (e.g. http -> https or another host): follow it, keep the
+            // method and body, and remember the new address for next time.
+            val location = resp.header("Location")?.let { request.url.resolve(it) }
+            resp.close()
+            if (location == null) throw ApiException(resp.code, "Hjemmesiden svarede med en ugyldig omdirigering.")
+            if (location.host != request.url.host || location.scheme != request.url.scheme) {
+                session.baseUrl = "${location.scheme}://${location.host}" + (if (location.port != okhttp3.HttpUrl.defaultPort(location.scheme)) ":${location.port}" else "")
+            }
+            request = request.newBuilder().url(location).build()
         }
+        throw ApiException(0, "Hjemmesiden omdirigerer for mange gange.")
     }
 
     private suspend fun readJson(resp: Response): JsonElement? = withContext(Dispatchers.IO) {
         resp.use {
             val body = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw error(it.code, body)
+            if (!it.isSuccessful) throw error(it.code, body, it.request.url.encodedPath)
             if (body.isBlank()) null else try { AppJson.parseToJsonElement(body) } catch (e: Exception) {
-                throw ApiException(it.code, "Uventet svar fra serveren.")
+                throw ApiException(it.code, "Hjemmesiden svarede ikke med data (${it.code}). Tjek adressen under \"Anden hjemmeside\".")
             }
         }
     }
 
-    private fun error(code: Int, body: String): ApiException {
-        if (code == 401) onUnauthorized?.invoke()
+    private fun error(code: Int, body: String, path: String = ""): ApiException {
+        if (code == 401 && session.token != null) onUnauthorized?.invoke()
+        val html = body.trimStart().startsWith("<")
+        if (path.startsWith("/api/mobile") && (code == 404 || code == 405) ) {
+            return ApiException(code, "Hjemmesiden understøtter ikke appen endnu. Opdatér Nodexa til 1.20.0 eller nyere i Update Center, og prøv igen. ($code)")
+        }
+        if (html && code in listOf(403, 429, 503)) {
+            return ApiException(code, "Hjemmesiden blokerede appen ($code). Tjek om Cloudflare, en firewall eller vedligeholdelse blokerer /api/mobile.")
+        }
         val detail = try {
             val root = AppJson.parseToJsonElement(body).obj()
             root.a("errors").firstOrNull()?.obj()?.s("detail") ?: root.s("message") ?: root.s("error")
@@ -77,9 +100,9 @@ class Api(private val session: Session) {
             409 -> "Serveren er optaget lige nu. Prøv igen om lidt."
             429 -> "For mange forespørgsler. Vent lidt, og prøv igen."
             in 500..599 -> "Serverfejl ($code). Prøv igen senere."
-            else -> "Fejl ($code)."
+            else -> "Uventet svar fra hjemmesiden ($code)."
         }
-        return ApiException(code, detail?.takeIf { it.isNotBlank() } ?: fallback)
+        return ApiException(code, detail?.takeIf { it.isNotBlank() }?.let { if (code >= 500) "$it ($code)" else it } ?: fallback)
     }
 
     suspend fun get(path: String, query: Map<String, String?> = emptyMap()): JsonObject =
@@ -97,7 +120,7 @@ class Api(private val session: Session) {
     suspend fun getText(path: String, query: Map<String, String?>): String = withContext(Dispatchers.IO) {
         execute(request(path, query).get().build()).use {
             val body = it.body?.string().orEmpty()
-            if (!it.isSuccessful) throw error(it.code, body)
+            if (!it.isSuccessful) throw error(it.code, body, it.request.url.encodedPath)
             body
         }
     }

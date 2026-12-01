@@ -34,6 +34,10 @@ class Session(context: Context) {
         get() = prefs.getString("user", null)
         set(value) = prefs.edit().putString("user", value).apply()
 
+    var themeJson: String?
+        get() = prefs.getString("theme", null)
+        set(value) = prefs.edit().putString("theme", value).apply()
+
     fun clear() {
         prefs.edit().remove("token").remove("user").apply()
     }

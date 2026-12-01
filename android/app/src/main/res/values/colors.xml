@@ -1,5 +1,5 @@
 <resources>
     <color name="nn_bg">#FF09090B</color>
     <color name="nn_accent">#FFF97316</color>
-    <color name="nn_icon_bg">#FF0E0E11</color>
+    <color name="nn_icon_bg">#FF09090B</color>
 </resources>

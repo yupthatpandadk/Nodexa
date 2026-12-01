@@ -62,6 +62,8 @@ class MobileApiTest extends TestCase
     {
         $provider = $this->source('app/Providers/RouteServiceProvider.php');
         $this->assertMatchesRegularExpression("/'api', RequireClientApiKey::class, 'throttle:api.client'\]\)\s*->prefix\('\/api\/mobile'\)/", $provider);
-        $this->assertMatchesRegularExpression("/throttle:authentication'\]\)\s*->prefix\('\/api\/mobile\/auth'\)/", $provider);
+        $public = $this->source('routes/api-mobile-public.php');
+        $this->assertSame(2, substr_count($public, "->middleware('throttle:authentication')"));
+        $this->assertStringContainsString("Route::prefix('/api/mobile')", $provider);
     }
 }

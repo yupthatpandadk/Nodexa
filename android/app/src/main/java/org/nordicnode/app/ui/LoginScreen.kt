@@ -68,6 +68,13 @@ fun LoginScreen(app: AppState) {
     var error by remember { mutableStateOf<String?>(null) }
 
     val device = remember { "${Build.MANUFACTURER} ${Build.MODEL}".trim() }
+    var siteIssue by remember { mutableStateOf<String?>(null) }
+
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (!app.syncWebsite()) {
+            siteIssue = runCatching { app.api.get("/api/mobile/app"); null }.exceptionOrNull()?.message
+        }
+    }
 
     fun finish(result: kotlinx.serialization.json.JsonObject) {
         val token = result.s("token")
@@ -85,6 +92,8 @@ fun LoginScreen(app: AppState) {
                 if (ticket == null) {
                     app.session.baseUrl = url
                     finish(app.api.login(login.trim(), password, device))
+                    url = app.session.baseUrl
+                    siteIssue = null
                 } else {
                     finish(app.api.checkpoint(ticket!!, if (useRecovery) null else code.trim(), if (useRecovery) code.trim() else null))
                 }
@@ -102,7 +111,11 @@ fun LoginScreen(app: AppState) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.Center,
         ) {
-            IconBadge(Icons.Default.Lock, size = 56)
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(org.nordicnode.app.R.drawable.nn_logo),
+                contentDescription = "NordicNode",
+                modifier = Modifier.size(64.dp),
+            )
             Spacer(Modifier.height(20.dp))
             Text(if (ticket == null) "Log ind på NordicNode" else "Totrinsbekræftelse", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(6.dp))
@@ -161,9 +174,10 @@ fun LoginScreen(app: AppState) {
                 )
             }
 
-            if (error != null) {
+            val shown = error ?: siteIssue
+            if (shown != null) {
                 Spacer(Modifier.height(12.dp))
-                Text(error!!, color = NN.Bad)
+                Text(shown, color = if (error != null) NN.Bad else NN.Warn)
             }
             Spacer(Modifier.height(20.dp))
             Button(

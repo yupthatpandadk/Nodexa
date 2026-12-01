@@ -15,8 +15,24 @@ class AppState(context: Context) {
 
     val signedIn: Boolean get() = profile != null && session.token != null
 
+    /** Nodexa version reported by the website (null until known). */
+    var websiteVersion by mutableStateOf<String?>(null)
+        private set
+
     init {
-        api.onUnauthorized = { signOutLocally() }
+        api.onUnauthorized = { android.os.Handler(android.os.Looper.getMainLooper()).post { signOutLocally() } }
+        org.nordicnode.app.ui.theme.NN.apply(session.themeJson)
+    }
+
+    /** Fetches theme colours + version from the website. Safe to call often. */
+    suspend fun syncWebsite(): Boolean = try {
+        val data = api.get("/api/mobile/app").o("data")
+        websiteVersion = data.s("version")
+        val theme = data.o("theme").toString()
+        if (org.nordicnode.app.ui.theme.NN.apply(theme)) session.themeJson = theme
+        true
+    } catch (e: Exception) {
+        false
     }
 
     fun signIn(token: String, user: kotlinx.serialization.json.JsonObject) {
