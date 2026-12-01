@@ -1,207 +1,163 @@
 @extends('layouts.admin')
 
 @section('title')
-    Nests &rarr; Egg: {{ $egg->name }}
+    Egg: {{ $egg->name }}
 @endsection
 
 @section('content-header')
 @endsection
 
 @section('content')
+@php $json = fn ($v) => ! is_null($v) ? json_encode(json_decode($v), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : ''; @endphp
 <div class="nx-st nx-mg nx-skin nx-egg">
-@include('partials.admin.egg-header', ['eggTab' => 'configuration'])
-<form action="{{ route('admin.nests.egg.view', $egg->id) }}" enctype="multipart/form-data" method="POST">
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box-danger">
-                <div class="box-body">
-                    <div class="row">
-                        <div class="col-xs-8">
-                            <div class="form-group no-margin-bottom">
-                                <label for="pName" class="control-label">Egg File</label>
-                                <div>
-                                    <input type="file" name="import_file" class="form-control" style="border: 0;margin-left:-10px;" />
-                                    <p class="text-muted small no-margin-bottom">If you would like to replace settings for this Egg by uploading a new JSON file, simply select it here and press "Update Egg". This will not change any existing startup strings or Docker images for existing servers.</p>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-xs-4">
-                            {!! csrf_field() !!}
-                            <button type="submit" name="_method" value="PUT" class="btn btn-sm btn-danger pull-right">Update Egg</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</form>
-<form action="{{ route('admin.nests.egg.view', $egg->id) }}" method="POST">
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Configuration</h3>
-                </div>
-                <div class="box-body">
-                    <div class="row">
-                        <div class="col-sm-6">
-                            <div class="form-group">
-                                <label for="pName" class="control-label">Name <span class="field-required"></span></label>
-                                <input type="text" id="pName" name="name" value="{{ $egg->name }}" class="form-control" />
-                                <p class="text-muted small">A simple, human-readable name to use as an identifier for this Egg.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pUuid" class="control-label">UUID</label>
-                                <input type="text" id="pUuid" readonly value="{{ $egg->uuid }}" class="form-control" />
-                                <p class="text-muted small">This is the globally unique identifier for this Egg which the Daemon uses as an identifier.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pAuthor" class="control-label">Author</label>
-                                <input type="text" id="pAuthor" readonly value="{{ $egg->author }}" class="form-control" />
-                                <p class="text-muted small">The author of this version of the Egg. Uploading a new Egg configuration from a different author will change this.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pDockerImage" class="control-label">Docker Images <span class="field-required"></span></label>
-                                <textarea id="pDockerImages" name="docker_images" class="form-control" rows="4">{{ implode(PHP_EOL, $images) }}</textarea>
-                                <p class="text-muted small">
-                                    The docker images available to servers using this egg. Enter one per line. Users
-                                    will be able to select from this list of images if more than one value is provided.
-                                    Optionally, a display name may be provided by prefixing the image with the name
-                                    followed by a pipe character, and then the image URL. Example: <code>Display Name|ghcr.io/my/egg</code>
-                                </p>
-                            </div>
-                            <div class="form-group">
-                                <div class="checkbox checkbox-primary no-margin-bottom">
-                                    <input id="pForceOutgoingIp" name="force_outgoing_ip" type="checkbox" value="1" @if($egg->force_outgoing_ip) checked @endif />
-                                    <label for="pForceOutgoingIp" class="strong">Force Outgoing IP</label>
-                                    <p class="text-muted small">
-                                        Forces all outgoing network traffic to have its Source IP NATed to the IP of the server's primary allocation IP.
-                                        Required for certain games to work properly when the Node has multiple public IP addresses.
-                                        <br>
-                                        <strong>
-                                            Enabling this option will disable internal networking for any servers using this egg,
-                                            causing them to be unable to internally access other servers on the same node.
-                                        </strong>
-                                    </p>
-                                </div>
-                            </div>
+    @include('partials.admin.egg-header', ['eggTab' => 'configuration'])
 
+    <form action="{{ route('admin.nests.egg.view', $egg->id) }}" enctype="multipart/form-data" method="POST" class="nx-st-card" style="margin-bottom:18px">
+        @csrf
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon"><i class="fa fa-upload"></i></span>
+            <div><h2>Opdatér fra fil</h2><p>Erstat eggets indstillinger med en ny JSON-fil. Eksisterende servere beholder deres startkommando og Docker-image.</p></div>
+        </div>
+        <div class="nx-st-card-body">
+            <label class="nx-st-drop"><input type="file" name="import_file" accept=".json,application/json" required><span><i class="fa fa-file-code-o"></i> <span data-nx-file>Vælg eller træk en egg-fil (.json) hertil</span></span></label>
+        </div>
+        <div class="nx-st-card-foot">
+            <span></span>
+            <button type="submit" name="_method" value="PUT" class="nx-st-btn nx-st-btn--danger" onclick="return confirm('Overskriv eggets indstillinger med filen?');"><i class="fa fa-upload"></i> Opdatér egg</button>
+        </div>
+    </form>
+
+    <form action="{{ route('admin.nests.egg.view', $egg->id) }}" method="POST" data-nx-dirty>
+        @csrf
+        <div class="nx-st-cols nx-st-cols--even">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-tag"></i></span>
+                    <div><h2>Grundoplysninger</h2><p>Navn, beskrivelse og identitet.</p></div>
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-field">
+                        <label for="pName">Navn</label>
+                        <input type="text" id="pName" name="name" value="{{ old('name', $egg->name) }}" required>
+                    </div>
+                    <div class="nx-st-field" style="margin-top:14px">
+                        <label for="pDescription">Beskrivelse <span class="nx-st-opt">valgfri</span></label>
+                        <textarea id="pDescription" name="description" rows="5">{{ old('description', $egg->description) }}</textarea>
+                        <p class="nx-st-hint">Vises rundt omkring i panelet.</p>
+                    </div>
+                    <div class="nx-st-grid" style="margin-top:14px">
+                        <div class="nx-st-field">
+                            <label for="pUuid">UUID <span class="nx-st-opt">kun visning</span></label>
+                            <input type="text" id="pUuid" readonly data-nx-ignore value="{{ $egg->uuid }}" class="nx-st-mono" style="opacity:.75">
                         </div>
-                        <div class="col-sm-6">
-                            <div class="form-group">
-                                <label for="pDescription" class="control-label">Description</label>
-                                <textarea id="pDescription" name="description" class="form-control" rows="8">{{ $egg->description }}</textarea>
-                                <p class="text-muted small">A description of this Egg that will be displayed throughout the Panel as needed.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pStartup" class="control-label">Startup Command <span class="field-required"></span></label>
-                                <textarea id="pStartup" name="startup" class="form-control" rows="8">{{ $egg->startup }}</textarea>
-                                <p class="text-muted small">The default startup command that should be used for new servers using this Egg.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pConfigFeatures" class="control-label">Features</label>
-                                <div>
-                                    <select class="form-control" name="features[]" id="pConfigFeatures" multiple>
-                                        @foreach(($egg->features ?? []) as $feature)
-                                            <option value="{{ $feature }}" selected>{{ $feature }}</option>
-                                        @endforeach
-                                    </select>
-                                    <p class="text-muted small">Additional features belonging to the egg. Useful for configuring additional panel modifications.</p>
-                                </div>
-                            </div>
+                        <div class="nx-st-field">
+                            <label for="pAuthor">Forfatter <span class="nx-st-opt">kun visning</span></label>
+                            <input type="text" id="pAuthor" readonly data-nx-ignore value="{{ $egg->author }}" style="opacity:.75">
                         </div>
+                    </div>
+                    <p class="nx-st-hint">Forfatteren skifter, hvis du importerer en fil fra en anden forfatter.</p>
+                </div>
+            </section>
+
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-play-circle-o"></i></span>
+                    <div><h2>Opstart og images</h2><p>Standarder for nye servere.</p></div>
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-st-field">
+                        <label for="pStartup">Startkommando</label>
+                        <textarea id="pStartup" name="startup" rows="3" class="nx-st-mono" spellcheck="false" required>{{ old('startup', $egg->startup) }}</textarea>
+                    </div>
+                    <div class="nx-st-field" style="margin-top:14px">
+                        <label for="pDockerImages">Docker-images</label>
+                        <textarea id="pDockerImages" name="docker_images" rows="4" class="nx-st-mono" spellcheck="false" required>{{ old('docker_images', implode(PHP_EOL, $images)) }}</textarea>
+                        <p class="nx-st-hint">Ét pr. linje. Kunder kan vælge mellem dem, hvis der er flere. Tilføj et visningsnavn med <code>Navn|ghcr.io/org/image</code>.</p>
+                    </div>
+                    <div class="nx-st-field" style="margin-top:14px">
+                        <label for="pConfigFeatures">Funktioner <span class="nx-st-opt">valgfri</span></label>
+                        <select name="features[]" id="pConfigFeatures" multiple>
+                            @foreach(($egg->features ?? []) as $feature)
+                                <option value="{{ $feature }}" selected>{{ $feature }}</option>
+                            @endforeach
+                        </select>
+                        <p class="nx-st-hint">Ekstra funktioner, fx <code>eula</code> eller <code>java_version</code>. Skriv og tryk Enter.</p>
+                    </div>
+                    <label class="nx-st-switch" style="margin-top:14px">
+                        <span><strong>Tving udgående IP</strong><small>Udgående trafik får serverens hoved-IP. Nødvendigt for nogle spil på noder med flere IP'er. Slår intern netværk mellem servere fra.</small></span>
+                        <input id="pForceOutgoingIp" name="force_outgoing_ip" type="checkbox" value="1" @checked(old('force_outgoing_ip', $egg->force_outgoing_ip))>
+                        <span class="nx-st-toggle" aria-hidden="true"></span>
+                    </label>
+                </div>
+            </section>
+        </div>
+
+        <section class="nx-st-card" style="margin-top:18px">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-cogs"></i></span>
+                <div><h2>Processtyring</h2><p>Hvordan Wings starter, stopper og læser serveren.</p></div>
+                <span class="nx-st-badge nx-st-badge--warn"><i class="fa fa-exclamation-triangle"></i> Avanceret</span>
+            </div>
+            <div class="nx-st-card-body">
+                <div class="nx-st-alert nx-st-alert--warn" style="margin:0 0 14px"><i class="fa fa-exclamation-triangle"></i><p>Ret kun her, hvis du ved, hvad det gør. Forkerte værdier kan få Wings til at fejle. Vælger du at kopiere fra et andet egg, kan felterne stå tomme.</p></div>
+                <div class="nx-st-grid">
+                    <div class="nx-st-field">
+                        <label for="pConfigFrom">Kopiér indstillinger fra</label>
+                        <select name="config_from" id="pConfigFrom">
+                            <option value="">Ingen</option>
+                            @foreach($egg->nest->eggs as $o)
+                                @continue($o->id === $egg->id)
+                                <option value="{{ $o->id }}" @selected($egg->config_from === $o->id)>{{ $o->name }} &lt;{{ $o->author }}&gt;</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="nx-st-field">
+                        <label for="pConfigStop">Stopkommando</label>
+                        <input type="text" id="pConfigStop" name="config_stop" class="nx-st-mono" value="{{ old('config_stop', $egg->config_stop) }}">
+                        <p class="nx-st-hint">Sendes for at stoppe serveren pænt. Brug <code>^C</code> for <code>SIGINT</code>.</p>
+                    </div>
+                    <div class="nx-st-field">
+                        <label for="pConfigStartup">Startkonfiguration <span class="nx-st-opt">JSON</span></label>
+                        <textarea data-action="handle-tabs" id="pConfigStartup" name="config_startup" rows="7" class="nx-st-mono" spellcheck="false">{{ old('config_startup', $json($egg->config_startup)) }}</textarea>
+                        <p class="nx-st-hint">Hvilken tekst i konsollen der betyder, at serveren er startet.</p>
+                    </div>
+                    <div class="nx-st-field">
+                        <label for="pConfigLogs">Logkonfiguration <span class="nx-st-opt">JSON</span></label>
+                        <textarea data-action="handle-tabs" id="pConfigLogs" name="config_logs" rows="7" class="nx-st-mono" spellcheck="false">{{ old('config_logs', $json($egg->config_logs)) }}</textarea>
+                        <p class="nx-st-hint">Hvor logfiler ligger, og om Wings skal lave egne logs.</p>
+                    </div>
+                    <div class="nx-st-field nx-st-span">
+                        <label for="pConfigFiles">Konfigurationsfiler <span class="nx-st-opt">JSON</span></label>
+                        <textarea data-action="handle-tabs" id="pConfigFiles" name="config_files" rows="8" class="nx-st-mono" spellcheck="false">{{ old('config_files', $json($egg->config_files)) }}</textarea>
+                        <p class="nx-st-hint">Hvilke filer Wings retter ved opstart, og hvad der ændres.</p>
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="col-xs-12">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Process Management</h3>
-                </div>
-                <div class="box-body">
-                    <div class="row">
-                        <div class="col-xs-12">
-                            <div class="alert alert-warning">
-                                <p>The following configuration options should not be edited unless you understand how this system works. If wrongly modified it is possible for the daemon to break.</p>
-                                <p>All fields are required unless you select a separate option from the 'Copy Settings From' dropdown, in which case fields may be left blank to use the values from that Egg.</p>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="form-group">
-                                <label for="pConfigFrom" class="form-label">Copy Settings From</label>
-                                <select name="config_from" id="pConfigFrom" class="form-control">
-                                    <option value="">None</option>
-                                    @foreach($egg->nest->eggs as $o)
-                                        <option value="{{ $o->id }}" {{ ($egg->config_from !== $o->id) ?: 'selected' }}>{{ $o->name }} &lt;{{ $o->author }}&gt;</option>
-                                    @endforeach
-                                </select>
-                                <p class="text-muted small">If you would like to default to settings from another Egg select it from the menu above.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pConfigStop" class="form-label">Stop Command</label>
-                                <input type="text" id="pConfigStop" name="config_stop" class="form-control" value="{{ $egg->config_stop }}" />
-                                <p class="text-muted small">The command that should be sent to server processes to stop them gracefully. If you need to send a <code>SIGINT</code> you should enter <code>^C</code> here.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pConfigLogs" class="form-label">Log Configuration</label>
-                                <textarea data-action="handle-tabs" id="pConfigLogs" name="config_logs" class="form-control" rows="6">{{ ! is_null($egg->config_logs) ? json_encode(json_decode($egg->config_logs), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
-                                <p class="text-muted small">This should be a JSON representation of where log files are stored, and whether or not the daemon should be creating custom logs.</p>
-                            </div>
-                        </div>
-                        <div class="col-sm-6">
-                            <div class="form-group">
-                                <label for="pConfigFiles" class="form-label">Configuration Files</label>
-                                <textarea data-action="handle-tabs" id="pConfigFiles" name="config_files" class="form-control" rows="6">{{ ! is_null($egg->config_files) ? json_encode(json_decode($egg->config_files), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
-                                <p class="text-muted small">This should be a JSON representation of configuration files to modify and what parts should be changed.</p>
-                            </div>
-                            <div class="form-group">
-                                <label for="pConfigStartup" class="form-label">Start Configuration</label>
-                                <textarea data-action="handle-tabs" id="pConfigStartup" name="config_startup" class="form-control" rows="6">{{ ! is_null($egg->config_startup) ? json_encode(json_decode($egg->config_startup), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '' }}</textarea>
-                                <p class="text-muted small">This should be a JSON representation of what values the daemon should be looking for when booting a server to determine completion.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <button type="submit" name="_method" value="PATCH" class="btn btn-primary btn-sm pull-right">Save</button>
-                    <a href="{{ route('admin.nests.egg.export', $egg->id) }}" class="btn btn-sm btn-info pull-right" style="margin-right:10px;">Export</a>
-                    <button id="deleteButton" type="submit" name="_method" value="DELETE" class="btn btn-danger btn-sm muted muted-hover">
-                        <i class="fa fa-trash-o"></i>
-                    </button>
-                </div>
+        </section>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">Alle ændringer er gemt.</span></p>
+            <div class="nx-st-actions">
+                <button id="deleteButton" type="submit" name="_method" value="DELETE" class="nx-st-btn nx-st-btn--ghost nx-st-btn--danger" onclick="return confirm('Slet egget {{ addslashes($egg->name) }}? Det kan ikke fortrydes.');"><i class="fa fa-trash-o"></i> Slet</button>
+                <a href="{{ route('admin.nests.egg.export', $egg->id) }}" class="nx-st-btn"><i class="fa fa-download"></i> Eksportér</a>
+                <button type="submit" name="_method" value="PATCH" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem egg</button>
             </div>
         </div>
-    </div>
-</form>
+    </form>
 </div>
 @endsection
 
 @section('footer-scripts')
     @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     <script>
-    $('#pConfigFrom').select2();
-    $('#deleteButton').on('mouseenter', function (event) {
-        $(this).find('i').html(' Delete Egg');
-    }).on('mouseleave', function (event) {
-        $(this).find('i').html('');
-    });
-    $('textarea[data-action="handle-tabs"]').on('keydown', function(event) {
+    $('#pConfigFrom').select2({ width: '100%' });
+    $('#pConfigFeatures').select2({ tags: true, selectOnClose: false, tokenSeparators: [',', ' '], width: '100%' });
+    $('textarea[data-action="handle-tabs"]').on('keydown', function (event) {
         if (event.keyCode === 9) {
             event.preventDefault();
-
-            var curPos = $(this)[0].selectionStart;
-            var prepend = $(this).val().substr(0, curPos);
-            var append = $(this).val().substr(curPos);
-
-            $(this).val(prepend + '    ' + append);
+            this.setRangeText('    ', this.selectionStart, this.selectionEnd, 'end');
         }
-    });
-    $('#pConfigFeatures').select2({
-        tags: true,
-        selectOnClose: false,
-        tokenSeparators: [',', ' '],
     });
     </script>
 @endsection

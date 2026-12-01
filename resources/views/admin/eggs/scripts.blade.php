@@ -1,102 +1,126 @@
 @extends('layouts.admin')
 
 @section('title')
-    Nests &rarr; Egg: {{ $egg->name }} &rarr; Install Script
+    {{ $egg->name }}: Installationsscript
 @endsection
 
 @section('content-header')
 @endsection
 
 @section('content')
+<style>
+.nx-es-editor { border: 1px solid var(--st-line); border-radius: 14px; overflow: hidden; }
+.nx-es-editor #editor_install { height: 460px; font-size: 13px; filter: invert(.92) hue-rotate(180deg); }
+.nx-es-rely { display: flex; flex-wrap: wrap; gap: 6px; }
+.nx-es-rely a { padding: 4px 10px; border: 1px solid var(--st-line); border-radius: 99px; background: var(--st-field); color: var(--st-text); font-size: 12.5px; text-decoration: none; }
+.nx-es-rely a:hover { border-color: var(--st-accent); }
+</style>
 <div class="nx-st nx-mg nx-skin nx-egg">
-@include('partials.admin.egg-header', ['eggTab' => 'scripts'])
-<form action="{{ route('admin.nests.egg.scripts', $egg->id) }}" method="POST">
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Install Script</h3>
+    @include('partials.admin.egg-header', ['eggTab' => 'scripts'])
+
+    <form action="{{ route('admin.nests.egg.scripts', $egg->id) }}" method="POST" data-nx-dirty>
+        @csrf
+        <textarea name="script_install" hidden></textarea>
+
+        @if(! is_null($egg->copyFrom))
+            <div class="nx-st-alert nx-st-alert--warn"><i class="fa fa-clone"></i><p>Egget bruger scriptet fra <a href="{{ route('admin.nests.egg.view', $egg->copyFrom->id) }}">{{ $egg->copyFrom->name }}</a>. Ændringer herunder bruges først, når du vælger "Ingen" under <strong>Kopiér script fra</strong>.</p></div>
+        @endif
+
+        <div class="nx-st-cols">
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-terminal"></i></span>
+                    <div><h2>Installationsscript</h2><p>Køres i en container, når en server installeres eller geninstalleres.</p></div>
+                    <span class="nx-st-badge nx-st-mono">bash</span>
                 </div>
-                @if(! is_null($egg->copyFrom))
-                    <div class="box-body">
-                        <div class="callout callout-warning no-margin">
-                            This service option is copying installation scripts and container options from <a href="{{ route('admin.nests.egg.view', $egg->copyFrom->id) }}">{{ $egg->copyFrom->name }}</a>. Any changes you make to this script will not apply unless you select "None" from the dropdown box below.
+                <div class="nx-st-card-body">
+                    <div class="nx-es-editor"><div id="editor_install">{{ $egg->script_install }}</div></div>
+                </div>
+            </section>
+
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-cubes"></i></span>
+                        <div><h2>Container</h2><p>Hvor scriptet køres.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="es-container">Script-container</label>
+                            <input id="es-container" type="text" name="script_container" class="nx-st-mono" spellcheck="false" value="{{ old('script_container', $egg->script_container) }}">
+                            <p class="nx-st-hint">Docker-image, fx <code>ghcr.io/pterodactyl/installers:debian</code>.</p>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="es-entry">Entrypoint</label>
+                            <input id="es-entry" type="text" name="script_entry" class="nx-st-mono" spellcheck="false" value="{{ old('script_entry', $egg->script_entry) }}">
+                            <p class="nx-st-hint">Kommandoen, der kører scriptet, fx <code>bash</code>.</p>
                         </div>
                     </div>
-                @endif
-                <div class="box-body no-padding">
-                    <div id="editor_install"style="height:300px">{{ $egg->script_install }}</div>
-                </div>
-                <div class="box-body">
-                    <div class="row">
-                        <div class="form-group col-sm-4">
-                            <label class="control-label">Copy Script From</label>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-clone"></i></span>
+                        <div><h2>Genbrug</h2><p>Del script mellem eggs.</p></div>
+                    </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pCopyScriptFrom">Kopiér script fra</label>
                             <select id="pCopyScriptFrom" name="copy_script_from">
-                                <option value="">None</option>
+                                <option value="">Ingen</option>
                                 @foreach($copyFromOptions as $opt)
-                                    <option value="{{ $opt->id }}" {{ $egg->copy_script_from !== $opt->id ?: 'selected' }}>{{ $opt->name }}</option>
+                                    <option value="{{ $opt->id }}" @selected($egg->copy_script_from === $opt->id)>{{ $opt->name }}</option>
                                 @endforeach
                             </select>
-                            <p class="text-muted small">If selected, script above will be ignored and script from selected option will be used in place.</p>
+                            <p class="nx-st-hint">Vælger du et egg, ignoreres scriptet til venstre.</p>
                         </div>
-                        <div class="form-group col-sm-4">
-                            <label class="control-label">Script Container</label>
-                            <input type="text" name="script_container" class="form-control" value="{{ $egg->script_container }}" />
-                            <p class="text-muted small">Docker container to use when running this script for the server.</p>
-                        </div>
-                        <div class="form-group col-sm-4">
-                            <label class="control-label">Script Entrypoint Command</label>
-                            <input type="text" name="script_entry" class="form-control" value="{{ $egg->script_entry }}" />
-                            <p class="text-muted small">The entrypoint command to use for this script.</p>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-xs-12 text-muted">
-                            The following service options rely on this script:
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <span class="nx-st-label">Bruges af</span>
                             @if(count($relyOnScript) > 0)
-                                @foreach($relyOnScript as $rely)
-                                    <a href="{{ route('admin.nests.egg.view', $rely->id) }}">
-                                        <code>{{ $rely->name }}</code>@if(!$loop->last),&nbsp;@endif
-                                    </a>
-                                @endforeach
+                                <div class="nx-es-rely">
+                                    @foreach($relyOnScript as $rely)
+                                        <a href="{{ route('admin.nests.egg.view', $rely->id) }}"><i class="fa fa-cube"></i> {{ $rely->name }}</a>
+                                    @endforeach
+                                </div>
                             @else
-                                <em>none</em>
+                                <p class="nx-st-hint" style="margin:0">Ingen andre eggs bruger dette script.</p>
                             @endif
                         </div>
                     </div>
-                </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <textarea name="script_install" class="hidden"></textarea>
-                    <button type="submit" name="_method" value="PATCH" class="btn btn-primary btn-sm pull-right">Save</button>
-                </div>
+                </section>
             </div>
         </div>
-    </div>
-</form>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">Alle ændringer er gemt.</span></p>
+            <div class="nx-st-actions"><button type="submit" name="_method" value="PATCH" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem script</button></div>
+        </div>
+    </form>
 </div>
 @endsection
 
 @section('footer-scripts')
     @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     {!! Theme::js('vendor/ace/ace.js') !!}
     {!! Theme::js('vendor/ace/ext-modelist.js') !!}
     <script>
     $(document).ready(function () {
-        $('#pCopyScriptFrom').select2();
+        $('#pCopyScriptFrom').select2({ width: '100%' });
 
         const InstallEditor = ace.edit('editor_install');
-        const Modelist = ace.require('ace/ext/modelist')
-
         InstallEditor.setTheme('ace/theme/chrome');
         InstallEditor.getSession().setMode('ace/mode/sh');
         InstallEditor.getSession().setUseWrapMode(true);
         InstallEditor.setShowPrintMargin(false);
 
-        $('form').on('submit', function (e) {
+        const form = document.querySelector('form[data-nx-dirty]');
+        InstallEditor.on('change', function () {
+            form.querySelector('textarea[name="script_install"]').dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        $(form).on('submit', function () {
             $('textarea[name="script_install"]').val(InstallEditor.getValue());
         });
     });
     </script>
-
 @endsection

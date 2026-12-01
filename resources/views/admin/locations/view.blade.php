@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
 @section('title')
-    Locations &rarr; {{ $location->short }}
+    Location: {{ $location->short }}
 @endsection
 
 @section('content-header')

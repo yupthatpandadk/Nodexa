@@ -1,6 +1,20 @@
 {
-  "latest": "1.19.0",
+  "latest": "1.19.1",
   "releases": [
+    {
+      "version": "1.19.1",
+      "date": "2026-12-01",
+      "type": "fix",
+      "title": "Sidste sider på dansk og i nyt design",
+      "changes": [
+        "Ny node, Nyt egg og egg-siderne Konfiguration, Variabler og Installationsscript er bygget om til de nye kort og er nu helt på dansk.",
+        "Variabler: rettigheder vælges med kontakter, og \"Ny variabel\" åbner i en ny dialog.",
+        "Installationsscript: større editor med mørkt tema og en oversigt over, hvilke eggs der bruger scriptet.",
+        "Mount-siden er redesignet med nye dialoger til at tilføje eggs og noder.",
+        "Sletning af egg, variabel og mount beder nu om bekræftelse.",
+        "Ubrugt CSS til Minecraft-pakkerne er fjernet."
+      ]
+    },
     {
       "version": "1.19.0",
       "date": "2026-12-01",

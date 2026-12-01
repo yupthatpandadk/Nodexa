@@ -6,7 +6,7 @@
 
 @section('content')
 @include('partials.admin.manage-assets')
-<link rel="stylesheet" href="{{ asset('css/nodexa-minecraft-packages.css') }}?v=2a">
+<link rel="stylesheet" href="{{ asset('css/nodexa-minecraft-packages.css') }}?v=3">
 <link rel="stylesheet" href="{{ asset('css/nodexa-server-view.css') }}?v=1">
 <style>
 .nx-ep-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
