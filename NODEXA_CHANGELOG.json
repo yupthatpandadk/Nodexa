@@ -1,6 +1,19 @@
 {
-  "latest": "1.20.0",
+  "latest": "1.20.1",
   "releases": [
+    {
+      "version": "1.20.1",
+      "date": "2026-12-01",
+      "type": "fix",
+      "title": "Android-app: login, farver og nyt ikon",
+      "changes": [
+        "Ny offentlig /api/mobile/app med hjemmesidens aktive temafarver og Nodexa-version.",
+        "Appen bruger nu hjemmesidens farver (Indstillinger → Temaer, inkl. egen accentfarve) og opdaterer dem, hver gang den åbnes.",
+        "Login-ruterne er flyttet, så de har deres egen hastighedsbegrænsning, og log over API-nøgler angiver brugeren direkte.",
+        "Appen følger nu omdirigeringer korrekt og viser tydelige fejl, fx når hjemmesiden skal opdateres eller blokerer appen.",
+        "Nyt app-ikon og logo på login-siden. Overskriften på login-siden er synlig igen."
+      ]
+    },
     {
       "version": "1.20.0",
       "date": "2026-12-01",
