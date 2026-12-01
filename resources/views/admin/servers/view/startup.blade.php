@@ -1,110 +1,110 @@
 @extends('layouts.admin')
 
 @section('title')
-    Server — {{ $server->name }}: Startup
+    {{ $server->name }}: Opstart
 @endsection
 
 @section('content-header')
-    <h1>{{ $server->name }}<small>Control startup command as well as variables.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.servers') }}">Servers</a></li>
-        <li><a href="{{ route('admin.servers.view', $server->id) }}">{{ $server->name }}</a></li>
-        <li class="active">Startup</li>
-    </ol>
 @endsection
 
 @section('content')
-@include('admin.servers.partials.navigation')
-<form action="{{ route('admin.servers.view.startup', $server->id) }}" method="POST">
-    <div class="row">
-        <div class="col-xs-12">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Startup Command Modification</h3>
+<div class="nx-st nx-db nx-mg nx-nv nx-sv nx-skin">
+    @include('admin.servers.partials.navigation')
+
+    <form action="{{ route('admin.servers.view.startup', $server->id) }}" method="POST" data-nx-dirty>
+        @csrf
+        <section class="nx-st-card" style="margin-bottom:18px">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-terminal"></i></span>
+                <div><h2>Startkommando</h2><p>Kommandoen Wings kører, når serveren starter.</p></div>
+            </div>
+            <div class="nx-st-card-body">
+                <div class="nx-st-field">
+                    <label for="pStartup">Startkommando</label>
+                    <input id="pStartup" name="startup" type="text" class="nx-st-mono" spellcheck="false" value="{{ old('startup', $server->startup) }}">
+                    <p class="nx-st-hint">Tilgængelige variabler: <code>@{{SERVER_MEMORY}}</code>, <code>@{{SERVER_IP}}</code> og <code>@{{SERVER_PORT}}</code>, plus egg-variablerne herunder.</p>
                 </div>
-                <div class="box-body">
-                    <label for="pStartup" class="form-label">Startup Command</label>
-                    <input id="pStartup" name="startup" class="form-control" type="text" value="{{ old('startup', $server->startup) }}" />
-                    <p class="small text-muted">Edit your server's startup command here. The following variables are available by default: <code>@{{SERVER_MEMORY}}</code>, <code>@{{SERVER_IP}}</code>, and <code>@{{SERVER_PORT}}</code>.</p>
-                </div>
-                <div class="box-body">
-                    <label for="pDefaultStartupCommand" class="form-label">Default Service Start Command</label>
-                    <input id="pDefaultStartupCommand" class="form-control" type="text" readonly />
-                </div>
-                <div class="box-footer">
-                    {!! csrf_field() !!}
-                    <button type="submit" class="btn btn-primary btn-sm pull-right">Save Modifications</button>
+                <div class="nx-st-field" style="margin-top:14px">
+                    <label for="pDefaultStartupCommand">Eggets standardkommando <span class="nx-st-opt">kun visning</span></label>
+                    <div style="display:flex;gap:8px">
+                        <input id="pDefaultStartupCommand" type="text" class="nx-st-mono" readonly data-nx-ignore style="flex:1;min-width:0;opacity:.75">
+                        <button type="button" class="nx-st-btn" id="nx-sv-use-default" title="Brug standardkommandoen"><i class="fa fa-undo"></i> Brug standard</button>
+                    </div>
                 </div>
             </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-md-6">
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Service Configuration</h3>
-                </div>
-                <div class="box-body row">
-                    <div class="col-xs-12">
-                        <p class="small text-danger">
-                            Changing any of the below values will result in the server processing a re-install command. The server will be stopped and will then proceed.
-                            If you would like the service scripts to not run, ensure the box is checked at the bottom.
-                        </p>
-                        <p class="small text-danger">
-                            <strong>This is a destructive operation in many cases. This server will be stopped immediately in order for this action to proceed.</strong>
-                        </p>
+        </section>
+
+        <div class="nx-st-cols nx-st-cols--even">
+            <div class="nx-st-stack">
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-cube"></i></span>
+                        <div><h2>Nest og egg</h2><p>Hvilken type server det er.</p></div>
                     </div>
-                    <div class="form-group col-xs-12">
-                        <label for="pNestId">Nest</label>
-                        <select name="nest_id" id="pNestId" class="form-control">
-                            @foreach($nests as $nest)
-                                <option value="{{ $nest->id }}"
-                                    @if($nest->id === $server->nest_id)
-                                        selected
-                                    @endif
-                                >{{ $nest->name }}</option>
-                            @endforeach
-                        </select>
-                        <p class="small text-muted no-margin">Select the Nest that this server will be grouped into.</p>
-                    </div>
-                    <div class="form-group col-xs-12">
-                        <label for="pEggId">Egg</label>
-                        <select name="egg_id" id="pEggId" class="form-control"></select>
-                        <p class="small text-muted no-margin">Select the Egg that will provide processing data for this server.</p>
-                    </div>
-                    <div class="form-group col-xs-12">
-                        <div class="checkbox checkbox-primary no-margin-bottom">
-                            <input id="pSkipScripting" name="skip_scripts" type="checkbox" value="1" @if($server->skip_scripts) checked @endif />
-                            <label for="pSkipScripting" class="strong">Skip Egg Install Script</label>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-alert nx-st-alert--warn" style="margin:0 0 14px"><i class="fa fa-exclamation-triangle"></i><p><strong>Skifter du egg, stoppes serveren og geninstalleres.</strong> Det kan overskrive filer. Slå installationsscriptet fra herunder, hvis det ikke skal køre.</p></div>
+                        <div class="nx-st-field">
+                            <label for="pNestId">Nest</label>
+                            <select name="nest_id" id="pNestId">
+                                @foreach($nests as $nest)
+                                    <option value="{{ $nest->id }}" @selected($nest->id === $server->nest_id)>{{ $nest->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                        <p class="small text-muted no-margin">If the selected Egg has an install script attached to it, the script will run during install. If you would like to skip this step, check this box.</p>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pEggId">Egg</label>
+                            <select name="egg_id" id="pEggId"></select>
+                        </div>
+                        <label class="nx-st-switch" style="margin-top:14px">
+                            <span><strong>Spring installationsscriptet over</strong><small>Eggets installationsscript køres ikke ved (gen)installation.</small></span>
+                            <input id="pSkipScripting" name="skip_scripts" type="checkbox" value="1" @checked($server->skip_scripts)>
+                            <span class="nx-st-toggle" aria-hidden="true"></span>
+                        </label>
                     </div>
-                </div>
-            </div>
-            <div class="box">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Docker Image Configuration</h3>
-                </div>
-                <div class="box-body">
-                    <div class="form-group">
-                        <label for="pDockerImage">Image</label>
-                        <select id="pDockerImage" name="docker_image" class="form-control"></select>
-                        <input id="pDockerImageCustom" name="custom_docker_image" value="{{ old('custom_docker_image') }}" class="form-control" placeholder="Or enter a custom image..." style="margin-top:1rem"/>
-                        <p class="small text-muted no-margin">This is the Docker image that will be used to run this server. Select an image from the dropdown or enter a custom image in the text field above.</p>
+                </section>
+
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head">
+                        <span class="nx-st-card-icon"><i class="fa fa-cubes"></i></span>
+                        <div><h2>Docker-image</h2><p>Miljøet serveren kører i.</p></div>
                     </div>
-                </div>
+                    <div class="nx-st-card-body">
+                        <div class="nx-st-field">
+                            <label for="pDockerImage">Image</label>
+                            <select id="pDockerImage" name="docker_image"></select>
+                        </div>
+                        <div class="nx-st-field" style="margin-top:14px">
+                            <label for="pDockerImageCustom">Eget image <span class="nx-st-opt">valgfri</span></label>
+                            <input id="pDockerImageCustom" type="text" name="custom_docker_image" class="nx-st-mono" spellcheck="false" value="{{ old('custom_docker_image') }}" placeholder="ghcr.io/org/image:tag">
+                            <p class="nx-st-hint">Udfyldes feltet, bruges det i stedet for listen.</p>
+                        </div>
+                    </div>
+                </section>
             </div>
+
+            <section class="nx-st-card">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-list-ul"></i></span>
+                    <div><h2>Variabler</h2><p>Værdier fra det valgte egg.</p></div>
+                </div>
+                <div class="nx-st-card-body">
+                    <div class="nx-sv-vars" id="appendVariablesTo"></div>
+                    <div class="nx-st-empty" id="nx-sv-novars" hidden><i class="fa fa-list-ul"></i>Dette egg har ingen variabler.</div>
+                </div>
+            </section>
         </div>
-        <div class="col-md-6">
-            <div class="row" id="appendVariablesTo"></div>
+
+        <div class="nx-st-savebar">
+            <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Du har ændringer, der ikke er gemt">Alle ændringer er gemt.</span></p>
+            <div class="nx-st-actions"><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem opstart</button></div>
         </div>
-    </div>
-</form>
+    </form>
+</div>
 @endsection
 
 @section('footer-scripts')
     @parent
+    <script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
     {!! Theme::js('vendor/lodash/lodash.js') !!}
     <script>
     function escapeHtml(str) {
@@ -114,7 +114,7 @@
     }
 
     $(document).ready(function () {
-        $('#pEggId').select2({placeholder: 'Select a Nest Egg'}).on('change', function () {
+        $('#pEggId').select2({placeholder: 'Vælg et egg', width: '100%'}).on('change', function () {
             var selectedEgg = _.isNull($(this).val()) ? $(this).find('option').first().val() : $(this).val();
             var parentChain = _.get(Pterodactyl.nests, $("#pNestId").val());
             var objectChain = _.get(parentChain, 'eggs.' + selectedEgg);
@@ -142,36 +142,29 @@
             }
 
             if (!_.get(objectChain, 'startup', false)) {
-                $('#pDefaultStartupCommand').val(_.get(parentChain, 'startup', 'ERROR: Startup Not Defined!'));
+                $('#pDefaultStartupCommand').val(_.get(parentChain, 'startup', 'Ingen standardkommando'));
             } else {
                 $('#pDefaultStartupCommand').val(_.get(objectChain, 'startup'));
             }
 
             $('#appendVariablesTo').html('');
-            $.each(_.get(objectChain, 'variables', []), function (i, item) {
+            var vars = _.get(objectChain, 'variables', []);
+            $('#nx-sv-novars').prop('hidden', _.size(vars) > 0);
+            $.each(vars, function (i, item) {
                 var setValue = _.get(Pterodactyl.server_variables, item.env_variable, item.default_value);
-                var isRequired = (item.required === 1) ? '<span class="label label-danger">Required</span> ' : '';
-                var dataAppend = ' \
-                    <div class="col-xs-12"> \
-                        <div class="box"> \
-                            <div class="box-header with-border"> \
-                                <h3 class="box-title">' + isRequired + escapeHtml(item.name) + '</h3> \
-                            </div> \
-                            <div class="box-body"> \
-                                <input name="environment[' + escapeHtml(item.env_variable) + ']" class="form-control" type="text" id="egg_variable_' + escapeHtml(item.env_variable) + '" /> \
-                                <p class="no-margin small text-muted">' + escapeHtml(item.description) + '</p> \
-                            </div> \
-                            <div class="box-footer"> \
-                                <p class="no-margin text-muted small"><strong>Startup Command Variable:</strong> <code>' + escapeHtml(item.env_variable) + '</code></p> \
-                                <p class="no-margin text-muted small"><strong>Input Rules:</strong> <code>' + escapeHtml(item.rules) + '</code></p> \
-                            </div> \
-                        </div> \
-                    </div>';
-                $('#appendVariablesTo').append(dataAppend).find('#egg_variable_' + item.env_variable).val(setValue);
+                var id = 'egg_variable_' + escapeHtml(item.env_variable);
+                var req = (item.required === 1 || item.required === true) ? ' <span class="nx-sv-req">Påkrævet</span>' : '';
+                var html = '<div class="nx-sv-var">'
+                    + '<label for="' + id + '">' + escapeHtml(item.name) + req + '</label>'
+                    + '<input name="environment[' + escapeHtml(item.env_variable) + ']" type="text" id="' + id + '" />'
+                    + (item.description ? '<p>' + escapeHtml(item.description) + '</p>' : '')
+                    + '<div class="nx-sv-var-meta"><span>Variabel: <code>' + escapeHtml(item.env_variable) + '</code></span><span>Regler: <code>' + escapeHtml(item.rules) + '</code></span></div>'
+                    + '</div>';
+                $('#appendVariablesTo').append(html).find('#' + id).val(setValue);
             });
         });
 
-        $('#pNestId').select2({placeholder: 'Select a Nest'}).on('change', function () {
+        $('#pNestId').select2({placeholder: 'Vælg et nest', width: '100%'}).on('change', function () {
             $('#pEggId').html('').select2({
                 data: $.map(_.get(Pterodactyl.nests, $(this).val() + '.eggs', []), function (item) {
                     return {
@@ -187,6 +180,11 @@
 
             $('#pEggId').change();
         }).change();
+    });
+    document.getElementById('nx-sv-use-default').addEventListener('click', function () {
+        var input = document.getElementById('pStartup');
+        input.value = document.getElementById('pDefaultStartupCommand').value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
     });
     </script>
 @endsection

@@ -1,6 +1,23 @@
 {
-  "latest": "1.18.0",
+  "latest": "1.19.0",
   "releases": [
+    {
+      "version": "1.19.0",
+      "date": "2026-12-01",
+      "type": "feature",
+      "title": "De sidste admin-sider i det nye design",
+      "changes": [
+        "Server-siderne (Oversigt, Detaljer, Ressourcer, Opstart, Databaser, Mounts, Administrér og Slet) har fået ny top med status, ejer, node og adresse samt faner med ikoner.",
+        "Oversigt viser RAM, disk, CPU og grænser som nøgletal, og id'er, UUID og adresse kan kopieres med et klik.",
+        "Ressourcer og Opstart er samlet i overskuelige kort med enheder, GiB-hjælp, \"Brug standard\" til startkommandoen og egg-variabler som kort.",
+        "Administrér samler suspendering, flytning, geninstallation og installationsstatus. Flyt server åbner nu i en ny dialog.",
+        "Slet server kræver nu, at du skriver serverens navn for at bekræfte.",
+        "Brugersiden er redesignet med profil-top, 2FA-status, roller som kontakter, en liste over brugerens servere og en knap til at generere adgangskode.",
+        "Application API: nye nøgletal, nøgler kan kopieres med et klik, og rettigheder vælges med knapper i stedet for radioknapper.",
+        "SFTP-filhåndtering: ny serverliste og filhåndtering med klikbar sti, dialoger til upload, ny fil og ny mappe samt editor med Ctrl+S.",
+        "Proxmox VM-skabeloner, Egg-pakker og Minecraft-pakkerne følger nu også det nye design og dit farvetema."
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-11-30",

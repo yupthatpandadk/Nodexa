@@ -1,205 +1,169 @@
 @extends('layouts.admin')
 
 @section('title')
-    Server — {{ $server->name }}: Manage
+    {{ $server->name }}: Administrér
 @endsection
 
 @section('content-header')
-    <h1>{{ $server->name }}<small>Additional actions to control this server.</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.servers') }}">Servers</a></li>
-        <li><a href="{{ route('admin.servers.view', $server->id) }}">{{ $server->name }}</a></li>
-        <li class="active">Manage</li>
-    </ol>
 @endsection
 
 @section('content')
+<div class="nx-st nx-db nx-mg nx-nv nx-sv nx-skin">
     @include('admin.servers.partials.navigation')
-    <div class="row equal-height">
-        <div class="col-sm-4">
-            <div class="box box-danger">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Reinstall Server</h3>
+
+    <div class="nx-sv-manage">
+        @if(! $server->isSuspended())
+            <section class="nx-st-card nx-sv-warn">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-pause"></i></span>
+                    <div><h2>Suspendér</h2><p>Spær midlertidigt for serveren.</p></div>
                 </div>
-                <div class="box-body">
-                    <p>This will reinstall the server with the assigned service scripts. <strong>Danger!</strong> This could overwrite server data.</p>
-                </div>
-                <div class="box-footer">
-                    @if(! $server->canBeReinstalled())
-                        <button class="btn btn-danger disabled">Reinstall Server</button>
-                        <p style="padding-top: 1rem;">This server is set to skip its install script. Disable "Skip Egg Install Script" on the startup page to reinstall it.</p>
-                    @elseif($server->isInstalled())
-                        <form action="{{ route('admin.servers.view.manage.reinstall', $server->id) }}" method="POST">
-                            {!! csrf_field() !!}
-                            <button type="submit" class="btn btn-danger">Reinstall Server</button>
-                        </form>
-                    @else
-                        <button class="btn btn-danger disabled">Server Must Install Properly to Reinstall</button>
-                    @endif
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-4">
-            <div class="box box-primary">
-                <div class="box-header with-border">
-                    <h3 class="box-title">Install Status</h3>
-                </div>
-                <div class="box-body">
-                    <p>If you need to change the install status from uninstalled to installed, or vice versa, you may do so with the button below.</p>
-                </div>
-                <div class="box-footer">
-                    <form action="{{ route('admin.servers.view.manage.toggle', $server->id) }}" method="POST">
-                        {!! csrf_field() !!}
-                        <button type="submit" class="btn btn-primary">Toggle Install Status</button>
+                <div class="nx-st-card-body"><p>Serveren stoppes, og ejeren kan hverken starte den, se filerne eller bruge API'et, før suspenderingen ophæves.</p></div>
+                <div class="nx-st-card-foot">
+                    <span></span>
+                    <form action="{{ route('admin.servers.view.manage.suspension', $server->id) }}" method="POST" onsubmit="return confirm('Suspendér {{ addslashes($server->name) }}? Serveren stoppes med det samme.');">
+                        @csrf
+                        <input type="hidden" name="action" value="suspend">
+                        <button type="submit" class="nx-st-btn" @disabled(! is_null($server->transfer))><i class="fa fa-pause"></i> Suspendér server</button>
                     </form>
                 </div>
-            </div>
-        </div>
-
-        @if(! $server->isSuspended())
-            <div class="col-sm-4">
-                <div class="box box-warning">
-                    <div class="box-header with-border">
-                        <h3 class="box-title">Suspend Server</h3>
-                    </div>
-                    <div class="box-body">
-                        <p>This will suspend the server, stop any running processes, and immediately block the user from being able to access their files or otherwise manage the server through the panel or API.</p>
-                    </div>
-                    <div class="box-footer">
-                        <form action="{{ route('admin.servers.view.manage.suspension', $server->id) }}" method="POST">
-                            {!! csrf_field() !!}
-                            <input type="hidden" name="action" value="suspend" />
-                            <button type="submit" class="btn btn-warning @if(! is_null($server->transfer)) disabled @endif">Suspend Server</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+            </section>
         @else
-            <div class="col-sm-4">
-                <div class="box box-success">
-                    <div class="box-header with-border">
-                        <h3 class="box-title">Unsuspend Server</h3>
-                    </div>
-                    <div class="box-body">
-                        <p>This will unsuspend the server and restore normal user access.</p>
-                    </div>
-                    <div class="box-footer">
-                        <form action="{{ route('admin.servers.view.manage.suspension', $server->id) }}" method="POST">
-                            {!! csrf_field() !!}
-                            <input type="hidden" name="action" value="unsuspend" />
-                            <button type="submit" class="btn btn-success">Unsuspend Server</button>
-                        </form>
-                    </div>
+            <section class="nx-st-card nx-sv-good">
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-play"></i></span>
+                    <div><h2>Ophæv suspendering</h2><p>Serveren er suspenderet lige nu.</p></div>
+                    <span class="nx-st-badge nx-st-badge--warn"><i class="fa fa-pause"></i> Suspenderet</span>
                 </div>
-            </div>
+                <div class="nx-st-card-body"><p>Giver ejeren normal adgang igen. Serveren startes ikke automatisk.</p></div>
+                <div class="nx-st-card-foot">
+                    <span></span>
+                    <form action="{{ route('admin.servers.view.manage.suspension', $server->id) }}" method="POST">
+                        @csrf
+                        <input type="hidden" name="action" value="unsuspend">
+                        <button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-play"></i> Ophæv suspendering</button>
+                    </form>
+                </div>
+            </section>
         @endif
 
-        @if(is_null($server->transfer))
-            <div class="col-sm-4">
-                <div class="box box-success">
-                    <div class="box-header with-border">
-                        <h3 class="box-title">Transfer Server</h3>
-                    </div>
-                    <div class="box-body">
-                        <p>
-                            Transfer this server to another node connected to this panel.
-                            <strong>Warning!</strong> This feature has not been fully tested and may have bugs.
-                        </p>
-                    </div>
-
-                    <div class="box-footer">
-                        @if($canTransfer)
-                            <button class="btn btn-success" data-toggle="modal" data-target="#transferServerModal">Transfer Server</button>
-                        @else
-                            <button class="btn btn-success disabled">Transfer Server</button>
-                            <p style="padding-top: 1rem;">Transferring a server requires more than one node to be configured on your panel.</p>
-                        @endif
-                    </div>
-                </div>
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-exchange"></i></span>
+                <div><h2>Flyt til anden node</h2><p>Overfør serveren og dens filer.</p></div>
+                @unless(is_null($server->transfer))<span class="nx-st-badge nx-st-badge--accent"><i class="fa fa-refresh fa-spin"></i> I gang</span>@endunless
             </div>
-        @else
-            <div class="col-sm-4">
-                <div class="box box-success">
-                    <div class="box-header with-border">
-                        <h3 class="box-title">Transfer Server</h3>
-                    </div>
-                    <div class="box-body">
-                        <p>
-                            This server is currently being transferred to another node.
-                            Transfer was initiated at <strong>{{ $server->transfer->created_at }}</strong>
-                        </p>
-                    </div>
-
-                    <div class="box-footer">
-                        <button class="btn btn-success disabled">Transfer Server</button>
-                    </div>
-                </div>
+            <div class="nx-st-card-body">
+                @if(! is_null($server->transfer))
+                    <p>Serveren bliver flyttet lige nu. Overførslen startede <strong>{{ $server->transfer->created_at }}</strong>.</p>
+                @elseif($canTransfer)
+                    <p>Vælg en ny node og port. Serveren stoppes under flytningen. Funktionen er ikke fuldt testet, så tag en backup først.</p>
+                @else
+                    <p>Der skal være mindst to noder i panelet for at kunne flytte servere.</p>
+                @endif
             </div>
-        @endif
-    </div>
+            <div class="nx-st-card-foot">
+                <span></span>
+                <button type="button" class="nx-st-btn" data-dlg-open="transferServerModal" @disabled(! $canTransfer || ! is_null($server->transfer))><i class="fa fa-exchange"></i> Flyt server</button>
+            </div>
+        </section>
 
-    <div class="modal fade" id="transferServerModal" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <form action="{{ route('admin.servers.view.manage.transfer', $server->id) }}" method="POST">
-                    <div class="modal-header">
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                        <h4 class="modal-title">Transfer Server</h4>
-                    </div>
+        <section class="nx-st-card nx-nv-danger">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-refresh"></i></span>
+                <div><h2>Geninstallér</h2><p>Kør eggets installationsscript igen.</p></div>
+            </div>
+            <div class="nx-st-card-body">
+                <p>Serveren stoppes og geninstalleres. <strong style="color:var(--st-bad)">Det kan overskrive serverens filer.</strong></p>
+                @if(! $server->canBeReinstalled())
+                    <p class="nx-st-hint" style="margin-top:10px">Serveren er sat til at springe installationsscriptet over. Slå det fra under <a href="{{ route('admin.servers.view.startup', $server->id) }}">Opstart</a> for at geninstallere.</p>
+                @elseif(! $server->isInstalled())
+                    <p class="nx-st-hint" style="margin-top:10px">Serveren skal være færdiginstalleret, før den kan geninstalleres.</p>
+                @endif
+            </div>
+            <div class="nx-st-card-foot">
+                <span></span>
+                @if($server->canBeReinstalled() && $server->isInstalled())
+                    <form action="{{ route('admin.servers.view.manage.reinstall', $server->id) }}" method="POST" onsubmit="return confirm('Geninstallér {{ addslashes($server->name) }}? Filer kan blive overskrevet.');">
+                        @csrf
+                        <button type="submit" class="nx-st-btn nx-st-btn--danger"><i class="fa fa-refresh"></i> Geninstallér server</button>
+                    </form>
+                @else
+                    <button type="button" class="nx-st-btn nx-st-btn--danger" disabled><i class="fa fa-refresh"></i> Geninstallér server</button>
+                @endif
+            </div>
+        </section>
 
-                    <div class="modal-body">
-                        <div class="row">
-                            <div class="form-group col-md-12">
-                                <label for="pNodeId">Node</label>
-                                <select name="node_id" id="pNodeId" class="form-control">
-                                    @foreach($locations as $location)
-                                        <optgroup label="{{ $location->long }} ({{ $location->short }})">
-                                            @foreach($location->nodes as $node)
-
-                                                @if($node->id != $server->node_id)
-                                                    <option value="{{ $node->id }}"
-                                                            @if($location->id === old('location_id')) selected @endif
-                                                    >{{ $node->name }}</option>
-                                                @endif
-
-                                            @endforeach
-                                        </optgroup>
-                                    @endforeach
-                                </select>
-                                <p class="small text-muted no-margin">The node which this server will be transferred to.</p>
-                            </div>
-
-                            <div class="form-group col-md-12">
-                                <label for="pAllocation">Default Allocation</label>
-                                <select name="allocation_id" id="pAllocation" class="form-control"></select>
-                                <p class="small text-muted no-margin">The main allocation that will be assigned to this server.</p>
-                            </div>
-
-                            <div class="form-group col-md-12">
-                                <label for="pAllocationAdditional">Additional Allocation(s)</label>
-                                <select name="allocation_additional[]" id="pAllocationAdditional" class="form-control" multiple></select>
-                                <p class="small text-muted no-margin">Additional allocations to assign to this server on creation.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="modal-footer">
-                        {!! csrf_field() !!}
-                        <button type="button" class="btn btn-default btn-sm pull-left" data-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success btn-sm">Confirm</button>
-                    </div>
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-check-square-o"></i></span>
+                <div><h2>Installationsstatus</h2><p>Lige nu: <strong>{{ $server->isInstalled() ? 'installeret' : 'ikke installeret' }}</strong>.</p></div>
+            </div>
+            <div class="nx-st-card-body"><p>Skift manuelt mellem installeret og ikke installeret, fx hvis en installation hænger. Der køres intet script.</p></div>
+            <div class="nx-st-card-foot">
+                <span></span>
+                <form action="{{ route('admin.servers.view.manage.toggle', $server->id) }}" method="POST">
+                    @csrf
+                    <button type="submit" class="nx-st-btn"><i class="fa fa-toggle-on"></i> Markér som {{ $server->isInstalled() ? 'ikke installeret' : 'installeret' }}</button>
                 </form>
             </div>
-        </div>
+        </section>
     </div>
+</div>
+
+@if($canTransfer && is_null($server->transfer))
+<dialog class="nx-st nx-db-dialog nx-skin" id="transferServerModal" aria-labelledby="nx-transfer-title">
+    <form action="{{ route('admin.servers.view.manage.transfer', $server->id) }}" method="POST" class="nx-st-card">
+        @csrf
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon"><i class="fa fa-exchange"></i></span>
+            <div><h2 id="nx-transfer-title">Flyt server</h2><p>Serveren stoppes under overførslen.</p></div>
+            <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" data-dlg-close aria-label="Luk"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="nx-st-card-body">
+            <div class="nx-st-field">
+                <label for="pNodeId">Ny node</label>
+                <select name="node_id" id="pNodeId">
+                    @foreach($locations as $location)
+                        <optgroup label="{{ $location->long }} ({{ $location->short }})">
+                            @foreach($location->nodes as $node)
+                                @if($node->id != $server->node_id)
+                                    <option value="{{ $node->id }}">{{ $node->name }}</option>
+                                @endif
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+            </div>
+            <div class="nx-st-field" style="margin-top:14px">
+                <label for="pAllocation">Hovedport</label>
+                <select name="allocation_id" id="pAllocation"></select>
+            </div>
+            <div class="nx-st-field" style="margin-top:14px">
+                <label for="pAllocationAdditional">Ekstra porte <span class="nx-st-opt">valgfri</span></label>
+                <select name="allocation_additional[]" id="pAllocationAdditional" multiple></select>
+            </div>
+        </div>
+        <div class="nx-st-card-foot">
+            <button type="button" class="nx-st-btn nx-st-btn--ghost" data-dlg-close>Annullér</button>
+            <button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-exchange"></i> Start flytning</button>
+        </div>
+    </form>
+</dialog>
+@endif
 @endsection
 
 @section('footer-scripts')
     @parent
     {!! Theme::js('vendor/lodash/lodash.js') !!}
-
-    @if($canTransfer)
+    @if($canTransfer && is_null($server->transfer))
         {!! Theme::js('js/admin/server/transfer.js') !!}
+        <script>
+        (function () {
+            var dlg = document.getElementById('transferServerModal');
+            document.querySelectorAll('[data-dlg-open]').forEach(function (b) { b.addEventListener('click', function () { dlg.showModal ? dlg.showModal() : dlg.setAttribute('open', ''); }); });
+            dlg.querySelectorAll('[data-dlg-close]').forEach(function (b) { b.addEventListener('click', function () { dlg.close ? dlg.close() : dlg.removeAttribute('open'); }); });
+        })();
+        </script>
     @endif
 @endsection

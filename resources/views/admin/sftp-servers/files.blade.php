@@ -1,25 +1,14 @@
 @extends('layouts.admin')
 
-@section('title', $server->name . ' Files')
+@section('title', $server->name . ': Filer')
 
 @section('content-header')
-    <h1>{{ $server->name }}<small>SFTP File Manager · {{ $server->host }}:{{ $server->port }}</small></h1>
-    <ol class="breadcrumb">
-        <li><a href="{{ route('admin.index') }}">Admin</a></li>
-        <li><a href="{{ route('admin.sftp-servers') }}">SFTP File Manager</a></li>
-        <li class="active">{{ $server->name }}</li>
-    </ol>
 @endsection
 
 @section('content')
-@if(session('success')) <div class="alert alert-success">{{ session('success') }}</div> @endif
-@if(session('error')) <div class="alert alert-danger">{{ session('error') }}</div> @endif
-
-<style>
-.sftp-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sftp-path{word-break:break-all}.sftp-row-actions{white-space:nowrap}.sftp-name{max-width:520px;word-break:break-word}.sftp-editor{font-family:Menlo,Monaco,Consolas,monospace;min-height:55vh;resize:vertical}.sftp-mobile-card{display:none}
-@media(max-width:767px){.sftp-desktop{display:none}.sftp-mobile-card{display:block;border-bottom:1px solid #eee;padding:12px}.sftp-mobile-card .name{font-weight:600;word-break:break-all;margin-bottom:8px}.sftp-mobile-card .actions{display:flex;gap:6px;flex-wrap:wrap}.sftp-toolbar .btn{flex:1 1 auto}.sftp-editor{min-height:60vh;font-size:13px}.box-body{padding:10px}}
-</style>
-
+@include('partials.admin.manage-assets')
+<link rel="stylesheet" href="{{ asset('css/nodexa-node-view.css') }}?v=1a">
+<link rel="stylesheet" href="{{ asset('css/nodexa-server-view.css') }}?v=1">
 @php
     $parent = '';
     if ($path !== '') {
@@ -27,90 +16,166 @@
         array_pop($bits);
         $parent = implode('/', $bits);
     }
+    $crumbs = [];
+    $acc = '';
+    foreach (array_filter(explode('/', $path), 'strlen') as $part) {
+        $acc = ltrim($acc . '/' . $part, '/');
+        $crumbs[] = [$part, $acc];
+    }
+    $fmt = function ($bytes) {
+        if ($bytes >= 1073741824) return number_format($bytes / 1073741824, 1, ',', '.') . ' GB';
+        if ($bytes >= 1048576) return number_format($bytes / 1048576, 1, ',', '.') . ' MB';
+        if ($bytes >= 1024) return number_format($bytes / 1024, 1, ',', '.') . ' KB';
+        return $bytes . ' B';
+    };
+    $prefix = $path ? $path . '/' : '';
 @endphp
-
-<div class="box box-primary">
-    <div class="box-header with-border">
-        <div class="sftp-toolbar">
-            <a class="btn btn-default btn-sm" href="{{ route('admin.sftp-servers') }}"><i class="fa fa-arrow-left"></i> Servere</a>
-            @if($path !== '')<a class="btn btn-default btn-sm" href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $parent]) }}"><i class="fa fa-level-up"></i> Op</a>@endif
-            <form method="POST" action="{{ route('admin.sftp-servers.test', $server) }}" style="display:inline">@csrf<button class="btn btn-default btn-sm"><i class="fa fa-refresh"></i> Test</button></form>
-            <button class="btn btn-primary btn-sm" data-toggle="modal" data-target="#uploadModal"><i class="fa fa-upload"></i> Upload</button>
-            <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#newFileModal"><i class="fa fa-file-o"></i> Ny fil</button>
-            <button class="btn btn-success btn-sm" data-toggle="modal" data-target="#newFolderModal"><i class="fa fa-folder-o"></i> Ny mappe</button>
-        </div>
-    </div>
-    <div class="box-body"><strong>Mappe:</strong> <code class="sftp-path">/{{ $path }}</code></div>
-
-    <div class="table-responsive sftp-desktop">
-        <table class="table table-hover" style="margin-bottom:0">
-            <thead><tr><th>Navn</th><th>Størrelse</th><th>Ændret</th><th></th></tr></thead>
-            <tbody>
-            @foreach($items as $item)
-                @php $itemPath = ltrim(($path ? $path.'/' : '').$item['name'], '/'); @endphp
-                <tr>
-                    <td class="sftp-name">
-                        @if($item['type'] === 'directory')
-                            <i class="fa fa-folder text-yellow"></i> <a href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $itemPath]) }}">{{ $item['name'] }}</a>
-                        @else
-                            <i class="fa fa-file-text-o"></i> <a href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $path, 'edit' => $itemPath]) }}">{{ $item['name'] }}</a>
-                        @endif
-                    </td>
-                    <td>{{ $item['type'] === 'directory' ? '—' : number_format($item['size'] / 1024, 1, ',', '.') . ' KB' }}</td>
-                    <td>{{ $item['mtime'] ? date('d/m/Y H:i', $item['mtime']) : '—' }}</td>
-                    <td class="text-right sftp-row-actions">
-                        @if($item['type'] === 'file')<a class="btn btn-xs btn-default" href="{{ route('admin.sftp-servers.files.download', ['sftpServer' => $server->id, 'path' => $itemPath]) }}"><i class="fa fa-download"></i></a>@endif
-                        <button class="btn btn-xs btn-default" onclick="renameItem(@js($itemPath))"><i class="fa fa-pencil"></i></button>
-                        <form method="POST" action="{{ route('admin.sftp-servers.files.delete', $server) }}" style="display:inline" onsubmit="return confirm('Slet {{ addslashes($item['name']) }}?')">@csrf<input type="hidden" name="path" value="{{ $itemPath }}"><button class="btn btn-xs btn-danger"><i class="fa fa-trash"></i></button></form>
-                    </td>
-                </tr>
-            @endforeach
-            </tbody>
-        </table>
-    </div>
-
-    <div class="sftp-mobile-card-wrap">
-    @foreach($items as $item)
-        @php $itemPath = ltrim(($path ? $path.'/' : '').$item['name'], '/'); @endphp
-        <div class="sftp-mobile-card">
-            <div class="name"><i class="fa {{ $item['type'] === 'directory' ? 'fa-folder text-yellow' : 'fa-file-text-o' }}"></i> {{ $item['name'] }}</div>
-            <div class="text-muted small" style="margin-bottom:8px">{{ $item['type'] === 'directory' ? 'Mappe' : number_format($item['size'] / 1024, 1, ',', '.') . ' KB' }}</div>
-            <div class="actions">
-                @if($item['type'] === 'directory')
-                    <a class="btn btn-primary btn-sm" href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $itemPath]) }}"><i class="fa fa-folder-open"></i> Åbn</a>
-                @else
-                    <a class="btn btn-primary btn-sm" href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $path, 'edit' => $itemPath]) }}"><i class="fa fa-pencil"></i> Redigér</a>
-                    <a class="btn btn-default btn-sm" href="{{ route('admin.sftp-servers.files.download', ['sftpServer' => $server->id, 'path' => $itemPath]) }}"><i class="fa fa-download"></i></a>
-                @endif
-                <button class="btn btn-default btn-sm" onclick="renameItem(@js($itemPath))"><i class="fa fa-i-cursor"></i></button>
-                <form method="POST" action="{{ route('admin.sftp-servers.files.delete', $server) }}" style="display:inline" onsubmit="return confirm('Slet dette element?')">@csrf<input type="hidden" name="path" value="{{ $itemPath }}"><button class="btn btn-danger btn-sm"><i class="fa fa-trash"></i></button></form>
+<style>
+.nx-fm-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-field); font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.nx-fm-path a { color: var(--st-muted); text-decoration: none; padding: 2px 6px; border-radius: 6px; }
+.nx-fm-path a:hover { background: var(--st-card); color: var(--st-text); }
+.nx-fm-path span { color: var(--st-text); padding: 2px 6px; }
+.nx-fm-path i { color: var(--st-dim); font-size: 11px; }
+.nx-fm-row { grid-template-columns: minmax(0, 1fr) 110px 140px auto; }
+.nx-fm-name { display: flex !important; align-items: center; gap: 10px; color: var(--st-text) !important; text-decoration: none !important; font-weight: 600; min-width: 0; }
+.nx-fm-name i { flex: 0 0 18px; text-align: center; color: var(--st-dim); }
+.nx-fm-name i.fa-folder { color: #fbbf24; }
+.nx-fm-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-fm-name:hover span { color: var(--st-accent); }
+.nx-fm-row.is-editing { background: var(--st-accent-soft); }
+.nx-fm-editor { width: 100%; min-height: 58vh; resize: vertical; padding: 14px !important; font: 12.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace !important; tab-size: 4; white-space: pre; background: #050506 !important; color: #e4e4e7 !important; }
+@media (max-width: 900px) { .nx-fm-row { grid-template-columns: minmax(0, 1fr) auto; } .nx-fm-row > :nth-child(2), .nx-fm-row > :nth-child(3) { display: none; } .nx-fm-row--head { display: none; } }
+</style>
+<div class="nx-st nx-db nx-mg nx-nv nx-sv">
+    <div class="nx-nv-head">
+        <div class="nx-nv-id">
+            <span class="nx-nv-status {{ $server->enabled ? 'is-ok' : '' }}"><i class="fa fa-hdd-o"></i></span>
+            <div style="min-width:0">
+                <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.sftp-servers') }}">SFTP-filhåndtering</a><i class="fa fa-angle-right"></i><span>{{ $server->name }}</span></div>
+                <h1>{{ $server->name }}</h1>
+                <div class="nx-nv-meta">
+                    <span class="nx-st-mono"><i class="fa fa-plug"></i> {{ $server->username . '@' . $server->host . ':' . $server->port }}</span>
+                    <span class="nx-st-mono"><i class="fa fa-folder-o"></i> {{ $server->root_path }}</span>
+                </div>
             </div>
         </div>
-    @endforeach
+        <div class="nx-sv-actions">
+            <form method="POST" action="{{ route('admin.sftp-servers.test', $server) }}" style="margin:0">@csrf<button type="submit" class="nx-st-btn"><i class="fa fa-refresh"></i> Test forbindelse</button></form>
+            <a href="{{ route('admin.sftp-servers') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Alle servere</a>
+        </div>
     </div>
+    @include('partials.admin.flash')
+
+    <section class="nx-st-card">
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon"><i class="fa fa-folder-open"></i></span>
+            <div><h2>Filer</h2><p>{{ count($items) }} {{ count($items) === 1 ? 'element' : 'elementer' }} i mappen.</p></div>
+            <div class="nx-st-actions">
+                <button type="button" class="nx-st-btn nx-st-btn--sm" data-dlg-open="nx-fm-upload"><i class="fa fa-upload"></i> Upload</button>
+                <button type="button" class="nx-st-btn nx-st-btn--sm" data-dlg-open="nx-fm-file"><i class="fa fa-file-o"></i> Ny fil</button>
+                <button type="button" class="nx-st-btn nx-st-btn--sm" data-dlg-open="nx-fm-folder"><i class="fa fa-folder-o"></i> Ny mappe</button>
+            </div>
+        </div>
+        <div class="nx-st-card-body">
+            <nav class="nx-fm-path" aria-label="Sti">
+                <a href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id]) }}" title="Rodmappe"><i class="fa fa-home"></i></a>
+                @foreach($crumbs as $i => [$part, $to])
+                    <i class="fa fa-angle-right"></i>
+                    @if($i === count($crumbs) - 1)<span>{{ $part }}</span>@else<a href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $to]) }}">{{ $part }}</a>@endif
+                @endforeach
+            </nav>
+
+            <div class="nx-sv-rows" style="margin-top:12px">
+                <div class="nx-sv-row nx-fm-row nx-sv-row--head nx-fm-row--head"><span>Navn</span><span>Størrelse</span><span>Ændret</span><span></span></div>
+                @if($path !== '')
+                    <div class="nx-sv-row nx-fm-row">
+                        <a class="nx-fm-name" href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $parent]) }}"><i class="fa fa-level-up"></i><span>..</span></a>
+                        <span></span><span></span><span></span>
+                    </div>
+                @endif
+                @forelse($items as $item)
+                    @php $itemPath = ltrim($prefix . $item['name'], '/'); $dir = $item['type'] === 'directory'; @endphp
+                    <div @class(['nx-sv-row', 'nx-fm-row', 'is-editing' => $edit === $itemPath])>
+                        @if($dir)
+                            <a class="nx-fm-name" href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $itemPath]) }}"><i class="fa fa-folder"></i><span>{{ $item['name'] }}</span></a>
+                        @else
+                            <a class="nx-fm-name" href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $path, 'edit' => $itemPath]) }}#nx-fm-edit"><i class="fa fa-file-text-o"></i><span>{{ $item['name'] }}</span></a>
+                        @endif
+                        <small>{{ $dir ? 'Mappe' : $fmt((int) $item['size']) }}</small>
+                        <small>{{ $item['mtime'] ? date('d.m.Y H:i', $item['mtime']) : '–' }}</small>
+                        <span class="nx-sv-row-act">
+                            @unless($dir)<a class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" href="{{ route('admin.sftp-servers.files.download', ['sftpServer' => $server->id, 'path' => $itemPath]) }}" title="Hent" aria-label="Hent {{ $item['name'] }}"><i class="fa fa-download"></i></a>@endunless
+                            <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" onclick="renameItem(@js($itemPath))" title="Omdøb eller flyt" aria-label="Omdøb {{ $item['name'] }}"><i class="fa fa-pencil"></i></button>
+                            <form method="POST" action="{{ route('admin.sftp-servers.files.delete', $server) }}" onsubmit="return confirm(@js('Slet ' . $item['name'] . '?'))">@csrf<input type="hidden" name="path" value="{{ $itemPath }}"><button type="submit" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost nx-st-btn--danger" title="Slet" aria-label="Slet {{ $item['name'] }}"><i class="fa fa-trash-o"></i></button></form>
+                        </span>
+                    </div>
+                @empty
+                    <div class="nx-sv-row" style="grid-template-columns:1fr"><span class="nx-st-empty" style="border:0;background:none"><i class="fa fa-folder-o"></i>Mappen er tom.</span></div>
+                @endforelse
+            </div>
+        </div>
+    </section>
+
+    @if($edit)
+        <form method="POST" action="{{ route('admin.sftp-servers.files.save', $server) }}" class="nx-st-card" id="nx-fm-edit" style="margin-top:18px" data-nx-dirty>
+            @csrf
+            <input type="hidden" name="path" value="{{ $edit }}">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-code"></i></span>
+                <div style="min-width:0"><h2 class="nx-st-mono" style="overflow:hidden;text-overflow:ellipsis">{{ basename($edit) }}</h2><p class="nx-st-mono">/{{ $edit }}</p></div>
+                <a href="{{ route('admin.sftp-servers.files', ['sftpServer' => $server->id, 'path' => $path]) }}" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost"><i class="fa fa-times"></i> Luk</a>
+            </div>
+            <div class="nx-st-card-body">
+                <textarea class="nx-fm-editor" name="contents" spellcheck="false" aria-label="Filindhold">{{ $contents }}</textarea>
+                <p class="nx-st-hint">Tryk <kbd>Ctrl</kbd> + <kbd>S</kbd> for at gemme.</p>
+            </div>
+            <div class="nx-st-savebar">
+                <p><span class="nx-st-dot"></span><span data-nx-dirty-text="Filen har ændringer, der ikke er gemt">Ingen ændringer.</span></p>
+                <div class="nx-st-actions"><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-save"></i> Gem fil</button></div>
+            </div>
+        </form>
+    @endif
 </div>
 
-@if($edit)
-<div class="box box-success">
-    <form method="POST" action="{{ route('admin.sftp-servers.files.save', $server) }}">
+<dialog class="nx-st nx-db-dialog" id="nx-fm-upload" aria-labelledby="nx-fm-upload-t">
+    <form method="POST" enctype="multipart/form-data" action="{{ route('admin.sftp-servers.files.upload', $server) }}" class="nx-st-card">
         @csrf
-        <input type="hidden" name="path" value="{{ $edit }}">
-        <div class="box-header with-border"><h3 class="box-title"><i class="fa fa-code"></i> {{ $edit }}</h3><div class="box-tools"><button class="btn btn-success btn-sm"><i class="fa fa-save"></i> Gem fil</button></div></div>
-        <div class="box-body"><textarea class="form-control sftp-editor" name="contents" spellcheck="false">{{ $contents }}</textarea></div>
-        <div class="box-footer text-right"><button class="btn btn-success"><i class="fa fa-save"></i> Gem ændringer</button></div>
+        <input type="hidden" name="directory" value="{{ $path }}">
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon"><i class="fa fa-upload"></i></span>
+            <div><h2 id="nx-fm-upload-t">Upload fil</h2><p>Til <span class="nx-st-mono">/{{ $path }}</span>. Maks. 100 MB.</p></div>
+            <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" data-dlg-close aria-label="Luk"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="nx-st-card-body">
+            <label class="nx-st-drop"><input type="file" name="file" required><span><i class="fa fa-cloud-upload"></i> <span data-nx-file>Vælg eller træk en fil hertil</span></span></label>
+        </div>
+        <div class="nx-st-card-foot"><button type="button" class="nx-st-btn nx-st-btn--ghost" data-dlg-close>Annullér</button><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-upload"></i> Upload</button></div>
     </form>
-</div>
-@endif
+</dialog>
+@foreach([['nx-fm-file', 'create-file', 'file-o', 'Ny fil', 'Filnavn', 'fx config.cfg'], ['nx-fm-folder', 'create-folder', 'folder-o', 'Ny mappe', 'Mappenavn', 'fx resources']] as [$dlgId, $routeName, $icon, $title, $label, $ph])
+<dialog class="nx-st nx-db-dialog" id="{{ $dlgId }}" aria-labelledby="{{ $dlgId }}-t">
+    <form method="POST" action="{{ route('admin.sftp-servers.files.' . $routeName, $server) }}" class="nx-st-card" data-prefix="{{ $prefix }}">
+        @csrf
+        <input type="hidden" name="path">
+        <div class="nx-st-card-head">
+            <span class="nx-st-card-icon"><i class="fa fa-{{ $icon }}"></i></span>
+            <div><h2 id="{{ $dlgId }}-t">{{ $title }}</h2><p>I <span class="nx-st-mono">/{{ $path }}</span></p></div>
+            <button type="button" class="nx-st-btn nx-st-btn--icon nx-st-btn--ghost" data-dlg-close aria-label="Luk"><i class="fa fa-times"></i></button>
+        </div>
+        <div class="nx-st-card-body">
+            <div class="nx-st-field"><label for="{{ $dlgId }}-n">{{ $label }}</label><input id="{{ $dlgId }}-n" type="text" data-name required placeholder="{{ $ph }}" spellcheck="false" autocomplete="off"></div>
+        </div>
+        <div class="nx-st-card-foot"><button type="button" class="nx-st-btn nx-st-btn--ghost" data-dlg-close>Annullér</button><button type="submit" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-plus"></i> Opret</button></div>
+    </form>
+</dialog>
+@endforeach
 
-<div class="modal fade" id="uploadModal"><div class="modal-dialog"><div class="modal-content"><form method="POST" enctype="multipart/form-data" action="{{ route('admin.sftp-servers.files.upload', $server) }}">@csrf<div class="modal-header"><button class="close" data-dismiss="modal">&times;</button><h4>Upload fil</h4></div><div class="modal-body"><input type="hidden" name="directory" value="{{ $path }}"><input type="file" class="form-control" name="file" required><p class="help-block">Maks. 100 MB pr. upload.</p></div><div class="modal-footer"><button class="btn btn-primary"><i class="fa fa-upload"></i> Upload</button></div></form></div></div></div>
-<div class="modal fade" id="newFileModal"><div class="modal-dialog"><div class="modal-content"><form method="POST" action="{{ route('admin.sftp-servers.files.create-file', $server) }}">@csrf<div class="modal-header"><button class="close" data-dismiss="modal">&times;</button><h4>Ny fil</h4></div><div class="modal-body"><label>Filnavn</label><input class="form-control" id="newFileName" required><input type="hidden" name="path" id="newFilePath"></div><div class="modal-footer"><button class="btn btn-success" onclick="document.getElementById('newFilePath').value=@js($path ? $path.'/':'')+document.getElementById('newFileName').value">Opret</button></div></form></div></div></div>
-<div class="modal fade" id="newFolderModal"><div class="modal-dialog"><div class="modal-content"><form method="POST" action="{{ route('admin.sftp-servers.files.create-folder', $server) }}">@csrf<div class="modal-header"><button class="close" data-dismiss="modal">&times;</button><h4>Ny mappe</h4></div><div class="modal-body"><label>Mappenavn</label><input class="form-control" id="newFolderName" required><input type="hidden" name="path" id="newFolderPath"></div><div class="modal-footer"><button class="btn btn-success" onclick="document.getElementById('newFolderPath').value=@js($path ? $path.'/':'')+document.getElementById('newFolderName').value">Opret</button></div></form></div></div></div>
-
-<form id="renameForm" method="POST" action="{{ route('admin.sftp-servers.files.rename', $server) }}" style="display:none">@csrf<input name="from" id="renameFrom"><input name="to" id="renameTo"></form>
+<form id="renameForm" method="POST" action="{{ route('admin.sftp-servers.files.rename', $server) }}" hidden>@csrf<input name="from" id="renameFrom"><input name="to" id="renameTo"></form>
 @endsection
 
 @section('footer-scripts')
 @parent
+<script src="{{ asset('js/nodexa-admin-settings.js') }}?v=4" defer></script>
 <script>
 function renameItem(from) {
     var name = prompt('Nyt navn eller sti:', from);
@@ -119,5 +184,27 @@ function renameItem(from) {
     document.getElementById('renameTo').value = name;
     document.getElementById('renameForm').submit();
 }
+(function () {
+    document.querySelectorAll('[data-dlg-open]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var d = document.getElementById(b.getAttribute('data-dlg-open'));
+            d.showModal ? d.showModal() : d.setAttribute('open', '');
+            var f = d.querySelector('input[type=text]'); if (f) f.focus();
+        });
+    });
+    document.querySelectorAll('dialog [data-dlg-close]').forEach(function (b) {
+        b.addEventListener('click', function () { var d = b.closest('dialog'); d.close ? d.close() : d.removeAttribute('open'); });
+    });
+    document.querySelectorAll('form[data-prefix]').forEach(function (f) {
+        f.addEventListener('submit', function () { f.querySelector('input[name=path]').value = f.getAttribute('data-prefix') + f.querySelector('[data-name]').value.trim(); });
+    });
+    var editor = document.querySelector('.nx-fm-editor');
+    if (editor) {
+        editor.addEventListener('keydown', function (e) {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); editor.form.requestSubmit ? editor.form.requestSubmit() : editor.form.submit(); }
+            if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); var s = editor.selectionStart; editor.setRangeText('    ', s, editor.selectionEnd, 'end'); editor.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+    }
+})();
 </script>
 @endsection

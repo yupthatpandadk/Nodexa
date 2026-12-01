@@ -1,70 +1,39 @@
-<section class="box nx-minecraft-packages" aria-labelledby="nx-minecraft-title">
-    <div class="nx-minecraft-head">
-        <div>
-            <span class="nx-minecraft-kicker">Minecraft Hosting</span>
-            <h3 id="nx-minecraft-title"><i class="fa fa-cubes" aria-hidden="true"></i> Minecraft-pakker med bloknavne</h3>
-            <p>Opret Dirt, Grass, Stone, Iron, Gold, Diamond, Emerald og Obsidian uden at vælge et bestemt Egg. Kunden vælger selv Paper, Fabric, Forge osv. ved bestillingen.</p>
-        </div>
-        <span class="nx-minecraft-info"><i class="fa fa-eye-slash" aria-hidden="true"></i> Oprettes som skjulte</span>
+{{-- Minecraft block-tier package generator (included from admin/store/egg-packages). --}}
+<form method="POST" action="{{ route('admin.store.egg-packages.minecraft.generate') }}" class="nx-st-card" style="margin-bottom:18px">
+    @csrf
+    <div class="nx-st-card-head">
+        <span class="nx-st-card-icon"><i class="fa fa-cubes"></i></span>
+        <div><h2>Minecraft-pakker</h2><p>Dirt til Obsidian. Kunden vælger selv Paper, Fabric, Forge osv. ved bestillingen.</p></div>
+        <span class="nx-st-badge"><i class="fa fa-eye-slash"></i> Oprettes skjult</span>
     </div>
-
-    <form method="POST" action="{{ route('admin.store.egg-packages.minecraft.generate') }}" class="nx-minecraft-form">
-        @csrf
-
-        <div class="nx-minecraft-options">
-            <div class="nx-minecraft-automatic">
-                <strong><i class="fa fa-magic" aria-hidden="true"></i> Ingen Egg-valg nødvendigt</strong>
-                <span>Kunden vælger Minecraft-software og version, når serveren bestilles. Nodexa bruger automatisk et installeret Minecraft-server-Egg som teknisk reference ved oprettelsen af pakkerne.</span>
-                @if($minecraftDefaultEgg)
-                    <small>Teknisk standard: {{ $minecraftDefaultEgg->name }} · {{ $minecraftDefaultEgg->nest?->name }} (#{{ $minecraftDefaultEgg->id }})</small>
-                @endif
-            </div>
-            <p>CPU vises i Pterodactyl-procent (100 % ≈ én CPU-kerne). Ressourcer og priser skal passe til din faktiske nodekapacitet.</p>
-        </div>
-
-        @if(!$minecraftDefaultEgg)
-            <div class="alert alert-warning" style="margin:15px 0 0">
-                Ingen almindelige Minecraft-server-Eggs fundet i Minecraft Nest. Installér eksempelvis Paper eller Vanilla. BungeeCord og andre proxy-Eggs kan ikke bruges som standard.
-            </div>
+    <div class="nx-st-card-body">
+        @if($minecraftDefaultEgg)
+            <p class="nx-st-hint" style="margin:0 0 14px"><i class="fa fa-magic"></i> Teknisk standard-egg: <strong>{{ $minecraftDefaultEgg->name }}</strong> · {{ $minecraftDefaultEgg->nest?->name }} (#{{ $minecraftDefaultEgg->id }}). CPU er i procent, hvor 100 % ≈ én tråd.</p>
+        @else
+            <div class="nx-st-alert nx-st-alert--warn" style="margin:0 0 14px"><i class="fa fa-exclamation-triangle"></i><p>Der er intet almindeligt Minecraft-server-egg i Minecraft-nestet. Installér fx Paper eller Vanilla. Proxy-eggs som BungeeCord kan ikke bruges.</p></div>
         @endif
 
-        <div class="nx-minecraft-grid">
+        <div class="nx-ep-tiers">
             @foreach($minecraftProfiles as $tier => $profile)
-                <article class="nx-minecraft-card">
-                    <label class="nx-minecraft-card-select" for="minecraft-tier-{{ $tier }}">
-                        <input id="minecraft-tier-{{ $tier }}" type="checkbox" name="tiers[]" value="{{ $tier }}"
-                               {{ in_array($tier, old('tiers', array_keys($minecraftProfiles)), true) ? 'checked' : '' }}>
+                <div class="nx-ep-tier">
+                    <label class="nx-ep-tier-top" for="minecraft-tier-{{ $tier }}">
+                        <input id="minecraft-tier-{{ $tier }}" type="checkbox" name="tiers[]" value="{{ $tier }}" @checked(in_array($tier, old('tiers', array_keys($minecraftProfiles)), true))>
                         <span class="nx-minecraft-avatar nx-minecraft-avatar--{{ $tier }}" aria-hidden="true"></span>
-                        <span class="nx-minecraft-card-name">
-                            <strong>{{ $profile['name'] }}</strong>
-                            <small>{{ $tier === 'stone' ? 'Populær' : 'Minecraft' }}</small>
-                        </span>
+                        <span><strong>{{ $profile['name'] }}</strong>@if($tier === 'stone')<small>Populær</small>@endif</span>
                     </label>
-                    <div class="nx-minecraft-specs">
-                        <span><strong>{{ number_format($profile['memory'] / 1024, ($profile['memory'] % 1024 ? 1 : 0), ',', '.') }} GB</strong> RAM</span>
-                        <span><strong>{{ $profile['cpu'] }}%</strong> CPU</span>
-                        <span><strong>{{ $profile['disk'] / 1024 }} GB</strong> SSD</span>
+                    <div class="nx-ep-specs">
+                        <span><b>{{ number_format($profile['memory'] / 1024, ($profile['memory'] % 1024 ? 1 : 0), ',', '.') }} GB</b> RAM</span>
+                        <span><b>{{ $profile['cpu'] }}%</b> CPU</span>
+                        <span><b>{{ $profile['disk'] / 1024 }} GB</b> disk</span>
                     </div>
-                    <div class="nx-minecraft-meta">
-                        {{ $profile['databases'] }} DB · {{ $profile['backups'] }} backups · {{ $profile['allocations'] }} port{{ $profile['allocations'] === 1 ? '' : 'e' }}
-                    </div>
-                    <div class="nx-minecraft-price">
-                        <label for="minecraft-price-{{ $tier }}">Pris pr. måned (DKK)</label>
-                        <input class="form-control input-sm" id="minecraft-price-{{ $tier }}" type="number" name="prices[{{ $tier }}]"
-                               min="0.01" max="99999" step="0.01" value="{{ old('prices.'.$tier, $profile['price']) }}">
-                    </div>
-                </article>
+                    <small class="nx-ep-meta">{{ $profile['databases'] }} DB · {{ $profile['backups'] }} backups · {{ $profile['allocations'] }} {{ $profile['allocations'] === 1 ? 'port' : 'porte' }}</small>
+                    <div class="nx-sv-unit"><input id="minecraft-price-{{ $tier }}" type="number" name="prices[{{ $tier }}]" min="0.01" max="99999" step="0.01" value="{{ old('prices.' . $tier, $profile['price']) }}" aria-label="Pris for {{ $profile['name'] }}"><span>kr/md</span></div>
+                </div>
             @endforeach
         </div>
-
-        <div class="nx-minecraft-footer">
-            <div>
-                <strong><i class="fa fa-lock" aria-hidden="true"></i> Ingen automatisk offentliggørelse</strong>
-                <p>Alle nye pakker er deaktiverede. Godkend dem under Storefront & Billing, før kunderne kan bestille. Eksisterende pakker og abonnementspriser ændres ikke.</p>
-            </div>
-            <button type="submit" class="btn btn-primary" {{ !$minecraftDefaultEgg ? 'disabled' : '' }}>
-                <i class="fa fa-plus-circle" aria-hidden="true"></i> Opret valgte Minecraft-pakker
-            </button>
-        </div>
-    </form>
-</section>
+    </div>
+    <div class="nx-st-card-foot">
+        <span class="nx-st-hint" style="margin:0"><i class="fa fa-lock"></i> Godkend pakkerne under Storefront, før kunderne kan bestille. Eksisterende pakker ændres ikke.</span>
+        <button type="submit" class="nx-st-btn nx-st-btn--primary" @disabled(! $minecraftDefaultEgg)><i class="fa fa-plus-circle"></i> Opret valgte pakker</button>
+    </div>
+</form>
