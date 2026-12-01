@@ -40,13 +40,29 @@ elif [[ -n "$SERVER_IP" && "$DNS_IP" != "$SERVER_IP" ]]; then
     warn "$FQDN peger på $DNS_IP, men serveren ser ud til at være $SERVER_IP (fint hvis du bruger en proxy)."
 fi
 
-log "Installerer ntfy fra den officielle pakke-kilde..."
-apt-get install -y curl gpg ca-certificates >/dev/null
+log "Installerer ntfy fra den officielle pakke-kilde (archive.ntfy.sh)..."
+apt-get install -y curl ca-certificates >/dev/null
+ARCH="$(dpkg --print-architecture)"
+# The old archive.heckel.io repository has been retired; remove any leftovers.
+rm -f /etc/apt/sources.list.d/archive.heckel.io.list /etc/apt/keyrings/archive.heckel.io.gpg
 install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://archive.heckel.io/apt/pubkey.txt | gpg --dearmor --yes -o /etc/apt/keyrings/archive.heckel.io.gpg
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/archive.heckel.io.gpg] https://archive.heckel.io/apt debian main" > /etc/apt/sources.list.d/archive.heckel.io.list
-apt-get update -y >/dev/null
-apt-get install -y ntfy >/dev/null
+if curl -fsSL -o /etc/apt/keyrings/ntfy.gpg https://archive.ntfy.sh/apt/keyring.gpg; then
+    echo "deb [arch=$ARCH signed-by=/etc/apt/keyrings/ntfy.gpg] https://archive.ntfy.sh/apt stable main" > /etc/apt/sources.list.d/ntfy.list
+    apt-get update -y >/dev/null || true
+    apt-get install -y ntfy >/dev/null || warn "Installation fra pakke-kilden fejlede, prøver GitHub..."
+else
+    warn "Kunne ikke hente nøglen fra archive.ntfy.sh, prøver GitHub..."
+    rm -f /etc/apt/keyrings/ntfy.gpg /etc/apt/sources.list.d/ntfy.list
+fi
+if ! command -v ntfy >/dev/null; then
+    DEB_URL="$(curl -fsSL https://api.github.com/repos/binwiederhier/ntfy/releases/latest \
+        | grep -oE "https://[^\"]+_linux_${ARCH}\.deb" | head -1 || true)"
+    [[ -n "$DEB_URL" ]] || die "Kunne ikke finde ntfy til $ARCH. Tjek serverens internet/DNS (fx: ping github.com)."
+    TMP_DEB="$(mktemp --suffix=.deb)"
+    curl -fsSL -o "$TMP_DEB" "$DEB_URL" || die "Kunne ikke hente $DEB_URL"
+    apt-get install -y "$TMP_DEB" >/dev/null || die "ntfy-pakken kunne ikke installeres."
+    rm -f "$TMP_DEB"
+fi
 command -v ntfy >/dev/null || die "ntfy blev ikke installeret."
 
 log "Skriver /etc/ntfy/server.yml..."
