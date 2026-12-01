@@ -144,7 +144,9 @@ fun AppRoot(app: AppState) {
             composable("admin/tickets") { AdminTicketsScreen(app, back = { nav.popBackStack() }, open = { nav.navigate("admin/ticket/$it") }) }
             composable("admin/ticket/{id}") { AdminTicketScreen(app, it.arguments?.getString("id")?.toIntOrNull() ?: 0, back = { nav.popBackStack() }) }
 
-            composable("account") { AccountScreen(app) }
+            composable("account") { AccountScreen(app, go = { r -> nav.navigate(r) }) }
+            composable("account/settings") { AccountSettingsScreen(app, back = { nav.popBackStack() }) }
+            composable("account/keys") { ApiKeysScreen(app, back = { nav.popBackStack() }) }
         }
     }
 }

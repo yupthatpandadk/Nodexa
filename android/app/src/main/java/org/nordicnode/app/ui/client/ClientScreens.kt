@@ -72,8 +72,8 @@ fun ClientHomeScreen(app: AppState, go: (String) -> Unit) {
                 Text("Her er et overblik over din konto.", color = NN.Muted)
             }
             if (!d.bool("two_factor")) item {
-                ListRow("Slå totrinsbekræftelse til", "Beskyt din konto med 2FA på hjemmesiden.", Icons.Default.Security, NN.Warn) {
-                    uri.openUri("${app.api.baseUrl}/account")
+                ListRow("Slå totrinsbekræftelse til", "Beskyt din konto med en kode fra din telefon.", Icons.Default.Security, NN.Warn) {
+                    go("account/settings")
                 }
             }
             item {
