@@ -126,6 +126,16 @@ private fun NotificationSettings(app: AppState) {
                 unrestricted = power?.isIgnoringBatteryOptimizations(context.packageName) == true
                 onPauseOrDispose { }
             }
+            if (instant) {
+                Text("Android kræver en notifikation, mens forbindelsen er åben. Du kan skjule den uden at slå øjeblikkelige notifikationer fra.", color = NN.Dim, fontSize = 12.sp)
+                androidx.compose.material3.TextButton(onClick = {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, org.nordicnode.app.data.Notifier.CHANNEL_CONNECTION))
+                    }
+                }) { Text("Skjul \"NordicNode er forbundet\"") }
+            }
             if (instant && !unrestricted) {
                 Text("Telefonen kan lukke forbindelsen for at spare strøm. Tillad NordicNode at køre i baggrunden for at være sikker.", color = NN.Warn, fontSize = 12.sp)
                 androidx.compose.material3.TextButton(onClick = {

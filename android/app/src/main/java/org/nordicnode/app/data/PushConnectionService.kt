@@ -59,7 +59,6 @@ class PushConnectionService : Service() {
             .setContentTitle("NordicNode er forbundet")
             .setContentText("Øjeblikkelige notifikationer er slået til.")
             .setPriority(NotificationCompat.PRIORITY_MIN)
-            .setOngoing(true)
             .setShowWhen(false)
             .setContentIntent(open)
             .build()

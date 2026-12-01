@@ -38,11 +38,20 @@ object Notifier {
     )
     const val CHANNEL_CONNECTION = "connection"
 
+    /** Android channel id for a notification category (pop-up / heads-up enabled). */
+    fun channelFor(category: String) = "${category}_alert"
+
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
+        // v1 channels were "default" importance (no pop-up). Importance cannot be raised
+        // on an existing channel, so they are replaced by new high-importance channels.
+        categories.forEach { (id, _, _) -> manager.deleteNotificationChannel(id) }
         categories.forEach { (id, name, description) ->
-            manager.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_DEFAULT).apply { this.description = description })
+            manager.createNotificationChannel(NotificationChannel(channelFor(id), name, NotificationManager.IMPORTANCE_HIGH).apply {
+                this.description = description
+                enableVibration(true)
+            })
         }
         manager.createNotificationChannel(NotificationChannel(CHANNEL_CONNECTION, "Forbindelse", NotificationManager.IMPORTANCE_MIN).apply {
             description = "Holder forbindelsen åben til øjeblikkelige notifikationer. Du kan skjule denne kanal."
@@ -81,7 +90,10 @@ object Notifier {
             if (route != null) putExtra(EXTRA_ROUTE, route)
         }
         val pending = PendingIntent.getActivity(context, key.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        val notification = NotificationCompat.Builder(context, category)
+        val notification = NotificationCompat.Builder(context, channelFor(category))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setSmallIcon(R.drawable.ic_stat_nordicnode)
             .setColor(org.nordicnode.app.ui.theme.NN.Accent.let { android.graphics.Color.argb((it.alpha * 255).toInt(), (it.red * 255).toInt(), (it.green * 255).toInt(), (it.blue * 255).toInt()) })
             .setContentTitle(title)
