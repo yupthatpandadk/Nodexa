@@ -41,18 +41,21 @@ class DiscordClient
             : ['exception' => get_class($result), 'message' => $result->getMessage()]);
     }
 
-    private static function safe(array $message): array
+    private static function safe(array $message, array $pingUsers = []): array
     {
-        // Never ping @everyone, roles or users from panel content.
+        // Never ping @everyone or roles. Users only when explicitly named (giveaway winners).
         $message['allowed_mentions'] = ['parse' => []];
+        if ($pingUsers) {
+            $message['allowed_mentions']['users'] = array_values(array_slice($pingUsers, 0, 100));
+        }
 
         return $message;
     }
 
-    public function send(string $channelId, array $message): ?array
+    public function send(string $channelId, array $message, array $pingUsers = []): ?array
     {
         try {
-            $response = $this->bot()->post("/channels/$channelId/messages", self::safe($message));
+            $response = $this->bot()->post("/channels/$channelId/messages", self::safe($message, $pingUsers));
             if ($response->successful()) {
                 return $response->json();
             }
@@ -76,6 +79,22 @@ class DiscordClient
             return $this->send((string) $channel->json('id'), $message) !== null;
         } catch (\Throwable $e) {
             $this->log('DM', $e);
+
+            return false;
+        }
+    }
+
+    public function edit(string $channelId, string $messageId, array $message): bool
+    {
+        try {
+            $response = $this->bot()->patch("/channels/$channelId/messages/$messageId", self::safe($message));
+            if (!$response->successful()) {
+                $this->log('message edit', $response);
+            }
+
+            return $response->successful();
+        } catch (\Throwable $e) {
+            $this->log('message edit', $e);
 
             return false;
         }

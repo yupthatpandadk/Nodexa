@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Services\Nodexa\Discord\DiscordClient;
 use Pterodactyl\Services\Nodexa\Discord\DiscordCommands;
+use Pterodactyl\Services\Nodexa\Discord\DiscordGiveaways;
 use Pterodactyl\Services\Nodexa\Discord\DiscordNotifier;
 use Pterodactyl\Services\Nodexa\Discord\DiscordSettings;
 use Pterodactyl\Services\Nodexa\NodexaEventService;
@@ -126,5 +127,79 @@ class DiscordController extends Controller
         \Illuminate\Support\Facades\Artisan::call('nodexa:discord:sync-roles');
 
         return back()->with('success', trim(\Illuminate\Support\Facades\Artisan::output()) ?: 'Roller synkroniseret.');
+    }
+
+    // ------------------------------------------------------------------ giveaways
+
+    public function giveaways(Request $request): View
+    {
+        $this->ownerOnly($request);
+        $ready = \Illuminate\Support\Facades\Schema::hasTable('nodexa_discord_giveaways');
+
+        return view('admin.discord.giveaways', [
+            'ready' => $ready,
+            'botReady' => $this->settings->ready(),
+            'defaultChannel' => $this->settings->get('giveaway_channel_id') ?: $this->settings->get('staff_channel_id'),
+            'giveaways' => $ready ? DB::table('nodexa_discord_giveaways as g')
+                ->select('g.*')
+                ->selectSub(fn ($q) => $q->from('nodexa_discord_giveaway_entries')->whereColumn('giveaway_id', 'g.id')->selectRaw('count(*)'), 'entries')
+                ->orderByRaw("g.status = 'running' desc")->orderByDesc('g.id')->limit(50)->get() : collect(),
+            'winners' => $ready ? DB::table('nodexa_discord_giveaway_entries as e')->leftJoin('users as u', 'u.id', '=', 'e.user_id')
+                ->where('e.won', true)->get(['e.giveaway_id', 'e.username', 'e.discord_id', 'e.credited_at', 'u.email'])->groupBy('giveaway_id') : collect(),
+        ]);
+    }
+
+    public function giveawayStore(Request $request, DiscordGiveaways $giveaways): RedirectResponse
+    {
+        $this->ownerOnly($request);
+        if (!$this->settings->ready()) {
+            return back()->withErrors(['discord' => 'Sæt botten op og slå den til først.'])->withInput();
+        }
+        $data = $request->validate([
+            'prize' => 'required|string|max:200',
+            'description' => 'nullable|string|max:1500',
+            'winners' => 'required|integer|min:1|max:50',
+            'credit' => 'nullable|numeric|min:0|max:100000',
+            'requirement' => 'required|in:' . implode(',', array_keys(DiscordGiveaways::REQUIREMENTS)),
+            'channel_id' => ['nullable', 'regex:/^\d{15,22}$/'],
+            'duration' => 'required|integer|min:1|max:43200',
+            'unit' => 'required|in:minutes,hours,days',
+        ], ['channel_id.regex' => 'Kanal-id skal kun være tal.']);
+
+        $minutes = (int) $data['duration'] * ['minutes' => 1, 'hours' => 60, 'days' => 1440][$data['unit']];
+        if ($minutes > 60 * 24 * 30) {
+            return back()->withErrors(['duration' => 'En giveaway kan højst vare 30 dage.'])->withInput();
+        }
+        $data['ends_at'] = now()->addMinutes($minutes);
+        if (!empty($data['channel_id'])) {
+            $this->settings->save(['giveaway_channel_id' => $data['channel_id']]);
+        }
+        $result = $giveaways->create($data + ['channel_id' => null], $request->user()->id);
+
+        return $result['ok'] ? back()->with('success', $result['message']) : back()->withErrors(['discord' => $result['message']])->withInput();
+    }
+
+    public function giveawayEnd(Request $request, DiscordGiveaways $giveaways, int $id): RedirectResponse
+    {
+        $this->ownerOnly($request);
+        $giveaways->end($id);
+
+        return back()->with('success', 'Giveawayen er afsluttet, og vinderne er trukket.');
+    }
+
+    public function giveawayReroll(Request $request, DiscordGiveaways $giveaways, int $id): RedirectResponse
+    {
+        $this->ownerOnly($request);
+        $result = $giveaways->reroll($id);
+
+        return $result['ok'] ? back()->with('success', $result['message']) : back()->withErrors(['discord' => $result['message']]);
+    }
+
+    public function giveawayCancel(Request $request, DiscordGiveaways $giveaways, int $id): RedirectResponse
+    {
+        $this->ownerOnly($request);
+        $giveaways->cancel($id, $request->user()->id);
+
+        return back()->with('success', 'Giveawayen er aflyst.');
     }
 }

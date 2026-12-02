@@ -212,6 +212,13 @@ class DiscordCommands
 
     public function component(array $i): array
     {
+        // Giveaways decide for themselves whether a linked account is needed.
+        if (preg_match('/^giveaway:(join|leave):(\d+)$/', (string) ($i['data']['custom_id'] ?? ''), $g)) {
+            $giveaways = app(DiscordGiveaways::class);
+
+            return $g[1] === 'join' ? $giveaways->join($i, (int) $g[2]) : $giveaways->leave($i, (int) $g[2]);
+        }
+
         $user = $this->account($i);
         if (!$user) {
             return $this->notLinked();

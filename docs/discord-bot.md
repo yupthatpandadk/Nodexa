@@ -16,6 +16,8 @@ alive. Set it up under **Admin → Discord Bot** (owner only).
 | Staff | New tickets and customer replies posted to a staff channel with **Svar**, **Luk** and **Åbn** |
 | Staff | Alerts for paid orders/invoices/add-ons, delivered servers/VPS/CFX keys, nodes going offline/online and status incidents |
 
+| Staff | **Giveaways** (Admin → Discord Bot → Giveaways): a message with a **Deltag** button, automatic draw, optional Wallet credit per winner, re-draw and cancel |
+
 Every reply to a slash command is only visible to the person who used it.
 
 ## Identity and permissions
@@ -58,3 +60,20 @@ The Customer role is also re-checked every hour by
 
 The existing *Discord webhook* under Support → Settings keeps working; the bot
 is a richer alternative with buttons.
+
+## Giveaways
+
+Start one under **Admin → Discord Bot → Giveaways**: prize, optional description,
+optional Wallet credit per winner, number of winners, duration (up to 30 days),
+who can join and the channel.
+
+- **Who can join:** everyone, only members with a linked account (default), or
+  only customers with an active service (checked again at the draw).
+- Members press **Deltag** (and can leave again). The participant count on the
+  message updates by itself.
+- When the time is up, `php artisan nodexa:discord:giveaways` (runs every minute)
+  draws winners at random with `random_int`, edits the message, pings only the
+  winners, credits their Wallet (once per giveaway and user) and sends them a
+  website notification.
+- **Afslut nu** draws immediately, **Træk ny vinder** re-draws one winner among
+  the remaining entries, and **Aflys** cancels without a winner.

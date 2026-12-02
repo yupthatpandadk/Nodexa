@@ -11,6 +11,11 @@ Route::get('/discord', [Admin\DiscordController::class, 'index'])->name('admin.d
 Route::post('/discord', [Admin\DiscordController::class, 'save'])->middleware('throttle:10,1')->name('admin.discord.save');
 Route::post('/discord/commands', [Admin\DiscordController::class, 'register'])->middleware('throttle:5,1')->name('admin.discord.commands');
 Route::post('/discord/test', [Admin\DiscordController::class, 'test'])->middleware('throttle:5,1')->name('admin.discord.test');
+Route::get('/discord/giveaways', [Admin\DiscordController::class, 'giveaways'])->name('admin.discord.giveaways');
+Route::post('/discord/giveaways', [Admin\DiscordController::class, 'giveawayStore'])->middleware('throttle:10,1')->name('admin.discord.giveaways.store');
+Route::post('/discord/giveaways/{id}/end', [Admin\DiscordController::class, 'giveawayEnd'])->whereNumber('id')->middleware('throttle:10,1')->name('admin.discord.giveaways.end');
+Route::post('/discord/giveaways/{id}/reroll', [Admin\DiscordController::class, 'giveawayReroll'])->whereNumber('id')->middleware('throttle:10,1')->name('admin.discord.giveaways.reroll');
+Route::post('/discord/giveaways/{id}/cancel', [Admin\DiscordController::class, 'giveawayCancel'])->whereNumber('id')->middleware('throttle:10,1')->name('admin.discord.giveaways.cancel');
 Route::post('/discord/roles', [Admin\DiscordController::class, 'syncRoles'])->middleware('throttle:3,1')->name('admin.discord.roles');
 
 // Nodexa Proxmox VE (owner-only, read-only inventory)
