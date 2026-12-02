@@ -127,3 +127,10 @@ html[data-nodexa-theme] .cta {background:var(--card);border-color:var(--line2);}
 html[data-nodexa-theme] .pill {background:var(--surface);}
 html[data-nodexa-theme] .navGroup a::after {background:linear-gradient(90deg,var(--nodexa-theme-accent),var(--nodexa-theme-secondary));}
 html[data-nodexa-theme] .input:focus {border-color:var(--nodexa-theme-accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--nodexa-theme-accent) 15%,transparent);}
+
+/* Legacy modal portals render outside the React shell. */
+html[data-nodexa-site-managed='1'] .nodexa-modal-panel {
+    background: var(--nodexa-panel-card);
+    border: 1px solid var(--nodexa-panel-border);
+    border-radius: 14px;
+}

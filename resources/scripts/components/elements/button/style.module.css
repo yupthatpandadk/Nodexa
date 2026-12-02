@@ -71,3 +71,11 @@
         @apply bg-red-600/75 text-red-50/75;
     }
 }
+
+:global(html[data-nodexa-site-managed='1']) .button {
+    border-radius: 8px;
+}
+
+:global(html[data-nodexa-site-managed='1']) .primary.secondary:not(:disabled):is(:hover, :active) {
+    color: var(--nx-on-accent);
+}

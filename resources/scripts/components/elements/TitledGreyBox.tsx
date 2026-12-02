@@ -2,6 +2,7 @@ import React, { memo } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconProp } from '@fortawesome/fontawesome-svg-core';
 import tw from 'twin.macro';
+import styled from 'styled-components/macro';
 import isEqual from 'react-fast-compare';
 
 interface Props {
@@ -11,8 +12,23 @@ interface Props {
     children: React.ReactNode;
 }
 
+const Box = styled.div`
+    ${tw`rounded shadow-md bg-neutral-700`};
+
+    html[data-nodexa-site-managed='1'] & {
+        border: 1px solid var(--nodexa-panel-border);
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: none;
+
+        & > :first-child {
+            border-color: var(--nodexa-panel-border);
+        }
+    }
+`;
+
 const TitledGreyBox = ({ icon, title, children, className }: Props) => (
-    <div css={tw`rounded shadow-md bg-neutral-700`} className={className}>
+    <Box className={className}>
         <div css={tw`bg-neutral-900 rounded-t p-3 border-b border-black`}>
             {typeof title === 'string' ? (
                 <p css={tw`text-sm uppercase`}>
@@ -24,7 +40,7 @@ const TitledGreyBox = ({ icon, title, children, className }: Props) => (
             )}
         </div>
         <div css={tw`p-3`}>{children}</div>
-    </div>
+    </Box>
 );
 
 export default memo(TitledGreyBox, isEqual);
