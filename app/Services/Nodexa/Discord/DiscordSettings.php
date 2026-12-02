@@ -17,7 +17,7 @@ class DiscordSettings
 
     public const FIELDS = [
         'enabled', 'application_id', 'public_key', 'bot_token', 'client_secret',
-        'guild_id', 'staff_channel_id', 'customer_role_id', 'auto_join', 'alerts',
+        'guild_id', 'staff_channel_id', 'customer_role_id', 'auto_join', 'alerts', 'giveaway_channel_id',
     ];
 
     /** Staff-channel alert groups an owner can switch on or off. */

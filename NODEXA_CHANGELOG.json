@@ -1,6 +1,20 @@
 {
-  "latest": "1.23.0",
+  "latest": "1.24.0",
   "releases": [
+    {
+      "version": "1.24.0",
+      "date": "2026-12-02",
+      "type": "feature",
+      "title": "Giveaways i Discord-botten",
+      "changes": [
+        "Ny side Admin → Discord Bot → Giveaways: start en giveaway med præmie, varighed, antal vindere og kanal.",
+        "Medlemmer trykker på Deltag i Discord og kan forlade igen. Antallet af deltagere opdateres på beskeden.",
+        "Vælg om alle, kun forbundne konti eller kun kunder med en aktiv tjeneste kan deltage.",
+        "Vinderne trækkes automatisk og tilfældigt, når tiden er gået. Kun vinderne bliver pinget.",
+        "Valgfri Wallet-kredit pr. vinder udbetales automatisk, og vinderen får en notifikation på hjemmesiden og som DM.",
+        "Afslut nu, træk en ny vinder eller aflys fra admin-panelet."
+      ]
+    },
     {
       "version": "1.23.0",
       "date": "2026-12-01",

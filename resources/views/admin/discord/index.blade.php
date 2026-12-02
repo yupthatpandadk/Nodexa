@@ -20,6 +20,7 @@
             <h1>Discord Bot</h1>
             <p>Kunder styrer servere, ser konto og skriver tickets fra Discord. Staff får alarmer og svarer på tickets direkte fra en kanal.</p>
         </div>
+        <a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.discord.giveaways') }}" style="align-self:center;margin-left:auto;margin-right:10px"><i class="fa fa-gift"></i> Giveaways</a>
         <span class="nx-mg-pill nx-mg-pill--{{ $state[1] }}" style="align-self:center"><span class="nx-mg-dot is-{{ $state[1] === 'good' ? 'ok' : ($state[1] === 'mute' ? '' : 'warn') }}"></span> {{ $state[0] }}</span>
     </div>
 

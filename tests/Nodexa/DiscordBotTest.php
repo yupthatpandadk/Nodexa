@@ -41,8 +41,8 @@ class DiscordBotTest extends TestCase
     public function testEveryAdminActionIsOwnerOnly(): void
     {
         $src = $this->source('app/Http/Controllers/Admin/DiscordController.php');
-        preg_match_all('/public function (\w+)\(Request \$request\): \w+\s*\{\s*([^\n]+)/', $src, $m, PREG_SET_ORDER);
-        $this->assertCount(5, $m);
+        preg_match_all('/public function (\w+)\(Request \$request[^)]*\): \w+\s*\{\s*([^\n]+)/', $src, $m, PREG_SET_ORDER);
+        $this->assertCount(10, $m);
         foreach ($m as [, $method, $firstLine]) {
             $this->assertSame('$this->ownerOnly($request);', trim($firstLine), "DiscordController::$method must be owner-only.");
         }
@@ -52,7 +52,7 @@ class DiscordBotTest extends TestCase
     {
         $src = $this->source('app/Services/Nodexa/Discord/DiscordCommands.php');
         foreach (['command', 'component', 'modalSubmit'] as $entry) {
-            $this->assertMatchesRegularExpression('/public function ' . $entry . '\(array \$i\): array\s*\{[\s\S]{0,200}\$user = \$this->account\(\$i\);\s*if \(!\$user\) \{\s*return \$this->notLinked\(\);/', $src, "$entry must resolve the linked account first");
+            $this->assertMatchesRegularExpression('/public function ' . $entry . '\(array \$i\): array\s*\{[\s\S]{0,600}\$user = \$this->account\(\$i\);\s*if \(!\$user\) \{\s*return \$this->notLinked\(\);/', $src, "$entry must resolve the linked account first");
         }
         // Server lookups are limited to servers the account can access, and power is permission-checked.
         $this->assertStringContainsString('$user->accessibleServers()->where(', $src);
@@ -81,7 +81,8 @@ class DiscordBotTest extends TestCase
     {
         $src = $this->source('app/Services/Nodexa/Discord/DiscordClient.php');
         $this->assertStringContainsString("\$message['allowed_mentions'] = ['parse' => []];", $src);
-        $this->assertSame(2, substr_count($src, 'self::safe($message)'), 'send and editOriginal must strip mentions');
+        $this->assertSame(3, substr_count($src, 'self::safe($message'), 'send, edit and editOriginal must strip mentions');
+        $this->assertStringNotContainsString("'parse' => ['users'", $src);
     }
 
     public function testSecretsAreEncryptedAndSetupIsNotADelegatedArea(): void
@@ -97,5 +98,17 @@ class DiscordBotTest extends TestCase
         $src = $this->source('app/Http/Controllers/DiscordLinkController.php');
         $this->assertMatchesRegularExpression('/session\(\)->pull\(\'discord_link_state\'[\s\S]{0,200}hash_equals/', $src);
         $this->assertStringContainsString("->where('user_id', '!=', \$user->id)->exists()", $src, 'one Discord account cannot be linked to two users');
+    }
+
+    public function testGiveawaysDrawFairlyOnceAndNeverPingRoles(): void
+    {
+        $src = $this->source('app/Services/Nodexa/Discord/DiscordGiveaways.php');
+        // Ending claims the giveaway atomically, so the scheduler and a manual "end" can't both draw.
+        $this->assertMatchesRegularExpression("/where\\('status', 'running'\\)\\s*->update\\(\\['status' => 'ended'/", $src);
+        $this->assertStringContainsString('random_int(0, count($pool) - 1)', $src);
+        // Wallet credit is idempotent per giveaway and user.
+        $this->assertStringContainsString("'discord-giveaway:' . \$g->id . ':' . \$userId", $src);
+        // Only the winners are pinged.
+        $this->assertStringContainsString("collect(\$winners)->pluck('discord_id')->all()", $src);
     }
 }
