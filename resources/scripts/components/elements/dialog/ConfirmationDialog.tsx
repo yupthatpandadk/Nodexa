@@ -1,6 +1,6 @@
 import React from 'react';
 import { Dialog, RenderDialogProps } from './';
-import { Button } from '@/components/elements/button/index';
+import { Btn } from '@/components/server/v3ui';
 
 type ConfirmationProps = Omit<RenderDialogProps, 'description' | 'children'> & {
     children: React.ReactNode;
@@ -8,13 +8,17 @@ type ConfirmationProps = Omit<RenderDialogProps, 'description' | 'children'> & {
     onConfirmed: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
 };
 
-export default ({ confirm = 'Okay', children, onConfirmed, ...props }: ConfirmationProps) => {
+export default ({ confirm = 'OK', children, onConfirmed, ...props }: ConfirmationProps) => {
     return (
         <Dialog {...props} description={typeof children === 'string' ? children : undefined}>
             {typeof children !== 'string' && children}
             <Dialog.Footer>
-                <Button.Text onClick={props.onClose}>Cancel</Button.Text>
-                <Button.Danger onClick={onConfirmed}>{confirm}</Button.Danger>
+                <Btn $variant={'soft'} onClick={props.onClose}>
+                    Annullér
+                </Btn>
+                <Btn $variant={'danger'} onClick={onConfirmed}>
+                    {confirm}
+                </Btn>
             </Dialog.Footer>
         </Dialog>
     );

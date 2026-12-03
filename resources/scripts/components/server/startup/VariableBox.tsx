@@ -1,22 +1,61 @@
 import React, { memo, useState } from 'react';
 import { ServerEggVariable } from '@/api/server/types';
-import TitledGreyBox from '@/components/elements/TitledGreyBox';
+import styled from 'styled-components/macro';
+import { c, Pill, PickList, TextInput } from '@/components/server/v3ui';
 import { usePermissions } from '@/plugins/usePermissions';
 import InputSpinner from '@/components/elements/InputSpinner';
-import Input from '@/components/elements/Input';
 import Switch from '@/components/elements/Switch';
 import { debounce } from 'debounce';
 import updateStartupVariable from '@/api/server/updateStartupVariable';
 import useFlash from '@/plugins/useFlash';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import getServerStartup from '@/api/swr/getServerStartup';
-import Select from '@/components/elements/Select';
 import isEqual from 'react-fast-compare';
 import { ServerContext } from '@/state/server';
 
 interface Props {
     variable: ServerEggVariable;
 }
+
+const Box = styled.div`
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid ${c.border};
+    background: ${c.card};
+
+    & .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    & .name {
+        font-size: 14px;
+        font-weight: 600;
+        color: ${c.text};
+    }
+
+    & .desc {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: ${c.muted};
+        word-break: break-word;
+    }
+
+    & .env {
+        justify-self: start;
+        padding: 2px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+        color: ${c.dim};
+        background: ${c.bg};
+    }
+`;
 
 const VariableBox = ({ variable }: Props) => {
     const FLASH_KEY = `server:startup:${variable.envVariable}`;
@@ -56,80 +95,63 @@ const VariableBox = ({ variable }: Props) => {
     );
     const isStringSwitch = variable.rules.some((v) => v === 'string');
     const selectValues = variable.rules.find((v) => v.startsWith('in:'))?.split(',') || [];
+    const [picked, setPicked] = useState<string>(variable.serverValue ?? variable.defaultValue ?? '');
+
+    const locked = !canEdit || !variable.isEditable;
 
     return (
-        <TitledGreyBox
-            title={
-                <p className='text-sm uppercase'>
-                    {!variable.isEditable && (
-                        <span className='bg-neutral-700 text-xs py-1 px-2 rounded-full mr-2 mb-1'>Read Only</span>
-                    )}
-                    {variable.name}
-                </p>
-            }
-        >
-            <FlashMessageRender byKey={FLASH_KEY} className='mb-2 md:mb-4' />
+        <Box>
+            <div className={'head'}>
+                <span className={'name'}>{variable.name}</span>
+                {!variable.isEditable && <Pill $tone={'mute'}>Skrivebeskyttet</Pill>}
+            </div>
+            <FlashMessageRender byKey={FLASH_KEY} className='mb-2' />
             <InputSpinner visible={loading}>
                 {useSwitch ? (
-                    <>
-                        <Switch
-                            readOnly={!canEdit || !variable.isEditable}
-                            name={variable.envVariable}
-                            defaultChecked={
-                                isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1'
-                            }
-                            onChange={() => {
-                                if (canEdit && variable.isEditable) {
-                                    if (isStringSwitch) {
-                                        setVariableValue(variable.serverValue === 'true' ? 'false' : 'true');
-                                    } else {
-                                        setVariableValue(variable.serverValue === '1' ? '0' : '1');
-                                    }
+                    <Switch
+                        readOnly={locked}
+                        name={variable.envVariable}
+                        label={(isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1') ? 'Til' : 'Fra'}
+                        defaultChecked={isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1'}
+                        onChange={() => {
+                            if (!locked) {
+                                if (isStringSwitch) {
+                                    setVariableValue(variable.serverValue === 'true' ? 'false' : 'true');
+                                } else {
+                                    setVariableValue(variable.serverValue === '1' ? '0' : '1');
                                 }
-                            }}
-                        />
-                    </>
+                            }
+                        }}
+                    />
+                ) : selectValues.length > 0 ? (
+                    <PickList
+                        label={variable.name}
+                        disabled={locked}
+                        value={picked}
+                        onChange={(value) => {
+                            setPicked(value);
+                            setVariableValue(value);
+                        }}
+                        options={selectValues.map((v) => ({ value: v.replace('in:', ''), label: v.replace('in:', '') }))}
+                    />
                 ) : (
-                    <>
-                        {selectValues.length > 0 ? (
-                            <>
-                                <Select
-                                    onChange={(e) => setVariableValue(e.target.value)}
-                                    name={variable.envVariable}
-                                    defaultValue={variable.serverValue ?? variable.defaultValue}
-                                    disabled={!canEdit || !variable.isEditable}
-                                >
-                                    {selectValues.map((selectValue) => (
-                                        <option
-                                            key={selectValue.replace('in:', '')}
-                                            value={selectValue.replace('in:', '')}
-                                        >
-                                            {selectValue.replace('in:', '')}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </>
-                        ) : (
-                            <>
-                                <Input
-                                    onKeyUp={(e) => {
-                                        if (canEdit && variable.isEditable) {
-                                            setVariableValue(e.currentTarget.value);
-                                        }
-                                    }}
-                                    readOnly={!canEdit || !variable.isEditable}
-                                    name={variable.envVariable}
-                                    defaultValue={variable.serverValue ?? ''}
-                                    placeholder={variable.defaultValue}
-                                />
-                            </>
-                        )}
-                    </>
+                    <TextInput
+                        onKeyUp={(e) => {
+                            if (!locked) {
+                                setVariableValue(e.currentTarget.value);
+                            }
+                        }}
+                        readOnly={locked}
+                        name={variable.envVariable}
+                        defaultValue={variable.serverValue ?? ''}
+                        placeholder={variable.defaultValue}
+                        style={locked ? { opacity: 0.65 } : undefined}
+                    />
                 )}
             </InputSpinner>
-
-            <p className='mt-1 text-xs text-neutral-300'>{variable.description}</p>
-        </TitledGreyBox>
+            {variable.description && <p className={'desc'}>{variable.description}</p>}
+            <code className={'env'}>{variable.envVariable}</code>
+        </Box>
     );
 };
 

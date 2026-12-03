@@ -1,5 +1,8 @@
 import React from 'react';
-import TitledGreyBox from '@/components/elements/TitledGreyBox';
+import styled from 'styled-components/macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCog, faExternalLinkAlt, faInfoCircle, faKey, faTerminal } from '@fortawesome/free-solid-svg-icons';
+import { Btn, c, Field, InfoRow, Notice, Page, PageHeader, SectionCard, TextInput } from '@/components/server/v3ui';
 import { ServerContext } from '@/state/server';
 import { useStoreState } from 'easy-peasy';
 import RenameServerBox from '@/components/server/settings/RenameServerBox';
@@ -7,14 +10,32 @@ import FlashMessageRender from '@/components/FlashMessageRender';
 import Can from '@/components/elements/Can';
 import ReinstallServerBox from '@/components/server/settings/ReinstallServerBox';
 import MinecraftEggSwitcher from '@/components/server/settings/MinecraftEggSwitcher';
-import tw from 'twin.macro';
-import Input from '@/components/elements/Input';
-import Label from '@/components/elements/Label';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import isEqual from 'react-fast-compare';
 import CopyOnClick from '@/components/elements/CopyOnClick';
 import { ip } from '@/lib/formatters';
-import { Button } from '@/components/elements/button/index';
+
+const Cols = styled.div`
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 1024px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+    }
+
+    & .col {
+        display: grid;
+        gap: 14px;
+        min-width: 0;
+    }
+`;
+
+const Fields = styled.div`
+    display: grid;
+    gap: 14px;
+`;
 
 export default () => {
     const username = useStoreState((state) => state.user.data!.username);
@@ -24,66 +45,75 @@ export default () => {
     const sftp = ServerContext.useStoreState((state) => state.server.data!.sftpDetails, isEqual);
     const minecraftEggSwitchingAvailable = ServerContext.useStoreState((state) => state.server.data!.minecraftEggSwitchingAvailable);
 
+    const address = `sftp://${ip(sftp.ip)}:${sftp.port}`;
+    const login = `${username}.${id}`;
+
     return (
-        <ServerContentBlock title={'Settings'}>
-            <FlashMessageRender byKey={'settings'} css={tw`mb-4`} />
-            <div css={tw`md:flex`}>
-                <div css={tw`w-full md:flex-1 md:mr-10`}>
-                    <Can action={'file.sftp'}>
-                        <TitledGreyBox title={'SFTP Details'} css={tw`mb-6 md:mb-10`}>
-                            <div>
-                                <Label>Server Address</Label>
-                                <CopyOnClick text={`sftp://${ip(sftp.ip)}:${sftp.port}`}>
-                                    <Input type={'text'} value={`sftp://${ip(sftp.ip)}:${sftp.port}`} readOnly />
-                                </CopyOnClick>
-                            </div>
-                            <div css={tw`mt-6`}>
-                                <Label>Username</Label>
-                                <CopyOnClick text={`${username}.${id}`}>
-                                    <Input type={'text'} value={`${username}.${id}`} readOnly />
-                                </CopyOnClick>
-                            </div>
-                            <div css={tw`mt-6 flex items-center`}>
-                                <div css={tw`flex-1`}>
-                                    <div css={tw`border-l-4 border-cyan-500 p-3`}>
-                                        <p css={tw`text-xs text-neutral-200`}>
-                                            Your SFTP password is the same as the password you use to access this panel.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div css={tw`ml-4`}>
-                                    <a href={`sftp://${username}.${id}@${ip(sftp.ip)}:${sftp.port}`}>
-                                        <Button.Text variant={Button.Variants.Secondary}>Launch SFTP</Button.Text>
+        <ServerContentBlock title={'Indstillinger'}>
+            <Page>
+                <PageHeader
+                    icon={<FontAwesomeIcon icon={faCog} />}
+                    title={'Indstillinger'}
+                    subtitle={'SFTP-adgang, navn og beskrivelse, og geninstallation.'}
+                />
+                <FlashMessageRender byKey={'settings'} />
+                <Cols>
+                    <div className={'col'}>
+                        <Can action={'file.sftp'}>
+                            <SectionCard
+                                icon={<FontAwesomeIcon icon={faTerminal} />}
+                                title={'SFTP'}
+                                subtitle={'Upload store filer med fx FileZilla eller WinSCP.'}
+                            >
+                                <Fields>
+                                    <Field>
+                                        <span>Serveradresse</span>
+                                        <CopyOnClick text={address}>
+                                            <TextInput type={'text'} value={address} readOnly />
+                                        </CopyOnClick>
+                                    </Field>
+                                    <Field>
+                                        <span>Brugernavn</span>
+                                        <CopyOnClick text={login}>
+                                            <TextInput type={'text'} value={login} readOnly />
+                                        </CopyOnClick>
+                                    </Field>
+                                    <Notice $tone={'good'} style={{ color: c.muted }}>
+                                        <FontAwesomeIcon icon={faKey} style={{ marginTop: 2, color: c.good }} />
+                                        <span>Adgangskoden er den samme, som du logger ind på panelet med.</span>
+                                    </Notice>
+                                    <a href={`sftp://${login}@${ip(sftp.ip)}:${sftp.port}`} style={{ textDecoration: 'none' }}>
+                                        <Btn $variant={'soft'} $block type={'button'}>
+                                            <FontAwesomeIcon icon={faExternalLinkAlt} /> Åbn i SFTP-program
+                                        </Btn>
                                     </a>
-                                </div>
-                            </div>
-                        </TitledGreyBox>
-                    </Can>
-                    <TitledGreyBox title={'Debug Information'} css={tw`mb-6 md:mb-10`}>
-                        <div css={tw`flex items-center justify-between text-sm`}>
-                            <p>Node</p>
-                            <code css={tw`font-mono bg-neutral-900 rounded py-1 px-2`}>{node}</code>
-                        </div>
-                        <CopyOnClick text={uuid}>
-                            <div css={tw`flex items-center justify-between mt-2 text-sm`}>
-                                <p>Server ID</p>
-                                <code css={tw`font-mono bg-neutral-900 rounded py-1 px-2`}>{uuid}</code>
-                            </div>
-                        </CopyOnClick>
-                    </TitledGreyBox>
-                </div>
-                <div css={tw`w-full mt-6 md:flex-1 md:mt-0`}>
-                    <Can action={'settings.rename'}>
-                        <div css={tw`mb-6 md:mb-10`}>
+                                </Fields>
+                            </SectionCard>
+                        </Can>
+                        <SectionCard icon={<FontAwesomeIcon icon={faInfoCircle} />} title={'Serverinfo'} tone={'mute'}>
+                            <InfoRow>
+                                <span>Node</span>
+                                <code>{node}</code>
+                            </InfoRow>
+                            <CopyOnClick text={uuid}>
+                                <InfoRow style={{ cursor: 'copy' }}>
+                                    <span>Server-id</span>
+                                    <code>{uuid}</code>
+                                </InfoRow>
+                            </CopyOnClick>
+                        </SectionCard>
+                    </div>
+                    <div className={'col'}>
+                        <Can action={'settings.rename'}>
                             <RenameServerBox />
-                        </div>
-                    </Can>
-                    {minecraftEggSwitchingAvailable && <MinecraftEggSwitcher />}
-                    <Can action={'settings.reinstall'}>
-                        <ReinstallServerBox />
-                    </Can>
-                </div>
-            </div>
+                        </Can>
+                        {minecraftEggSwitchingAvailable && <MinecraftEggSwitcher />}
+                        <Can action={'settings.reinstall'}>
+                            <ReinstallServerBox />
+                        </Can>
+                    </div>
+                </Cols>
+            </Page>
         </ServerContentBlock>
     );
 };

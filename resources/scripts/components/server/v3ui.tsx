@@ -476,3 +476,208 @@ export const DialogActions = styled.div`
         }
     }
 `;
+
+/* ------------------------------------------------------------------ pick list (replaces native <select>) */
+
+const PickBox = styled.div`
+    position: relative;
+
+    & > button {
+        ${inputStyles};
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    & > button:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    & ul {
+        position: absolute;
+        z-index: 40;
+        left: 0;
+        right: 0;
+        top: calc(100% + 6px);
+        max-height: 280px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 6px;
+        list-style: none;
+        border-radius: 12px;
+        border: 1px solid ${c.border};
+        background: ${c.surface};
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    & li button {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: ${c.text};
+        font-size: 13px;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    & li button:hover,
+    & li button:focus-visible {
+        background: color-mix(in srgb, #ffffff 6%, transparent);
+        outline: none;
+    }
+
+    & li button[aria-selected='true'] {
+        color: ${c.accent};
+        font-weight: 600;
+        background: color-mix(in srgb, ${c.accent} 12%, transparent);
+    }
+`;
+
+export interface PickOption {
+    value: string;
+    label: string;
+}
+
+export const PickList = ({
+    value,
+    options,
+    onChange,
+    disabled,
+    label,
+}: {
+    value: string;
+    options: PickOption[];
+    onChange: (value: string) => void;
+    disabled?: boolean;
+    label?: string;
+}) => {
+    const [open, setOpen] = React.useState(false);
+    const ref = React.useRef<HTMLDivElement>(null);
+    const current = options.find((o) => o.value === value);
+
+    React.useEffect(() => {
+        if (!open) return;
+        const close = (e: MouseEvent | TouchEvent) => {
+            if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+        };
+        const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+        document.addEventListener('mousedown', close);
+        document.addEventListener('touchstart', close);
+        document.addEventListener('keydown', esc);
+        return () => {
+            document.removeEventListener('mousedown', close);
+            document.removeEventListener('touchstart', close);
+            document.removeEventListener('keydown', esc);
+        };
+    }, [open]);
+
+    return (
+        <PickBox ref={ref}>
+            <button type={'button'} disabled={disabled} aria-haspopup={'listbox'} aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current?.label ?? value}</span>
+                <svg width={12} height={12} viewBox={'0 0 20 20'} fill={'currentColor'} style={{ flex: 'none', color: c.muted, transform: open ? 'rotate(180deg)' : undefined }}>
+                    <path d={'M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'} />
+                </svg>
+            </button>
+            {open && (
+                <ul role={'listbox'}>
+                    {options.map((o) => (
+                        <li key={o.value}>
+                            <button
+                                type={'button'}
+                                role={'option'}
+                                aria-selected={o.value === value}
+                                onClick={() => {
+                                    setOpen(false);
+                                    if (o.value !== value) onChange(o.value);
+                                }}
+                            >
+                                <span>{o.label}</span>
+                                {o.value === value && (
+                                    <svg width={14} height={14} viewBox={'0 0 20 20'} fill={'currentColor'}>
+                                        <path d={'M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0z'} />
+                                    </svg>
+                                )}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </PickBox>
+    );
+};
+
+/* ------------------------------------------------------------------ section card */
+
+export const SectionCard = ({
+    icon,
+    title,
+    subtitle,
+    tone,
+    children,
+    className,
+}: {
+    icon: React.ReactNode;
+    title: string;
+    subtitle?: React.ReactNode;
+    tone?: Tone;
+    children: React.ReactNode;
+    className?: string;
+}) => (
+    <Card className={className} style={{ position: 'relative' }}>
+        <CardHead style={{ justifyContent: 'flex-start', gap: 12, padding: '14px 18px' }}>
+            <IconBadge $tone={tone} $size={36}>
+                {icon}
+            </IconBadge>
+            <div style={{ minWidth: 0 }}>
+                <h2>{title}</h2>
+                {subtitle && <div style={{ fontSize: 12, color: c.dim, marginTop: 1 }}>{subtitle}</div>}
+            </div>
+        </CardHead>
+        <CardBody>{children}</CardBody>
+    </Card>
+);
+
+export const InfoRow = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    font-size: 13px;
+    color: ${c.muted};
+    border-bottom: 1px solid ${c.border};
+
+    &:last-child {
+        border-bottom: 0;
+        padding-bottom: 0;
+    }
+
+    &:first-child {
+        padding-top: 0;
+    }
+
+    & code {
+        padding: 4px 8px;
+        border-radius: 7px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: ${c.text};
+        background: ${c.bg};
+        border: 1px solid ${c.border};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+    }
+`;

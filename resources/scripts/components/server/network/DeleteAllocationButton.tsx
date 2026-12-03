@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { faTrashAlt } from '@fortawesome/free-solid-svg-icons';
-import tw from 'twin.macro';
-import Icon from '@/components/elements/Icon';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { ServerContext } from '@/state/server';
 import deleteServerAllocation from '@/api/server/network/deleteServerAllocation';
 import getServerAllocations from '@/api/swr/getServerAllocations';
 import { useFlashKey } from '@/plugins/useFlash';
 import { Dialog } from '@/components/elements/dialog';
-import { Button } from '@/components/elements/button/index';
+import { Btn } from '@/components/server/v3ui';
 
 interface Props {
     allocation: number;
@@ -39,21 +38,23 @@ const DeleteAllocationButton = ({ allocation }: Props) => {
             <Dialog.Confirm
                 open={confirm}
                 onClose={() => setConfirm(false)}
-                title={'Remove Allocation'}
-                confirm={'Delete'}
+                title={'Fjern port?'}
+                confirm={'Fjern'}
                 onConfirmed={deleteAllocation}
             >
-                This allocation will be immediately removed from your server.
+                Porten fjernes fra serveren med det samme.
             </Dialog.Confirm>
-            <Button.Danger
-                variant={Button.Variants.Secondary}
-                size={Button.Sizes.Small}
-                shape={Button.Shapes.IconSquare}
+            <Btn
+                $variant={'danger'}
+                $icon
+                style={{ height: 34, width: 34 }}
                 type={'button'}
+                aria-label={'Fjern port'}
+                title={'Fjern port'}
                 onClick={() => setConfirm(true)}
             >
-                <Icon icon={faTrashAlt} css={tw`w-3 h-auto`} />
-            </Button.Danger>
+                <FontAwesomeIcon icon={faTrashAlt} />
+            </Btn>
         </>
     );
 };

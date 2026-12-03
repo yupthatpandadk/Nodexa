@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import TitledGreyBox from '@/components/elements/TitledGreyBox';
-import tw from 'twin.macro';
+import styled from 'styled-components/macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faRocket } from '@fortawesome/free-solid-svg-icons';
+import CopyOnClick from '@/components/elements/CopyOnClick';
+import { c, Card, CardBody, CardHead, Muted, Page, PageHeader, PickList, TextInput } from '@/components/server/v3ui';
 import VariableBox from '@/components/server/startup/VariableBox';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import getServerStartup from '@/api/swr/getServerStartup';
@@ -9,12 +12,48 @@ import { ServerError } from '@/components/elements/ScreenBlock';
 import { httpErrorToHuman } from '@/api/http';
 import { ServerContext } from '@/state/server';
 import { useDeepCompareEffect } from '@/plugins/useDeepCompareEffect';
-import Select from '@/components/elements/Select';
 import isEqual from 'react-fast-compare';
-import Input from '@/components/elements/Input';
 import setSelectedDockerImage from '@/api/server/setSelectedDockerImage';
 import InputSpinner from '@/components/elements/InputSpinner';
 import useFlash from '@/plugins/useFlash';
+
+const Top = styled.div`
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 1024px) {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    }
+`;
+
+const Vars = styled.div`
+    display: grid;
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 768px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+`;
+
+const Command = styled.div`
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid ${c.border};
+    background: ${c.bg};
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    color: ${c.text};
+    word-break: break-all;
+
+    & .prompt {
+        color: ${c.accent};
+        user-select: none;
+    }
+`;
 
 const StartupContainer = () => {
     const [loading, setLoading] = useState(false);
@@ -60,11 +99,10 @@ const StartupContainer = () => {
     }, [data]);
 
     const updateSelectedDockerImage = useCallback(
-        (v: React.ChangeEvent<HTMLSelectElement>) => {
+        (image: string) => {
             setLoading(true);
             clearFlashes('startup:image');
 
-            const image = v.currentTarget.value;
             setSelectedDockerImage(uuid, image)
                 .then(() => setServerFromState((s) => ({ ...s, dockerImage: image })))
                 .catch((error) => {
@@ -83,53 +121,71 @@ const StartupContainer = () => {
             <ServerError title={'Oops!'} message={httpErrorToHuman(error)} onRetry={() => mutate()} />
         )
     ) : (
-        <ServerContentBlock title={'Startup Settings'} showFlashKey={'startup:image'}>
-            <div css={tw`md:flex`}>
-                <TitledGreyBox title={'Startup Command'} css={tw`flex-1`}>
-                    <div css={tw`px-1 py-2`}>
-                        <p css={tw`font-mono bg-neutral-900 rounded py-2 px-4`}>{data.invocation}</p>
-                    </div>
-                </TitledGreyBox>
-                <TitledGreyBox title={'Docker Image'} css={tw`flex-1 lg:flex-none lg:w-1/3 mt-8 md:mt-0 md:ml-10`}>
-                    {Object.keys(data.dockerImages).length > 1 && !isCustomImage ? (
-                        <>
-                            <InputSpinner visible={loading}>
-                                <Select
-                                    disabled={Object.keys(data.dockerImages).length < 2}
-                                    onChange={updateSelectedDockerImage}
-                                    defaultValue={variables.dockerImage}
-                                >
-                                    {Object.keys(data.dockerImages).map((key) => (
-                                        <option key={data.dockerImages[key]} value={data.dockerImages[key]}>
-                                            {key}
-                                        </option>
-                                    ))}
-                                </Select>
-                            </InputSpinner>
-                            <p css={tw`text-xs text-neutral-300 mt-2`}>
-                                This is an advanced feature allowing you to select a Docker image to use when running
-                                this server instance.
-                            </p>
-                        </>
-                    ) : (
-                        <>
-                            <Input disabled readOnly value={variables.dockerImage} />
-                            {isCustomImage && (
-                                <p css={tw`text-xs text-neutral-300 mt-2`}>
-                                    This {"server's"} Docker image has been manually set by an administrator and cannot
-                                    be changed through this UI.
-                                </p>
+        <ServerContentBlock title={'Opstart'} showFlashKey={'startup:image'}>
+            <Page>
+                <PageHeader
+                    icon={<FontAwesomeIcon icon={faRocket} />}
+                    title={'Opstart'}
+                    subtitle={'Hvordan serveren starter. Ændringer gælder fra næste genstart.'}
+                />
+                <Top>
+                    <Card>
+                        <CardHead>
+                            <h2>Startkommando</h2>
+                            <small>Bygges ud fra variablerne nedenfor</small>
+                        </CardHead>
+                        <CardBody>
+                            <CopyOnClick text={data.invocation}>
+                                <Command>
+                                    <span className={'prompt'}>$</span>
+                                    {data.invocation}
+                                </Command>
+                            </CopyOnClick>
+                        </CardBody>
+                    </Card>
+                    <Card style={{ overflow: 'visible' }}>
+                        <CardHead>
+                            <h2>Docker-image</h2>
+                            <small>Programversion</small>
+                        </CardHead>
+                        <CardBody>
+                            {Object.keys(data.dockerImages).length > 1 && !isCustomImage ? (
+                                <>
+                                    <InputSpinner visible={loading}>
+                                        <PickList
+                                            label={'Docker-image'}
+                                            value={variables.dockerImage}
+                                            onChange={updateSelectedDockerImage}
+                                            options={Object.keys(data.dockerImages).map((key) => ({
+                                                value: data.dockerImages[key],
+                                                label: key,
+                                            }))}
+                                        />
+                                    </InputSpinner>
+                                    <Muted style={{ fontSize: 12, marginTop: 8 }}>
+                                        Vælg fx en anden Node.js- eller Java-version. Genstart serveren bagefter.
+                                    </Muted>
+                                </>
+                            ) : (
+                                <>
+                                    <TextInput disabled readOnly value={variables.dockerImage} />
+                                    {isCustomImage && (
+                                        <Muted style={{ fontSize: 12, marginTop: 8 }}>
+                                            Docker-imaget er sat af en administrator og kan ikke ændres her.
+                                        </Muted>
+                                    )}
+                                </>
                             )}
-                        </>
-                    )}
-                </TitledGreyBox>
-            </div>
-            <h3 css={tw`mt-8 mb-2 text-2xl`}>Variables</h3>
-            <div css={tw`grid gap-8 md:grid-cols-2`}>
-                {data.variables.map((variable) => (
-                    <VariableBox key={variable.envVariable} variable={variable} />
-                ))}
-            </div>
+                        </CardBody>
+                    </Card>
+                </Top>
+                <h3 style={{ margin: '10px 2px 0', fontSize: 16, fontWeight: 600, color: c.text }}>Variabler</h3>
+                <Vars>
+                    {data.variables.map((variable) => (
+                        <VariableBox key={variable.envVariable} variable={variable} />
+                    ))}
+                </Vars>
+            </Page>
         </ServerContentBlock>
     );
 };

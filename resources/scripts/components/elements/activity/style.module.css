@@ -1,15 +1,99 @@
-.icons {
-    @apply flex space-x-1 mx-2 transition-colors duration-100 text-gray-400;
+/* Nodexa V3 activity log entry. */
 
-    & svg {
-        @apply px-1 py-px cursor-pointer hover:text-gray-50 h-5 w-auto;
+.entry {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--nodexa-panel-border, #23232a);
+
+    &:last-child {
+        border-bottom: 0;
+    }
+
+    &:hover {
+        background: color-mix(in srgb, #ffffff 2.5%, transparent);
     }
 }
 
+.avatar {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    overflow: hidden;
+    border-radius: 11px;
+    background: var(--nodexa-panel-bg, #09090b);
+    border: 1px solid var(--nodexa-panel-border, #23232a);
+}
+
 .description {
-    @apply mt-1 text-sm break-words line-clamp-2 pr-4;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #d4d4d8;
+    word-break: break-word;
 
     & strong {
-        @apply text-gray-50 font-semibold break-all;
+        color: #fafafa;
+        font-weight: 600;
+        word-break: break-all;
+    }
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-top: 5px;
+    font-size: 12px;
+    color: #71717a;
+}
+
+.actor {
+    color: #a1a1aa;
+    font-weight: 600;
+}
+
+.dot {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #52525b;
+}
+
+.link {
+    color: #71717a;
+    text-decoration: none;
+
+    &:hover {
+        color: #fafafa;
+    }
+}
+
+.event {
+    padding: 1px 7px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: #a1a1aa;
+    text-decoration: none;
+    background: var(--nodexa-panel-bg, #09090b);
+    border: 1px solid var(--nodexa-panel-border, #23232a);
+
+    &:hover {
+        color: var(--nodexa-panel-accent, #f97316);
+        border-color: color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 45%, transparent);
+    }
+}
+
+.icons {
+    display: inline-flex;
+    gap: 4px;
+    color: #71717a;
+
+    & svg {
+        width: 15px;
+        height: 15px;
     }
 }

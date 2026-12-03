@@ -8,9 +8,10 @@ import ActivityLogEntry from '@/components/elements/activity/ActivityLogEntry';
 import PaginationFooter from '@/components/elements/table/PaginationFooter';
 import { ActivityLogFilters } from '@/api/account/activity';
 import { Link } from 'react-router-dom';
-import classNames from 'classnames';
-import { styles as btnStyles } from '@/components/elements/button/index';
-import { XCircleIcon } from '@heroicons/react/solid';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faHistory, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { Btn, Card, Empty, IconBadge, Page, Pill } from '@/components/server/v3ui';
+import { PageHeader } from '@/components/server/v3ui';
 import useLocationHash from '@/plugins/useLocationHash';
 
 export default () => {
@@ -31,39 +32,58 @@ export default () => {
         clearAndAddHttpError(error);
     }, [error]);
 
+    const filtered = !!(filters.filters?.event || filters.filters?.ip);
+
     return (
-        <ServerContentBlock title={'Activity Log'}>
-            <FlashMessageRender byKey={'server:activity'} />
-            {(filters.filters?.event || filters.filters?.ip) && (
-                <div className={'flex justify-end mb-2'}>
-                    <Link
-                        to={'#'}
-                        className={classNames(btnStyles.button, btnStyles.text, 'w-full sm:w-auto')}
-                        onClick={() => setFilters((value) => ({ ...value, filters: {} }))}
-                    >
-                        Clear Filters <XCircleIcon className={'w-4 h-4 ml-2'} />
-                    </Link>
-                </div>
-            )}
-            {!data && isValidating ? (
-                <Spinner centered />
-            ) : !data?.items.length ? (
-                <p className={'text-sm text-center text-gray-400'}>No activity logs available for this server.</p>
-            ) : (
-                <div className={'bg-gray-700'}>
-                    {data?.items.map((activity) => (
-                        <ActivityLogEntry key={activity.id} activity={activity}>
-                            <span />
-                        </ActivityLogEntry>
-                    ))}
-                </div>
-            )}
-            {data && (
-                <PaginationFooter
-                    pagination={data.pagination}
-                    onPageSelect={(page) => setFilters((value) => ({ ...value, page }))}
-                />
-            )}
+        <ServerContentBlock title={'Aktivitet'}>
+            <Page>
+                <PageHeader
+                    icon={<FontAwesomeIcon icon={faHistory} />}
+                    title={'Aktivitet'}
+                    subtitle={'Alt, der er sket på serveren, og hvem der gjorde det.'}
+                >
+                    {filtered && (
+                        <Link to={'#'} style={{ textDecoration: 'none' }} onClick={() => setFilters((value) => ({ ...value, filters: {} }))}>
+                            <Btn $variant={'soft'} type={'button'}>
+                                <FontAwesomeIcon icon={faTimes} /> Ryd filter
+                            </Btn>
+                        </Link>
+                    )}
+                </PageHeader>
+                {filtered && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                        {filters.filters?.event && <Pill $tone={'accent'}>Type: {filters.filters.event}</Pill>}
+                        {filters.filters?.ip && <Pill $tone={'accent'}>IP: {filters.filters.ip}</Pill>}
+                    </div>
+                )}
+                <FlashMessageRender byKey={'server:activity'} />
+                {!data && isValidating ? (
+                    <Spinner centered />
+                ) : !data?.items.length ? (
+                    <Card>
+                        <Empty>
+                            <IconBadge $tone={'mute'} $size={48}>
+                                <FontAwesomeIcon icon={faHistory} />
+                            </IconBadge>
+                            Der er ingen aktivitet endnu.
+                        </Empty>
+                    </Card>
+                ) : (
+                    <Card>
+                        {data?.items.map((activity) => (
+                            <ActivityLogEntry key={activity.id} activity={activity}>
+                                <span />
+                            </ActivityLogEntry>
+                        ))}
+                    </Card>
+                )}
+                {data && (
+                    <PaginationFooter
+                        pagination={data.pagination}
+                        onPageSelect={(page) => setFilters((value) => ({ ...value, page }))}
+                    />
+                )}
+            </Page>
         </ServerContentBlock>
     );
 };

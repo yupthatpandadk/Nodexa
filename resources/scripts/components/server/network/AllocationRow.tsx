@@ -1,13 +1,10 @@
 import React, { memo, useCallback, useState } from 'react';
 import isEqual from 'react-fast-compare';
-import tw from 'twin.macro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faNetworkWired } from '@fortawesome/free-solid-svg-icons';
+import { faNetworkWired, faStar } from '@fortawesome/free-solid-svg-icons';
+import { Btn, c, IconBadge, Pill, TextInput } from '@/components/server/v3ui';
 import InputSpinner from '@/components/elements/InputSpinner';
-import { Textarea } from '@/components/elements/Input';
 import Can from '@/components/elements/Can';
-import { Button } from '@/components/elements/button/index';
-import GreyRowBox from '@/components/elements/GreyRowBox';
 import { Allocation } from '@/api/server/getServer';
 import styled from 'styled-components/macro';
 import { debounce } from 'debounce';
@@ -19,10 +16,50 @@ import DeleteAllocationButton from '@/components/server/network/DeleteAllocation
 import setPrimaryServerAllocation from '@/api/server/network/setPrimaryServerAllocation';
 import getServerAllocations from '@/api/swr/getServerAllocations';
 import { ip } from '@/lib/formatters';
-import Code from '@/components/elements/Code';
 
-const Label = styled.label`
-    ${tw`uppercase text-xs mt-1 text-neutral-400 block px-1 select-none transition-colors duration-150`}
+const Row = styled.div<{ $primary: boolean }>`
+    display: grid;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid ${({ $primary }) => ($primary ? `color-mix(in srgb, ${c.accent} 45%, ${c.border})` : c.border)};
+    background: ${c.card};
+
+    @media (min-width: 900px) {
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        align-items: center;
+    }
+
+    & .top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    & .addr {
+        flex: 1;
+        min-width: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 15px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .ip {
+        color: ${c.text};
+    }
+
+    & .port {
+        color: ${c.accent};
+        font-weight: 600;
+    }
+
+    & .actions {
+        display: flex;
+        gap: 8px;
+    }
 `;
 
 interface Props {
@@ -59,60 +96,44 @@ const AllocationRow = ({ allocation }: Props) => {
         });
     };
 
+    const address = allocation.alias || ip(allocation.ip);
+
     return (
-        <GreyRowBox $hoverable={false} className={'flex-wrap md:flex-nowrap mt-2'}>
-            <div className={'flex items-center w-full md:w-auto'}>
-                <div className={'pl-4 pr-6 text-neutral-400'}>
-                    <FontAwesomeIcon icon={faNetworkWired} />
-                </div>
-                <div className={'mr-4 flex-1 md:w-40'}>
-                    {allocation.alias ? (
-                        <CopyOnClick text={allocation.alias}>
-                            <Code dark className={'w-40 truncate'}>
-                                {allocation.alias}
-                            </Code>
-                        </CopyOnClick>
-                    ) : (
-                        <CopyOnClick text={ip(allocation.ip)}>
-                            <Code dark>{ip(allocation.ip)}</Code>
-                        </CopyOnClick>
-                    )}
-                    <Label>{allocation.alias ? 'Hostname' : 'IP Address'}</Label>
-                </div>
-                <div className={'w-16 md:w-24 overflow-hidden'}>
-                    <Code dark>{allocation.port}</Code>
-                    <Label>Port</Label>
-                </div>
-            </div>
-            <div className={'mt-4 w-full md:mt-0 md:flex-1 md:w-auto'}>
-                <InputSpinner visible={loading}>
-                    <Textarea
-                        className={'bg-neutral-800 hover:border-neutral-600 border-transparent'}
-                        placeholder={'Notes'}
-                        defaultValue={allocation.notes || undefined}
-                        onChange={(e) => setAllocationNotes(e.currentTarget.value)}
-                    />
-                </InputSpinner>
-            </div>
-            <div className={'flex justify-end space-x-4 mt-4 w-full md:mt-0 md:w-48'}>
+        <Row $primary={allocation.isDefault}>
+            <div className={'top'}>
+                <IconBadge $tone={allocation.isDefault ? 'accent' : 'mute'}>
+                    <FontAwesomeIcon icon={allocation.isDefault ? faStar : faNetworkWired} />
+                </IconBadge>
+                <CopyOnClick text={`${address}:${allocation.port}`}>
+                    <div className={'addr'} title={'Kopiér adresse'}>
+                        <span className={'ip'}>{address}</span>
+                        <span className={'port'}>:{allocation.port}</span>
+                    </div>
+                </CopyOnClick>
                 {allocation.isDefault ? (
-                    <Button size={Button.Sizes.Small} className={'!text-gray-50 !bg-blue-600'} disabled>
-                        Primary
-                    </Button>
+                    <Pill $tone={'accent'}>Primær</Pill>
                 ) : (
-                    <>
+                    <div className={'actions'}>
+                        <Can action={'allocation.update'}>
+                            <Btn $variant={'soft'} style={{ height: 34 }} onClick={setPrimaryAllocation}>
+                                Gør primær
+                            </Btn>
+                        </Can>
                         <Can action={'allocation.delete'}>
                             <DeleteAllocationButton allocation={allocation.id} />
                         </Can>
-                        <Can action={'allocation.update'}>
-                            <Button.Text size={Button.Sizes.Small} onClick={setPrimaryAllocation}>
-                                Make Primary
-                            </Button.Text>
-                        </Can>
-                    </>
+                    </div>
                 )}
             </div>
-        </GreyRowBox>
+            <InputSpinner visible={loading}>
+                <TextInput
+                    placeholder={'Note, fx "Lavalink" eller "Web"'}
+                    defaultValue={allocation.notes || undefined}
+                    onChange={(e) => setAllocationNotes(e.currentTarget.value)}
+                    aria-label={'Note'}
+                />
+            </InputSpinner>
+        </Row>
     );
 };
 
