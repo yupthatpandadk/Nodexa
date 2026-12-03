@@ -7,7 +7,9 @@ import FormikFieldWrapper from '@/components/elements/FormikFieldWrapper';
 import useFlash from '@/plugins/useFlash';
 import createServerBackup from '@/api/server/backups/createServerBackup';
 import FlashMessageRender from '@/components/FlashMessageRender';
-import Button from '@/components/elements/Button';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArchive, faPlay, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { Btn, DialogActions, DialogTitle, ToggleBox } from '@/components/server/v3ui';
 import tw from 'twin.macro';
 import { Textarea } from '@/components/elements/Input';
 import getServerBackups from '@/api/swr/getServerBackups';
@@ -28,40 +30,42 @@ const ModalContent = ({ ...props }: RequiredModalProps) => {
         <Modal {...props} showSpinnerOverlay={isSubmitting}>
             <Form>
                 <FlashMessageRender byKey={'backups:create'} css={tw`mb-4`} />
-                <h2 css={tw`text-2xl mb-6`}>Create server backup</h2>
+                <DialogTitle
+                    icon={<FontAwesomeIcon icon={faArchive} />}
+                    title={'Ny backup'}
+                    subtitle={'Gemmer en kopi af alle serverens filer.'}
+                />
                 <Field
                     name={'name'}
-                    label={'Backup name'}
-                    description={'If provided, the name that should be used to reference this backup.'}
+                    label={'Navn'}
+                    placeholder={'Fx Før opdatering'}
+                    description={'Valgfrit. Ellers får backuppen dato og tid som navn.'}
                 />
                 <div css={tw`mt-6`}>
                     <FormikFieldWrapper
                         name={'ignored'}
-                        label={'Ignored Files & Directories'}
-                        description={`
-                            Enter the files or folders to ignore while generating this backup. Leave blank to use
-                            the contents of the .pteroignore file in the root of the server directory if present.
-                            Wildcard matching of files and folders is supported in addition to negating a rule by
-                            prefixing the path with an exclamation point.
-                        `}
+                        label={'Filer og mapper der springes over'}
+                        description={
+                            'Én pr. linje, fx node_modules eller *.log. Tom = brug .pteroignore, hvis den findes. Start med ! for at tage noget med alligevel.'
+                        }
                     >
-                        <FormikField as={Textarea} name={'ignored'} rows={6} />
+                        <FormikField as={Textarea} name={'ignored'} rows={4} placeholder={'node_modules\n*.log'} />
                     </FormikFieldWrapper>
                 </div>
                 <Can action={'backup.delete'}>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                    <ToggleBox style={{ marginTop: 18 }}>
                         <FormikSwitch
                             name={'isLocked'}
-                            label={'Locked'}
-                            description={'Prevents this backup from being deleted until explicitly unlocked.'}
+                            label={'Lås backuppen'}
+                            description={'En låst backup kan ikke slettes, før den låses op igen.'}
                         />
-                    </div>
+                    </ToggleBox>
                 </Can>
-                <div css={tw`flex justify-end mt-6`}>
-                    <Button type={'submit'} disabled={isSubmitting}>
-                        Start backup
-                    </Button>
-                </div>
+                <DialogActions>
+                    <Btn $variant={'primary'} type={'submit'} disabled={isSubmitting}>
+                        <FontAwesomeIcon icon={faPlay} /> Start backup
+                    </Btn>
+                </DialogActions>
             </Form>
         </Modal>
     );
@@ -108,9 +112,9 @@ export default () => {
                     <ModalContent appear visible={visible} onDismissed={() => setVisible(false)} />
                 </Formik>
             )}
-            <Button css={tw`w-full sm:w-auto`} onClick={() => setVisible(true)}>
-                Create backup
-            </Button>
+            <Btn $variant={'primary'} onClick={() => setVisible(true)}>
+                <FontAwesomeIcon icon={faPlus} /> Ny backup
+            </Btn>
         </>
     );
 };

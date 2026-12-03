@@ -1,3 +1,4 @@
+import { Btn } from '@/components/server/v3ui';
 import React, { useState } from 'react';
 import ConfirmationModal from '@/components/elements/ConfirmationModal';
 import { ServerContext } from '@/state/server';
@@ -37,23 +38,24 @@ export default ({ subuser }: { subuser: Subuser }) => {
         <>
             <ConfirmationModal
                 title={'Delete this subuser?'}
-                buttonText={'Yes, remove subuser'}
+                buttonText={'Ja, fjern brugeren'}
                 visible={showConfirmation}
                 showSpinnerOverlay={loading}
                 onConfirmed={() => doDeletion()}
                 onModalDismissed={() => setShowConfirmation(false)}
             >
-                Are you sure you wish to remove this subuser? They will have all access to this server revoked
-                immediately.
+                Brugeren mister adgangen til serveren med det samme.
             </ConfirmationModal>
-            <button
+            <Btn
                 type={'button'}
-                aria-label={'Delete subuser'}
-                css={tw`block text-sm p-2 text-neutral-500 hover:text-red-600 transition-colors duration-150`}
+                $variant={'danger'}
+                $icon
+                aria-label={'Fjern bruger'}
+                title={'Fjern bruger'}
                 onClick={() => setShowConfirmation(true)}
             >
                 <FontAwesomeIcon icon={faTrashAlt} />
-            </button>
+            </Btn>
         </>
     );
 };

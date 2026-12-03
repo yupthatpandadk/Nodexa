@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faUserPlus } from '@fortawesome/free-solid-svg-icons';
 import EditSubuserModal from '@/components/server/users/EditSubuserModal';
-import { Button } from '@/components/elements/button/index';
+import { Btn } from '@/components/server/v3ui';
 
 export default () => {
     const [visible, setVisible] = useState(false);
@@ -8,7 +10,9 @@ export default () => {
     return (
         <>
             <EditSubuserModal visible={visible} onModalDismissed={() => setVisible(false)} />
-            <Button onClick={() => setVisible(true)}>New User</Button>
+            <Btn $variant={'primary'} onClick={() => setVisible(true)}>
+                <FontAwesomeIcon icon={faUserPlus} /> Invitér bruger
+            </Btn>
         </>
     );
 };

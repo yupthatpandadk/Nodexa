@@ -5,7 +5,9 @@ import Can from '@/components/elements/Can';
 import CreateBackupButton from '@/components/server/backups/CreateBackupButton';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import BackupRow from '@/components/server/backups/BackupRow';
-import tw from 'twin.macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArchive } from '@fortawesome/free-solid-svg-icons';
+import { Card, Empty, IconBadge, Meter, Page, PageHeader } from '@/components/server/v3ui';
 import getServerBackups, { Context as ServerBackupContext } from '@/api/swr/getServerBackups';
 import { ServerContext } from '@/state/server';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
@@ -32,45 +34,51 @@ const BackupContainer = () => {
         return <Spinner size={'large'} centered />;
     }
 
+    const canCreate = backupLimit > 0 && backupLimit > backups.backupCount;
+
     return (
         <ServerContentBlock title={'Backups'}>
-            <FlashMessageRender byKey={'backups'} css={tw`mb-4`} />
-            <Pagination data={backups} onPageSelect={setPage}>
-                {({ items }) =>
-                    !items.length ? (
-                        // Don't show any error messages if the server has no backups and the user cannot
-                        // create additional ones for the server.
-                        !backupLimit ? null : (
-                            <p css={tw`text-center text-sm text-neutral-300`}>
-                                {page > 1
-                                    ? "Looks like we've run out of backups to show you, try going back a page."
-                                    : 'It looks like there are no backups currently stored for this server.'}
-                            </p>
+            <Page>
+                <PageHeader
+                    icon={<FontAwesomeIcon icon={faArchive} />}
+                    title={'Backups'}
+                    subtitle={
+                        backupLimit > 0
+                            ? `${backups.backupCount} af ${backupLimit} backups brugt`
+                            : 'Din pakke indeholder ikke backups.'
+                    }
+                >
+                    <Can action={'backup.create'}>{canCreate && <CreateBackupButton />}</Can>
+                </PageHeader>
+                {backupLimit > 0 && (
+                    <Meter $value={(backups.backupCount / backupLimit) * 100} style={{ margin: '-4px 4px 0' }} />
+                )}
+                <FlashMessageRender byKey={'backups'} />
+                <Pagination data={backups} onPageSelect={setPage}>
+                    {({ items }) =>
+                        !items.length ? (
+                            !backupLimit ? null : (
+                                <Card>
+                                    <Empty>
+                                        <IconBadge $tone={'mute'} $size={48}>
+                                            <FontAwesomeIcon icon={faArchive} />
+                                        </IconBadge>
+                                        {page > 1
+                                            ? 'Der er ikke flere backups. Gå en side tilbage.'
+                                            : 'Der er ingen backups endnu. Lav en, før du laver store ændringer.'}
+                                    </Empty>
+                                </Card>
+                            )
+                        ) : (
+                            <div style={{ display: 'grid', gap: 10 }}>
+                                {items.map((backup) => (
+                                    <BackupRow key={backup.uuid} backup={backup} />
+                                ))}
+                            </div>
                         )
-                    ) : (
-                        items.map((backup, index) => (
-                            <BackupRow key={backup.uuid} backup={backup} css={index > 0 ? tw`mt-2` : undefined} />
-                        ))
-                    )
-                }
-            </Pagination>
-            {backupLimit === 0 && (
-                <p css={tw`text-center text-sm text-neutral-300`}>
-                    Backups cannot be created for this server because the backup limit is set to 0.
-                </p>
-            )}
-            <Can action={'backup.create'}>
-                <div css={tw`mt-6 sm:flex items-center justify-end`}>
-                    {backupLimit > 0 && backups.backupCount > 0 && (
-                        <p css={tw`text-sm text-neutral-300 mb-4 sm:mr-6 sm:mb-0`}>
-                            {backups.backupCount} of {backupLimit} backups have been created for this server.
-                        </p>
-                    )}
-                    {backupLimit > 0 && backupLimit > backups.backupCount && (
-                        <CreateBackupButton css={tw`w-full sm:w-auto`} />
-                    )}
-                </div>
-            </Can>
+                    }
+                </Pagination>
+            </Page>
         </ServerContentBlock>
     );
 };

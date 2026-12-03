@@ -4,6 +4,7 @@ import Checkbox from '@/components/elements/Checkbox';
 import React from 'react';
 import { useStoreState } from 'easy-peasy';
 import Label from '@/components/elements/Label';
+import { permissionText } from '@/components/server/users/permissionText';
 
 const Container = styled.label`
     ${tw`flex items-center border border-transparent rounded md:p-2 transition-colors duration-75`};
@@ -13,7 +14,8 @@ const Container = styled.label`
         ${tw`cursor-pointer`};
 
         &:hover {
-            ${tw`border-neutral-500 bg-neutral-800`};
+            border-color: var(--nodexa-panel-border, #23232a);
+            background: color-mix(in srgb, #ffffff 4%, transparent);
         }
     }
 
@@ -51,11 +53,13 @@ const PermissionRow = ({ permission, disabled }: Props) => {
                 />
             </div>
             <div css={tw`flex-1`}>
-                <Label as={'p'} css={tw`font-medium`}>
-                    {pkey}
+                <Label as={'p'} css={tw`mb-0`} style={{ fontSize: 14, color: '#fafafa' }}>
+                    {permissionText[permission]?.[0] || pkey}
                 </Label>
-                {permissions[key].keys[pkey].length > 0 && (
-                    <p css={tw`text-xs text-neutral-400 mt-1`}>{permissions[key].keys[pkey]}</p>
+                {(permissionText[permission]?.[1] || permissions[key].keys[pkey]).length > 0 && (
+                    <p css={tw`text-xs mt-1`} style={{ color: '#a1a1aa' }}>
+                        {permissionText[permission]?.[1] || permissions[key].keys[pkey]}
+                    </p>
                 )}
             </div>
         </Container>

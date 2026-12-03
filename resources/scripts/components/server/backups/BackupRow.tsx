@@ -1,14 +1,14 @@
 import React from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArchive, faEllipsisH, faLock } from '@fortawesome/free-solid-svg-icons';
+import { faArchive, faEllipsisH, faExclamationTriangle, faLock } from '@fortawesome/free-solid-svg-icons';
+import { da } from 'date-fns/locale';
+import { IconBadge, MetaItem, Pill, RowCard } from '@/components/server/v3ui';
 import { format, formatDistanceToNow } from 'date-fns';
 import Spinner from '@/components/elements/Spinner';
 import { bytesToString } from '@/lib/formatters';
 import Can from '@/components/elements/Can';
 import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import BackupContextMenu from '@/components/server/backups/BackupContextMenu';
-import tw from 'twin.macro';
-import GreyRowBox from '@/components/elements/GreyRowBox';
 import getServerBackups from '@/api/swr/getServerBackups';
 import { ServerBackup } from '@/api/server/types';
 import { SocketEvent } from '@/components/server/events';
@@ -47,49 +47,41 @@ export default ({ backup, className }: Props) => {
         }
     });
 
+    const done = backup.completedAt !== null;
+    const failed = done && !backup.isSuccessful;
+
     return (
-        <GreyRowBox css={tw`flex-wrap md:flex-nowrap items-center`} className={className}>
-            <div css={tw`flex items-center truncate w-full md:flex-1`}>
-                <div css={tw`mr-4`}>
-                    {backup.completedAt !== null ? (
-                        backup.isLocked ? (
-                            <FontAwesomeIcon icon={faLock} css={tw`text-yellow-500`} />
-                        ) : (
-                            <FontAwesomeIcon icon={faArchive} css={tw`text-neutral-300`} />
-                        )
-                    ) : (
-                        <Spinner size={'small'} />
-                    )}
-                </div>
-                <div css={tw`flex flex-col truncate`}>
-                    <div css={tw`flex items-center text-sm mb-1`}>
-                        {backup.completedAt !== null && !backup.isSuccessful && (
-                            <span
-                                css={tw`bg-red-500 py-px px-2 rounded-full text-white text-xs uppercase border border-red-600 mr-2`}
-                            >
-                                Failed
-                            </span>
-                        )}
-                        <p css={tw`break-words truncate`}>{backup.name}</p>
-                        {backup.completedAt !== null && backup.isSuccessful && (
-                            <span css={tw`ml-3 text-neutral-300 text-xs font-extralight hidden sm:inline`}>
-                                {bytesToString(backup.bytes)}
-                            </span>
-                        )}
-                    </div>
-                    <p css={tw`mt-1 md:mt-0 text-xs text-neutral-400 font-mono truncate`}>{backup.checksum}</p>
-                </div>
+        <RowCard className={className}>
+            <IconBadge $tone={failed ? 'bad' : backup.isLocked ? 'warn' : done ? 'accent' : 'mute'}>
+                {done ? <FontAwesomeIcon icon={failed ? faExclamationTriangle : backup.isLocked ? faLock : faArchive} /> : <Spinner size={'small'} />}
+            </IconBadge>
+            <div className={'grow'}>
+                <span className={'title'}>{backup.name}</span>
+                <span className={'sub'} style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>
+                    {done ? backup.checksum || '–' : 'Backuppen laves nu…'}
+                </span>
             </div>
-            <div css={tw`flex-1 md:flex-none md:w-48 mt-4 md:mt-0 md:ml-8 md:text-center`}>
-                <p title={format(backup.createdAt, 'ddd, MMMM do, yyyy HH:mm:ss')} css={tw`text-sm`}>
-                    {formatDistanceToNow(backup.createdAt, { includeSeconds: true, addSuffix: true })}
-                </p>
-                <p css={tw`text-2xs text-neutral-500 uppercase mt-1`}>Created</p>
+            {failed ? (
+                <Pill $tone={'bad'}>Fejlede</Pill>
+            ) : !done ? (
+                <Pill $tone={'warn'} $pulse>
+                    I gang
+                </Pill>
+            ) : backup.isLocked ? (
+                <Pill $tone={'warn'}>Låst</Pill>
+            ) : null}
+            <div style={{ display: 'flex', gap: 22 }}>
+                {done && backup.isSuccessful && <MetaItem label={'Størrelse'}>{bytesToString(backup.bytes)}</MetaItem>}
+                <MetaItem label={'Oprettet'}>
+                    <span title={format(backup.createdAt, 'd. MMMM yyyy HH:mm:ss', { locale: da })}>
+                        {formatDistanceToNow(backup.createdAt, { addSuffix: true, locale: da })}
+                    </span>
+                </MetaItem>
             </div>
             <Can action={['backup.download', 'backup.restore', 'backup.delete']} matchAny>
-                <div css={tw`mt-4 md:mt-0 ml-6`} style={{ marginRight: '-0.5rem' }}>
-                    {!backup.completedAt ? (
-                        <div css={tw`p-2 invisible`}>
+                <div style={{ marginLeft: 'auto' }}>
+                    {!done ? (
+                        <div style={{ width: 38, visibility: 'hidden' }}>
                             <FontAwesomeIcon icon={faEllipsisH} />
                         </div>
                     ) : (
@@ -97,6 +89,6 @@ export default ({ backup, className }: Props) => {
                     )}
                 </div>
             </Can>
-        </GreyRowBox>
+        </RowCard>
     );
 };

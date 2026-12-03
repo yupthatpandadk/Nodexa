@@ -12,7 +12,45 @@ import Can from '@/components/elements/Can';
 import { usePermissions } from '@/plugins/usePermissions';
 import { useDeepCompareMemo } from '@/plugins/useDeepCompareMemo';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCheck, faPaperPlane, faUserPlus, faUserShield } from '@fortawesome/free-solid-svg-icons';
+import styled from 'styled-components/macro';
+import { Btn, c, DialogTitle, Notice } from '@/components/server/v3ui';
+import { groupText } from '@/components/server/users/permissionText';
+
+const Sticky = styled.div`
+    position: sticky;
+    bottom: -16px;
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 -16px -16px;
+    padding: 12px 16px;
+    z-index: 5;
+
+    @media (min-width: 640px) {
+        bottom: -20px;
+        margin: 0 -20px -20px;
+        padding: 14px 20px;
+    }
+
+    @media (min-width: 768px) {
+        bottom: -24px;
+        margin: 0 -24px -24px;
+        padding: 14px 24px;
+    }
+    background: ${c.card};
+    border-top: 1px solid ${c.border};
+
+    & > button {
+        width: 100%;
+    }
+
+    @media (min-width: 640px) {
+        & > button {
+            width: auto;
+        }
+    }
+`;
 import PermissionTitleBox from '@/components/server/users/PermissionTitleBox';
 import asModal from '@/hoc/asModal';
 import PermissionRow from '@/components/server/users/PermissionRow';
@@ -97,56 +135,48 @@ const EditSubuserModal = ({ subuser }: Props) => {
             validationSchema={object().shape({
                 email: string()
                     .max(191, 'Email addresses must not exceed 191 characters.')
-                    .email('A valid email address must be provided.')
-                    .required('A valid email address must be provided.'),
+                    .email('Skriv en gyldig e-mail.')
+                    .required('Skriv en gyldig e-mail.'),
                 permissions: array().of(string()),
             })}
         >
             <Form>
-                <div css={tw`flex justify-between`}>
-                    <h2 css={tw`text-2xl`} ref={ref}>
-                        {subuser
-                            ? `${canEditUser ? 'Modify' : 'View'} permissions for ${subuser.email}`
-                            : 'Create new subuser'}
-                    </h2>
-                    <div>
-                        <Button type={'submit'} css={tw`w-full sm:w-auto`}>
-                            {subuser ? 'Save' : 'Invite User'}
-                        </Button>
-                    </div>
+                <div ref={ref}>
+                    <DialogTitle
+                        icon={<FontAwesomeIcon icon={subuser ? faUserShield : faUserPlus} />}
+                        title={subuser ? (canEditUser ? 'Redigér rettigheder' : 'Rettigheder') : 'Invitér bruger'}
+                        subtitle={subuser ? subuser.email : 'Giv en anden adgang til netop denne server.'}
+                    />
                 </div>
                 <FlashMessageRender byKey={'user:edit'} css={tw`mt-4`} />
                 {!isRootAdmin && loggedInPermissions[0] !== '*' && (
-                    <div css={tw`mt-4 pl-4 py-2 border-l-4 border-cyan-400`}>
-                        <p css={tw`text-sm text-neutral-300`}>
-                            Only permissions which your account is currently assigned may be selected when creating or
-                            modifying other users.
-                        </p>
-                    </div>
+                    <Notice $tone={'warn'} style={{ marginTop: 12 }}>
+                        Du kan kun give rettigheder, som du selv har.
+                    </Notice>
                 )}
                 {!subuser && (
                     <div css={tw`mt-6`}>
                         <Field
                             name={'email'}
-                            label={'User Email'}
-                            description={
-                                'Enter the email address of the user you wish to invite as a subuser for this server.'
-                            }
+                            label={'E-mail'}
+                            placeholder={'navn@eksempel.dk'}
+                            description={'Har personen ikke en konto, bliver der oprettet en, og de får en e-mail.'}
                         />
                     </div>
                 )}
-                <div css={tw`my-6`}>
+                <div css={tw`my-5 grid gap-3 grid-cols-1 xl:grid-cols-2`}>
                     {Object.keys(permissions)
                         .filter((key) => key !== 'websocket')
-                        .map((key, index) => (
+                        .map((key) => (
                             <PermissionTitleBox
                                 key={`permission_${key}`}
                                 title={key}
                                 isEditable={canEditUser}
                                 permissions={Object.keys(permissions[key].keys).map((pkey) => `${key}.${pkey}`)}
-                                css={index > 0 ? tw`mt-4` : undefined}
                             >
-                                <p css={tw`text-sm text-neutral-400 mb-4`}>{permissions[key].description}</p>
+                                <p css={tw`text-sm mb-3`} style={{ color: '#a1a1aa' }}>
+                                    {groupText[key]?.[1] || permissions[key].description}
+                                </p>
                                 {Object.keys(permissions[key].keys).map((pkey) => (
                                     <PermissionRow
                                         key={`permission_${key}.${pkey}`}
@@ -158,11 +188,11 @@ const EditSubuserModal = ({ subuser }: Props) => {
                         ))}
                 </div>
                 <Can action={subuser ? 'user.update' : 'user.create'}>
-                    <div css={tw`pb-6 flex justify-end`}>
-                        <Button type={'submit'} css={tw`w-full sm:w-auto`}>
-                            {subuser ? 'Save' : 'Invite User'}
-                        </Button>
-                    </div>
+                    <Sticky>
+                        <Btn $variant={'primary'} type={'submit'}>
+                            <FontAwesomeIcon icon={subuser ? faCheck : faPaperPlane} /> {subuser ? 'Gem rettigheder' : 'Send invitation'}
+                        </Btn>
+                    </Sticky>
                 </Can>
             </Form>
         </Formik>

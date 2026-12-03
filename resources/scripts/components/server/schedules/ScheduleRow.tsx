@@ -3,40 +3,25 @@ import { Schedule } from '@/api/server/schedules/getServerSchedules';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCalendarAlt } from '@fortawesome/free-solid-svg-icons';
 import { format } from 'date-fns';
-import tw from 'twin.macro';
+import { da } from 'date-fns/locale';
 import ScheduleCronRow from '@/components/server/schedules/ScheduleCronRow';
+import { IconBadge, Pill } from '@/components/server/v3ui';
 
 export default ({ schedule }: { schedule: Schedule }) => (
     <>
-        <div css={tw`hidden md:block`}>
-            <FontAwesomeIcon icon={faCalendarAlt} fixedWidth />
+        <IconBadge $tone={schedule.isActive ? 'accent' : 'mute'}>
+            <FontAwesomeIcon icon={faCalendarAlt} />
+        </IconBadge>
+        <div className={'grow'}>
+            <span className={'title'}>{schedule.name}</span>
+            <span className={'sub'}>
+                Sidst kørt: {schedule.lastRunAt ? format(schedule.lastRunAt, "d. MMM 'kl.' HH:mm", { locale: da }) : 'aldrig'}
+                {schedule.nextRunAt ? ` · Næste: ${format(schedule.nextRunAt, "d. MMM 'kl.' HH:mm", { locale: da })}` : ''}
+            </span>
         </div>
-        <div css={tw`flex-1 md:ml-4`}>
-            <p>{schedule.name}</p>
-            <p css={tw`text-xs text-neutral-400`}>
-                Last run at: {schedule.lastRunAt ? format(schedule.lastRunAt, "MMM do 'at' h:mma") : 'never'}
-            </p>
-        </div>
-        <div>
-            <p
-                css={[
-                    tw`py-1 px-3 rounded text-xs uppercase text-white sm:hidden`,
-                    schedule.isActive ? tw`bg-green-600` : tw`bg-neutral-400`,
-                ]}
-            >
-                {schedule.isActive ? 'Active' : 'Inactive'}
-            </p>
-        </div>
-        <ScheduleCronRow cron={schedule.cron} css={tw`mx-auto sm:mx-8 w-full sm:w-auto mt-4 sm:mt-0`} />
-        <div>
-            <p
-                css={[
-                    tw`py-1 px-3 rounded text-xs uppercase text-white hidden sm:block`,
-                    schedule.isActive && !schedule.isProcessing ? tw`bg-green-600` : tw`bg-neutral-400`,
-                ]}
-            >
-                {schedule.isProcessing ? 'Processing' : schedule.isActive ? 'Active' : 'Inactive'}
-            </p>
-        </div>
+        <ScheduleCronRow cron={schedule.cron} />
+        <Pill $tone={schedule.isProcessing ? 'warn' : schedule.isActive ? 'good' : 'mute'} $pulse={schedule.isProcessing}>
+            {schedule.isProcessing ? 'Kører nu' : schedule.isActive ? 'Aktiv' : 'Slået fra'}
+        </Pill>
     </>
 );
