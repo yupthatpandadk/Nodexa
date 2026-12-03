@@ -1,6 +1,19 @@
 {
-  "latest": "1.26.0",
+  "latest": "1.27.0",
   "releases": [
+    {
+      "version": "1.27.0",
+      "date": "2026-12-03",
+      "type": "feature",
+      "title": "Nyt design: Netværk, Opstart, Indstillinger og Aktivitet",
+      "changes": [
+        "Netværk: porte vises som kort med adresse:port (tryk for at kopiere), primær port øverst, note-felt og Gør primær/Fjern.",
+        "Opstart: startkommando i en terminal-boks, nyt valg af Docker-image direkte på siden i stedet for telefonens liste, og variabler som kort med dansk tekst.",
+        "Indstillinger: nye kort til SFTP, serverinfo, navn og beskrivelse og geninstallation – alt på dansk.",
+        "Aktivitet: ny liste med danske beskrivelser, tid, IP og type. Tryk på en type eller IP for at filtrere.",
+        "Alle bekræftelses-vinduer (fx geninstallér, slet port) har fået det nye design og danske knapper."
+      ]
+    },
     {
       "version": "1.26.0",
       "date": "2026-12-03",

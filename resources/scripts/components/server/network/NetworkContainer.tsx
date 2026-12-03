@@ -4,9 +4,10 @@ import { useFlashKey } from '@/plugins/useFlash';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { ServerContext } from '@/state/server';
 import AllocationRow from '@/components/server/network/AllocationRow';
-import Button from '@/components/elements/Button';
 import createServerAllocation from '@/api/server/network/createServerAllocation';
-import tw from 'twin.macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faNetworkWired, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { Btn, Meter, Page, PageHeader } from '@/components/server/v3ui';
 import Can from '@/components/elements/Can';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import getServerAllocations from '@/api/swr/getServerAllocations';
@@ -50,33 +51,44 @@ const NetworkContainer = () => {
             .then(() => setLoading(false));
     };
 
+    const canCreate = !!data && allocationLimit > 0 && allocationLimit > data.length;
+
     return (
-        <ServerContentBlock showFlashKey={'server:network'} title={'Network'}>
-            {!data ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <>
-                    {data.map((allocation) => (
-                        <AllocationRow key={`${allocation.ip}:${allocation.port}`} allocation={allocation} />
-                    ))}
-                    {allocationLimit > 0 && (
+        <ServerContentBlock showFlashKey={'server:network'} title={'Netværk'}>
+            <Page>
+                <PageHeader
+                    icon={<FontAwesomeIcon icon={faNetworkWired} />}
+                    title={'Netværk'}
+                    subtitle={
+                        allocationLimit > 0 && data
+                            ? `${data.length} af ${allocationLimit} porte brugt. Den primære port er den, serveren starter på.`
+                            : 'Porte, som serveren kan bruge.'
+                    }
+                >
+                    {canCreate && (
                         <Can action={'allocation.create'}>
-                            <SpinnerOverlay visible={loading} />
-                            <div css={tw`mt-6 sm:flex items-center justify-end`}>
-                                <p css={tw`text-sm text-neutral-300 mb-4 sm:mr-6 sm:mb-0`}>
-                                    You are currently using {data.length} of {allocationLimit} allowed allocations for
-                                    this server.
-                                </p>
-                                {allocationLimit > data.length && (
-                                    <Button css={tw`w-full sm:w-auto`} color={'primary'} onClick={onCreateAllocation}>
-                                        Create Allocation
-                                    </Button>
-                                )}
-                            </div>
+                            <Btn $variant={'primary'} onClick={onCreateAllocation} disabled={loading}>
+                                <FontAwesomeIcon icon={faPlus} /> Tilføj port
+                            </Btn>
                         </Can>
                     )}
-                </>
-            )}
+                </PageHeader>
+                {allocationLimit > 0 && data && (
+                    <Meter $value={(data.length / allocationLimit) * 100} style={{ margin: '-4px 4px 0' }} />
+                )}
+                <SpinnerOverlay visible={loading} />
+                {!data ? (
+                    <Spinner size={'large'} centered />
+                ) : (
+                    <div style={{ display: 'grid', gap: 10 }}>
+                        {[...data]
+                            .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
+                            .map((allocation) => (
+                                <AllocationRow key={`${allocation.ip}:${allocation.port}`} allocation={allocation} />
+                            ))}
+                    </div>
+                )}
+            </Page>
         </ServerContentBlock>
     );
 };

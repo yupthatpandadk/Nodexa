@@ -6,7 +6,7 @@ import { format, formatDistanceToNowStrict } from 'date-fns';
 import { ActivityLog } from '@definitions/user';
 import ActivityLogMetaButton from '@/components/elements/activity/ActivityLogMetaButton';
 import { FolderOpenIcon, TerminalIcon } from '@heroicons/react/solid';
-import classNames from 'classnames';
+import { da } from 'date-fns/locale';
 import style from './style.module.css';
 import Avatar from '@/components/Avatar';
 import useLocationHash from '@/plugins/useLocationHash';
@@ -44,56 +44,50 @@ export default ({ activity, children }: Props) => {
     const properties = wrapProperties(activity.properties);
 
     return (
-        <div className={'grid grid-cols-10 py-4 border-b-2 border-gray-800 last:rounded-b last:border-0 group'}>
-            <div className={'hidden sm:flex sm:col-span-1 items-center justify-center select-none'}>
-                <div className={'flex items-center w-10 h-10 rounded-full bg-gray-600 overflow-hidden'}>
-                    <Avatar name={actor?.uuid || 'system'} />
-                </div>
+        <div className={style.entry}>
+            <div className={style.avatar}>
+                <Avatar name={actor?.uuid || 'system'} />
             </div>
-            <div className={'col-span-10 sm:col-span-9 flex'}>
-                <div className={'flex-1 px-4 sm:px-0'}>
-                    <div className={'flex items-center text-gray-50'}>
-                        <Tooltip placement={'top'} content={actor?.email || 'System User'}>
-                            <span>{actor?.username || 'System'}</span>
-                        </Tooltip>
-                        <span className={'text-gray-400'}>&nbsp;&mdash;&nbsp;</span>
-                        <Link
-                            to={`#${pathTo({ event: activity.event })}`}
-                            className={'transition-colors duration-75 active:text-cyan-400 hover:text-cyan-400'}
-                        >
-                            {activity.event}
-                        </Link>
-                        <div className={classNames(style.icons, 'group-hover:text-gray-300')}>
-                            {activity.isApi && (
-                                <Tooltip placement={'top'} content={'Using API Key'}>
-                                    <TerminalIcon />
-                                </Tooltip>
-                            )}
-                            {activity.event.startsWith('server:sftp.') && (
-                                <Tooltip placement={'top'} content={'Using SFTP'}>
-                                    <FolderOpenIcon />
-                                </Tooltip>
-                            )}
-                            {children}
-                        </div>
-                    </div>
-                    <p className={style.description}>
-                        <Translate ns={'activity'} values={properties} i18nKey={activity.event.replace(':', '.')} />
-                    </p>
-                    <div className={'mt-1 flex items-center text-sm'}>
-                        {activity.ip && (
-                            <span>
+            <div className={'flex-1 min-w-0'}>
+                <p className={style.description}>
+                    <Translate ns={'activity'} values={properties} i18nKey={activity.event.replace(':', '.')} />
+                </p>
+                <div className={style.meta}>
+                    <Tooltip placement={'top'} content={actor?.email || 'System'}>
+                        <span className={style.actor}>{actor?.username || 'System'}</span>
+                    </Tooltip>
+                    <span className={style.dot} />
+                    <Tooltip placement={'top'} content={format(activity.timestamp, 'd. MMMM yyyy HH:mm:ss', { locale: da })}>
+                        <span>{formatDistanceToNowStrict(activity.timestamp, { addSuffix: true, locale: da })}</span>
+                    </Tooltip>
+                    {activity.ip && (
+                        <>
+                            <span className={style.dot} />
+                            <Link to={`#${pathTo({ ip: activity.ip })}`} className={style.link}>
                                 {activity.ip}
-                                <span className={'text-gray-400'}>&nbsp;|&nbsp;</span>
-                            </span>
+                            </Link>
+                        </>
+                    )}
+                    <span className={style.dot} />
+                    <Link to={`#${pathTo({ event: activity.event })}`} className={style.event} title={'Vis kun denne type'}>
+                        {activity.event}
+                    </Link>
+                    <span className={style.icons}>
+                        {activity.isApi && (
+                            <Tooltip placement={'top'} content={'Via API-nøgle'}>
+                                <TerminalIcon />
+                            </Tooltip>
                         )}
-                        <Tooltip placement={'right'} content={format(activity.timestamp, 'MMM do, yyyy H:mm:ss')}>
-                            <span>{formatDistanceToNowStrict(activity.timestamp, { addSuffix: true })}</span>
-                        </Tooltip>
-                    </div>
+                        {activity.event.startsWith('server:sftp.') && (
+                            <Tooltip placement={'top'} content={'Via SFTP'}>
+                                <FolderOpenIcon />
+                            </Tooltip>
+                        )}
+                        {children}
+                    </span>
                 </div>
-                {activity.hasAdditionalMetadata && <ActivityLogMetaButton meta={activity.properties} />}
             </div>
+            {activity.hasAdditionalMetadata && <ActivityLogMetaButton meta={activity.properties} />}
         </div>
     );
 };

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ServerContext } from '@/state/server';
-import TitledGreyBox from '@/components/elements/TitledGreyBox';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faExclamationTriangle, faRedoAlt } from '@fortawesome/free-solid-svg-icons';
+import { Btn, Muted, Notice, SectionCard } from '@/components/server/v3ui';
 import reinstallServer from '@/api/server/reinstallServer';
 import { Actions, useStoreActions } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import { httpErrorToHuman } from '@/api/http';
 import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
 import { Dialog } from '@/components/elements/dialog';
 
 export default () => {
@@ -22,7 +23,7 @@ export default () => {
                 addFlash({
                     key: 'settings',
                     type: 'success',
-                    message: 'Your server has begun the reinstallation process.',
+                    message: 'Geninstallationen er startet.',
                 });
             })
             .catch((error) => {
@@ -39,40 +40,40 @@ export default () => {
 
     if (skipScripts) {
         return (
-            <TitledGreyBox title={'Reinstall Server'}>
-                <p css={tw`text-sm`}>
-                    Reinstalling this server has been disabled because it is configured to skip its egg&apos;s install
-                    script. If you would like to reinstall this server, contact a server administrator.
-                </p>
-            </TitledGreyBox>
+            <SectionCard icon={<FontAwesomeIcon icon={faRedoAlt} />} title={'Geninstallér'} tone={'mute'}>
+                <Muted>Geninstallation er slået fra for denne server. Kontakt support, hvis du har brug for det.</Muted>
+            </SectionCard>
         );
     }
 
     return (
-        <TitledGreyBox title={'Reinstall Server'} css={tw`relative`}>
+        <SectionCard
+            icon={<FontAwesomeIcon icon={faRedoAlt} />}
+            title={'Geninstallér server'}
+            subtitle={'Kør installationen forfra.'}
+            tone={'bad'}
+        >
             <Dialog.Confirm
                 open={modalVisible}
-                title={'Confirm server reinstallation'}
-                confirm={'Yes, reinstall server'}
+                title={'Geninstallér serveren?'}
+                confirm={'Ja, geninstallér'}
                 onClose={() => setModalVisible(false)}
                 onConfirmed={reinstall}
             >
-                Your server will be stopped and some files may be deleted or modified during this process, are you sure
-                you wish to continue?
+                Serveren stoppes, og nogle filer kan blive slettet eller ændret. Lav en backup først, hvis du er i tvivl.
             </Dialog.Confirm>
-            <p css={tw`text-sm`}>
-                Reinstalling your server will stop it, and then re-run the installation script that initially set it
-                up.&nbsp;
-                <strong css={tw`font-medium`}>
-                    Some files may be deleted or modified during this process, please back up your data before
-                    continuing.
-                </strong>
-            </p>
-            <div css={tw`mt-6 text-right`}>
-                <Button.Danger variant={Button.Variants.Secondary} onClick={() => setModalVisible(true)}>
-                    Reinstall Server
-                </Button.Danger>
+            <Notice $tone={'bad'}>
+                <FontAwesomeIcon icon={faExclamationTriangle} style={{ marginTop: 2 }} />
+                <span>
+                    Serveren stoppes, og installationsscriptet køres igen. <strong>Nogle filer kan blive slettet eller
+                    ændret</strong>, så lav en backup først.
+                </span>
+            </Notice>
+            <div css={tw`mt-4 flex justify-end`}>
+                <Btn $variant={'danger'} onClick={() => setModalVisible(true)}>
+                    <FontAwesomeIcon icon={faRedoAlt} /> Geninstallér
+                </Btn>
             </div>
-        </TitledGreyBox>
+        </SectionCard>
     );
 };

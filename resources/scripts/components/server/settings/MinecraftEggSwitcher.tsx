@@ -159,7 +159,7 @@ export default () => {
     };
 
     return (
-        <TitledGreyBox title={'Minecraft – skift servertype'} className={'mb-6 md:mb-10'}>
+        <TitledGreyBox title={'Minecraft – skift servertype'}>
             <Dialog.Confirm
                 open={dialog}
                 title={'Bekræft Egg-skift og geninstallation'}
