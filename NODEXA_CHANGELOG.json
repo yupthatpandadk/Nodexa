@@ -1,6 +1,19 @@
 {
-  "latest": "1.24.0",
+  "latest": "1.25.0",
   "releases": [
+    {
+      "version": "1.25.0",
+      "date": "2026-12-03",
+      "type": "feature",
+      "title": "Nyt design: Konsol, Filer og Databaser",
+      "changes": [
+        "Konsol: ny topsektion med status og Start/Genstart/Stop, konsol i temaets farver, ressource-felter med forbrugsbjælker og grafer i accentfarven.",
+        "Filer: ny filhåndtering med sti-navigation, filtype-ikoner, danske datoer og en ny bjælke til flere valgte filer.",
+        "Databaser: nye databasekort, forbrug af databaser, et nyt vindue til forbindelsesoplysninger med skjult adgangskode og kopiér-knapper.",
+        "Database Manager følger nu temaets farver.",
+        "Siderne er oversat til dansk og fungerer bedre på mobil."
+      ]
+    },
     {
       "version": "1.24.0",
       "date": "2026-12-02",

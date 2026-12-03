@@ -5,8 +5,9 @@ import { ApplicationStore } from '@/state';
 import { ServerContext } from '@/state/server';
 import { ServerDatabase } from '@/api/server/databases/getServerDatabases';
 import { httpErrorToHuman } from '@/api/http';
-import Button from '@/components/elements/Button';
-import tw from 'twin.macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faSyncAlt } from '@fortawesome/free-solid-svg-icons';
+import { Btn } from '@/components/server/v3ui';
 
 export default ({ databaseId, onUpdate }: { databaseId: string; onUpdate: (database: ServerDatabase) => void }) => {
     const [loading, setLoading] = useState(false);
@@ -27,7 +28,7 @@ export default ({ databaseId, onUpdate }: { databaseId: string; onUpdate: (datab
                 console.error(error);
                 addFlash({
                     type: 'error',
-                    title: 'Error',
+                    title: 'Fejl',
                     message: httpErrorToHuman(error),
                     key: 'database-connection-modal',
                 });
@@ -36,8 +37,8 @@ export default ({ databaseId, onUpdate }: { databaseId: string; onUpdate: (datab
     };
 
     return (
-        <Button isSecondary color={'primary'} css={tw`mr-2`} onClick={rotate} isLoading={loading}>
-            Rotate Password
-        </Button>
+        <Btn $variant={'soft'} onClick={rotate} disabled={loading}>
+            <FontAwesomeIcon icon={faSyncAlt} spin={loading} /> Ny adgangskode
+        </Btn>
     );
 };

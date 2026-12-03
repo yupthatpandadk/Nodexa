@@ -21,7 +21,7 @@ import 'xterm/css/xterm.css';
 import styles from './style.module.css';
 
 const theme = {
-    background: th`colors.black`.toString(),
+    background: 'rgba(0, 0, 0, 0)',
     cursor: 'transparent',
     black: th`colors.black`.toString(),
     red: '#E54B4B',
@@ -39,7 +39,7 @@ const theme = {
     brightMagenta: '#C792EA',
     brightCyan: '#89DDFF',
     brightWhite: '#ffffff',
-    selection: '#FAF089',
+    selection: 'rgba(255, 255, 255, 0.22)',
 };
 
 const terminalProps: ITerminalOptions = {
@@ -240,7 +240,7 @@ export default () => {
                     <input
                         className={classNames('peer', styles.command_input)}
                         type={'text'}
-                        placeholder={'Type a command...'}
+                        placeholder={'Skriv en kommando…'}
                         aria-label={'Console command input.'}
                         disabled={!instance || !connected}
                         onKeyDown={handleCommandKeyDown}
@@ -248,10 +248,7 @@ export default () => {
                         autoCapitalize={'none'}
                     />
                     <div
-                        className={classNames(
-                            'text-gray-100 peer-focus:text-gray-50 peer-focus:animate-pulse',
-                            styles.command_icon
-                        )}
+                        className={styles.command_icon}
                     >
                         <ChevronDoubleRightIcon className={'w-4 h-4'} />
                     </div>

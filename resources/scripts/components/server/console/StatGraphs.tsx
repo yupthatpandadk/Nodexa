@@ -3,11 +3,10 @@ import { ServerContext } from '@/state/server';
 import { SocketEvent } from '@/components/server/events';
 import useWebsocketEvent from '@/plugins/useWebsocketEvent';
 import { Line } from 'react-chartjs-2';
-import { useChart, useChartTickLabel } from '@/components/server/console/chart';
+import { accent, useChart, useChartTickLabel } from '@/components/server/console/chart';
 import { hexToRgba } from '@/lib/helpers';
 import { bytesToString } from '@/lib/formatters';
 import { CloudDownloadIcon, CloudUploadIcon } from '@heroicons/react/solid';
-import { theme } from 'twin.macro';
 import ChartBlock from '@/components/server/console/ChartBlock';
 import Tooltip from '@/components/elements/tooltip/Tooltip';
 
@@ -34,9 +33,9 @@ export default ({ activeMetric = 'all', compact = false }: { activeMetric?: 'cpu
         callback(opts, index) {
             return {
                 ...opts,
-                label: !index ? 'Network In' : 'Network Out',
-                borderColor: !index ? theme('colors.cyan.400') : theme('colors.yellow.400'),
-                backgroundColor: hexToRgba(!index ? theme('colors.cyan.700') : theme('colors.yellow.700'), 0.5),
+                label: !index ? 'Netværk ud' : 'Netværk ind',
+                borderColor: !index ? accent() : '#a1a1aa',
+                backgroundColor: !index ? accent(0.14) : hexToRgba('#a1a1aa', 0.08),
             };
         },
     });
@@ -68,25 +67,29 @@ export default ({ activeMetric = 'all', compact = false }: { activeMetric?: 'cpu
 
     return (
         <>
-            {(activeMetric === 'all' || activeMetric === 'cpu') && <ChartBlock title={'CPU Load'}>
+            {(activeMetric === 'all' || activeMetric === 'cpu') && <ChartBlock title={'CPU'}>
                 <div className={compact ? 'relative h-[155px]' : undefined}>
                     <Line {...cpu.props} options={compact ? { ...cpu.props.options, maintainAspectRatio: false } : cpu.props.options} />
                 </div>
             </ChartBlock>}
-            {(activeMetric === 'all' || activeMetric === 'memory') && <ChartBlock title={'Memory'}>
+            {(activeMetric === 'all' || activeMetric === 'memory') && <ChartBlock title={'Hukommelse'}>
                 <div className={compact ? 'relative h-[155px]' : undefined}>
                     <Line {...memory.props} options={compact ? { ...memory.props.options, maintainAspectRatio: false } : memory.props.options} />
                 </div>
             </ChartBlock>}
             {(activeMetric === 'all' || activeMetric === 'network') && <ChartBlock
-                title={'Network'}
+                title={'Netværk'}
                 legend={
                     <>
-                        <Tooltip arrow content={'Inbound'}>
-                            <CloudDownloadIcon className={'mr-2 w-4 h-4 text-yellow-400'} />
+                        <Tooltip arrow content={'Ind'}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#a1a1aa' }}>
+                                <CloudDownloadIcon style={{ width: 15, height: 15 }} /> Ind
+                            </span>
                         </Tooltip>
-                        <Tooltip arrow content={'Outbound'}>
-                            <CloudUploadIcon className={'w-4 h-4 text-cyan-400'} />
+                        <Tooltip arrow content={'Ud'}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--nodexa-panel-accent, #f97316)' }}>
+                                <CloudUploadIcon style={{ width: 15, height: 15 }} /> Ud
+                            </span>
                         </Tooltip>
                     </>
                 }

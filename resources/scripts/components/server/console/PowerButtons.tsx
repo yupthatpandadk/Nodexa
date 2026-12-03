@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Button } from '@/components/elements/button/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlay, faRedoAlt, faSkull, faStop } from '@fortawesome/free-solid-svg-icons';
 import Can from '@/components/elements/Can';
 import { ServerContext } from '@/state/server';
 import { PowerAction } from '@/components/server/console/ServerConsoleContainer';
 import { Dialog } from '@/components/elements/dialog';
+import { Btn } from '@/components/server/v3ui';
 
 interface PowerButtonProps {
     className?: string;
@@ -15,10 +17,7 @@ export default ({ className }: PowerButtonProps) => {
     const instance = ServerContext.useStoreState((state) => state.socket.instance);
 
     const killable = status === 'stopping';
-    const onButtonClick = (
-        action: PowerAction | 'kill-confirmed',
-        e: React.MouseEvent<HTMLButtonElement, MouseEvent>
-    ): void => {
+    const onButtonClick = (action: PowerAction | 'kill-confirmed', e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
         e.preventDefault();
         if (action === 'kill') {
             return setOpen(true);
@@ -42,34 +41,31 @@ export default ({ className }: PowerButtonProps) => {
                 open={open}
                 hideCloseIcon
                 onClose={() => setOpen(false)}
-                title={'Forcibly Stop Process'}
-                confirm={'Continue'}
+                title={'Tving serveren til at stoppe?'}
+                confirm={'Tving stop'}
                 onConfirmed={onButtonClick.bind(this, 'kill-confirmed')}
             >
-                Forcibly stopping a server can lead to data corruption.
+                Serveren lukkes med det samme uden at gemme. Det kan ødelægge data, der er ved at blive skrevet.
             </Dialog.Confirm>
             <Can action={'control.start'}>
-                <Button
-                    className={'flex-1'}
-                    disabled={status !== 'offline'}
-                    onClick={onButtonClick.bind(this, 'start')}
-                >
-                    Start
-                </Button>
+                <Btn $variant={'good'} style={{ flex: 1 }} disabled={status !== 'offline'} onClick={onButtonClick.bind(this, 'start')}>
+                    <FontAwesomeIcon icon={faPlay} /> Start
+                </Btn>
             </Can>
             <Can action={'control.restart'}>
-                <Button.Text className={'flex-1'} disabled={!status} onClick={onButtonClick.bind(this, 'restart')}>
-                    Restart
-                </Button.Text>
+                <Btn $variant={'soft'} style={{ flex: 1 }} disabled={!status} onClick={onButtonClick.bind(this, 'restart')}>
+                    <FontAwesomeIcon icon={faRedoAlt} /> Genstart
+                </Btn>
             </Can>
             <Can action={'control.stop'}>
-                <Button.Danger
-                    className={'flex-1'}
+                <Btn
+                    $variant={'danger'}
+                    style={{ flex: 1 }}
                     disabled={status === 'offline'}
                     onClick={onButtonClick.bind(this, killable ? 'kill' : 'stop')}
                 >
-                    {killable ? 'Kill' : 'Stop'}
-                </Button.Danger>
+                    <FontAwesomeIcon icon={killable ? faSkull : faStop} /> {killable ? 'Tving stop' : 'Stop'}
+                </Btn>
             </Can>
         </div>
     );

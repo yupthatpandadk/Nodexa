@@ -1,6 +1,9 @@
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFileArchive, faLevelUpAlt, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import styled from 'styled-components/macro';
+import { Btn, c } from '@/components/server/v3ui';
 import React, { useEffect, useState } from 'react';
 import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
 import Fade from '@/components/elements/Fade';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import useFileManagerSwr from '@/plugins/useFileManagerSwr';
@@ -11,6 +14,26 @@ import deleteFiles from '@/api/server/files/deleteFiles';
 import RenameFileModal from '@/components/server/files/RenameFileModal';
 import Portal from '@/components/elements/Portal';
 import { Dialog } from '@/components/elements/dialog';
+
+const Bar = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+    pointer-events: auto;
+    border: 1px solid ${c.border};
+    background: ${c.surface};
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+
+    & .count {
+        padding: 0 8px 0 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: ${c.text};
+        white-space: nowrap;
+    }
+`;
 
 const MassActionsBar = () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -67,21 +90,21 @@ const MassActionsBar = () => {
                     {loadingMessage}
                 </SpinnerOverlay>
                 <Dialog.Confirm
-                    title={'Delete Files'}
+                    title={'Slet filer?'}
                     open={showConfirm}
-                    confirm={'Delete'}
+                    confirm={'Slet'}
                     onClose={() => setShowConfirm(false)}
                     onConfirmed={onClickConfirmDeletion}
                 >
                     <p className={'mb-2'}>
-                        Are you sure you want to delete&nbsp;
-                        <span className={'font-semibold text-gray-50'}>{selectedFiles.length} files</span>? This is a
-                        permanent action and the files cannot be recovered.
+                        Vil du slette&nbsp;
+                        <span className={'font-semibold text-gray-50'}>{selectedFiles.length} filer</span>? Det kan ikke
+                        fortrydes.
                     </p>
                     {selectedFiles.slice(0, 15).map((file) => (
                         <li key={file}>{file}</li>
                     ))}
-                    {selectedFiles.length > 15 && <li>and {selectedFiles.length - 15} others</li>}
+                    {selectedFiles.length > 15 && <li>og {selectedFiles.length - 15} andre</li>}
                 </Dialog.Confirm>
                 {showMove && (
                     <RenameFileModal
@@ -95,13 +118,18 @@ const MassActionsBar = () => {
                 <Portal>
                     <div className={'pointer-events-none fixed bottom-0 mb-6 flex justify-center w-full z-50'}>
                         <Fade timeout={75} in={selectedFiles.length > 0} unmountOnExit>
-                            <div css={tw`flex items-center space-x-4 pointer-events-auto rounded p-4 bg-black/50`}>
-                                <Button onClick={() => setShowMove(true)}>Move</Button>
-                                <Button onClick={onClickCompress}>Archive</Button>
-                                <Button.Danger variant={Button.Variants.Secondary} onClick={() => setShowConfirm(true)}>
-                                    Delete
-                                </Button.Danger>
-                            </div>
+                            <Bar>
+                                <span className={'count'}>{selectedFiles.length} valgt</span>
+                                <Btn $variant={'soft'} onClick={() => setShowMove(true)}>
+                                    <FontAwesomeIcon icon={faLevelUpAlt} /> Flyt
+                                </Btn>
+                                <Btn $variant={'soft'} onClick={onClickCompress}>
+                                    <FontAwesomeIcon icon={faFileArchive} /> Pak
+                                </Btn>
+                                <Btn $variant={'danger'} onClick={() => setShowConfirm(true)}>
+                                    <FontAwesomeIcon icon={faTrashAlt} /> Slet
+                                </Btn>
+                            </Bar>
                         </Fade>
                     </div>
                 </Portal>
