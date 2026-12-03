@@ -3,7 +3,7 @@ import http from '@/api/http';
 import { ServerContext } from '@/state/server';
 import { ServerDatabase } from '@/api/server/databases/getServerDatabases';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArrowLeft, faDatabase } from '@fortawesome/free-solid-svg-icons';
+import { faArrowLeft, faChevronDown, faDatabase, faSearch, faTable } from '@fortawesome/free-solid-svg-icons';
 import { Btn, c as pal, IconBadge, mix } from '@/components/server/v3ui';
 
 const RAISE = mix('#ffffff', 5);
@@ -42,6 +42,11 @@ export default ({ database, onBack }: Props) => {
     const [editValues, setEditValues] = useState<Record<string, string>>({});
     const [savingEdit, setSavingEdit] = useState(false);
     const [mobile, setMobile] = useState(() => window.innerWidth <= 768);
+    const [tableFilter, setTableFilter] = useState('');
+    const [tablesOpen, setTablesOpen] = useState(true);
+    const showTables = !mobile || tablesOpen || !table;
+    const visibleTables = tables.filter(t => t.name.toLowerCase().includes(tableFilter.trim().toLowerCase()));
+    const totalRows = tables.reduce((sum, t) => sum + (Number(t.rows) || 0), 0);
 
     useEffect(() => {
         const onResize = () => setMobile(window.innerWidth <= 768);
@@ -191,13 +196,33 @@ export default ({ database, onBack }: Props) => {
                 <div style={{color:'#71717a',fontSize:12,marginTop:2}}>{database.connectionString} · {tables.length} tabeller</div>
             </div>
         </div>
-        <div style={{display:'grid',gridTemplateColumns:mobile?'minmax(0,1fr)':'minmax(180px,240px) minmax(0,1fr)',gap:16,minWidth:0}}>
-            <aside style={{background:`${pal.card}`,border:`1px solid ${pal.border}`,borderRadius:16,padding:12,minWidth:0,maxHeight:mobile?320:'none',overflowY:mobile?'auto':'visible'}}>
-                <div style={{fontWeight:700,color:'#fff',padding:8}}>Tabeller</div>
-                {loading && tables.length === 0 && <div style={{padding:8,color:'#a1a1aa',fontSize:12}}>Indlæser tabeller…</div>}
-                {tablesError && <div style={{margin:'6px 0',padding:9,borderRadius:8,background:'#3a1420',border:'1px solid #7f1d35',color:'#fecdd3',fontSize:11,wordBreak:'break-word'}}>{tablesError}<button onClick={loadTables} style={{display:'block',marginTop:7,background:`${RAISE}`,border:`1px solid ${pal.border}`,borderRadius:7,padding:'6px 9px',color:'#fff'}}>Prøv igen</button></div>}
-                {!loading && !tablesError && tables.length === 0 && <div style={{padding:8,color:'#a1a1aa',fontSize:12}}>Ingen tabeller fundet i databasen.</div>}
-                {tables.map(t => <button key={t.name} onClick={()=>{ if (t.name !== table) { rowRequest.current++; setRows([]); setColumns([]); setPrimaryKeys([]); setTable(t.name); } }} style={{width:'100%',textAlign:'left',marginTop:5,padding:10,borderRadius:9,border:'1px solid '+(table===t.name?`${pal.accent}`:`${pal.border}`),background:table===t.name?`${ACCENT_SOFT}`:`${pal.bg}`,color:'#e4e4e7'}}>{t.name}<small style={{display:'block',opacity:.55}}>{t.rows} rækker</small></button>)}
+        <div style={{display:'grid',gridTemplateColumns:mobile?'minmax(0,1fr)':'minmax(200px,260px) minmax(0,1fr)',gap:16,minWidth:0,alignItems:'start'}}>
+            <aside style={{background:pal.card,border:`1px solid ${pal.border}`,borderRadius:16,minWidth:0,display:'flex',flexDirection:'column',overflow:'hidden',...(mobile?{}:{position:'sticky',top:76,maxHeight:'calc(100vh - 110px)'})}}>
+                <button type="button" onClick={()=>mobile&&setTablesOpen(o=>!o)} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,padding:'12px 14px',background:'transparent',border:0,borderBottom:`1px solid ${pal.border}`,color:'#fafafa',cursor:mobile?'pointer':'default',textAlign:'left'}}>
+                    <span style={{minWidth:0}}>
+                        <span style={{display:'block',fontWeight:700,fontSize:14}}>{mobile&&table?table:'Tabeller'}</span>
+                        <span style={{display:'block',fontSize:11,color:'#71717a',marginTop:1}}>{mobile&&table?'Tryk for at skifte tabel':`${tables.length} tabeller · ${totalRows.toLocaleString('da-DK')} rækker`}</span>
+                    </span>
+                    {mobile && <FontAwesomeIcon icon={faChevronDown} style={{color:'#71717a',transform:showTables?'rotate(180deg)':undefined}} />}
+                </button>
+                {showTables && <>
+                    <div style={{padding:10,borderBottom:`1px solid ${pal.border}`}}>
+                        <div style={{position:'relative'}}>
+                            <FontAwesomeIcon icon={faSearch} style={{position:'absolute',left:11,top:'50%',transform:'translateY(-50%)',fontSize:12,color:'#71717a'}} />
+                            <input value={tableFilter} onChange={e=>setTableFilter(e.target.value)} placeholder="Find tabel…" aria-label="Find tabel" style={{width:'100%',boxSizing:'border-box',height:36,padding:'0 10px 0 30px',borderRadius:9,border:`1px solid ${pal.border}`,background:pal.bg,color:'#fafafa',fontSize:13,outline:'none'}} />
+                        </div>
+                    </div>
+                    <div style={{overflowY:'auto',padding:6,maxHeight:mobile?300:undefined,flex:1}}>
+                        {loading && tables.length === 0 && <div style={{padding:8,color:'#a1a1aa',fontSize:12}}>Indlæser tabeller…</div>}
+                        {tablesError && <div style={{margin:6,padding:9,borderRadius:8,background:'#3a1420',border:'1px solid #7f1d35',color:'#fecdd3',fontSize:11,wordBreak:'break-word'}}>{tablesError}<button onClick={loadTables} style={{display:'block',marginTop:7,background:RAISE,border:`1px solid ${pal.border}`,borderRadius:7,padding:'6px 9px',color:'#fff'}}>Prøv igen</button></div>}
+                        {!loading && !tablesError && tables.length === 0 && <div style={{padding:8,color:'#a1a1aa',fontSize:12}}>Ingen tabeller i databasen.</div>}
+                        {!loading && tables.length > 0 && visibleTables.length === 0 && <div style={{padding:8,color:'#a1a1aa',fontSize:12}}>Ingen tabeller matcher.</div>}
+                        {visibleTables.map(t => { const on = table===t.name; return <button key={t.name} onClick={()=>{ if (t.name !== table) { rowRequest.current++; setRows([]); setColumns([]); setPrimaryKeys([]); setTable(t.name); setMode('browse'); } if (mobile) setTablesOpen(false); }} title={t.name} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,textAlign:'left',padding:'7px 10px',borderRadius:8,border:0,background:on?ACCENT_SOFT:'transparent',color:on?'#fafafa':'#d4d4d8',fontSize:13,fontWeight:on?600:400,cursor:'pointer'}}>
+                            <span style={{display:'flex',alignItems:'center',gap:8,minWidth:0}}><FontAwesomeIcon icon={faTable} style={{fontSize:11,color:on?pal.accent:'#52525b',flex:'none'}} /><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t.name}</span></span>
+                            <span style={{flex:'none',fontSize:11,color:'#71717a',fontVariantNumeric:'tabular-nums'}}>{Number(t.rows).toLocaleString('da-DK')}</span>
+                        </button>; })}
+                    </div>
+                </>}
             </aside>
             <main style={{background:`${pal.card}`,border:`1px solid ${pal.border}`,borderRadius:16,padding:mobile?10:14,minWidth:0,width:'100%',boxSizing:'border-box'}}>
                 <div style={{display:'grid',gridTemplateColumns:mobile?'repeat(3,minmax(0,1fr))':'repeat(3,max-content)',gap:8,marginBottom:14,width:'100%'}}>
@@ -216,7 +241,7 @@ export default ({ database, onBack }: Props) => {
                     <label style={{display:'block',padding:28,border:`1px dashed ${pal.border}`,borderRadius:12,textAlign:'center',color:'#e4e4e7',background:`${pal.bg}`,cursor:'pointer'}}>{importing?'Importerer…':'Vælg .sql-fil'}<input disabled={importing} type="file" accept=".sql,text/sql,application/sql" onChange={e=>importSql(e.target.files?.[0])} style={{display:'none'}} /></label>
                     {sqlError && <div style={{marginTop:12,padding:12,borderRadius:9,background:'#3a1420',border:'1px solid #7f1d35',color:'#fecdd3',whiteSpace:'pre-wrap'}}>{sqlError}</div>}
                     {sqlResult && <div style={{marginTop:12,padding:12,borderRadius:9,background:'#0b2a21',border:'1px solid #166534',color:'#bbf7d0'}}>Import gennemført{sqlResult.meta?.filename?' · '+sqlResult.meta.filename:''}{sqlResult.meta?.duration_ms!=null?' · '+sqlResult.meta.duration_ms+' ms':''}</div>}
-                </div> : !table ? <div style={{padding:30,textAlign:'center',color:'#a1a1aa'}}>{loading?'Indlæser…':'Vælg en tabel til venstre'}</div> : <>
+                </div> : !table ? <div style={{padding:'48px 16px',display:'grid',placeItems:'center',gap:10,textAlign:'center',color:'#a1a1aa',fontSize:14}}><IconBadge $tone={'mute'} $size={48}><FontAwesomeIcon icon={faTable} /></IconBadge>{loading?'Indlæser…':mobile?'Vælg en tabel ovenfor, eller brug SQL Editor.':'Vælg en tabel til venstre, eller brug SQL Editor.'}</div> : <>
                     <div style={{display:'flex',gap:8,flexWrap:'wrap',marginBottom:12}}>
                         <input value={search} onChange={e=>setSearch(e.target.value)} onKeyDown={e=>e.key==='Enter'&&searchRows()} placeholder="Søg i tabellen…" style={{flex:1,minWidth:180,background:`${pal.bg}`,border:`1px solid ${pal.border}`,borderRadius:9,padding:'10px 12px',color:'#fff'}} />
                         <button onClick={searchRows} style={{background:`${pal.accent}`,border:0,borderRadius:9,padding:'10px 15px',color:'#fff'}}>Søg</button>

@@ -5,13 +5,15 @@
       "version": "1.27.1",
       "date": "2026-12-03",
       "type": "fix",
-      "title": "Aktivitet: danske tekster og nyt overblik",
+      "title": "Aktivitet, filredigering og Database Manager",
       "changes": [
         "Rettet: aktivitetsloggen viste koder som server.file.read i stedet for tekst. Teksterne vises nu på dansk.",
         "Aktiviteter er grupperet efter dag (I dag, I går …) med et ikon for hver type handling.",
         "Gentagne handlinger, fx mange uploads i træk, samles i én linje med \"+N lignende\".",
         "Filtrér med ét tryk: Strøm, Konsol, Filer, SFTP, Backups, Databaser, Planlægning, Netværk, Brugere og Indstillinger.",
-        "IP-adresser er delvist skjult som standard og kan vises med \"Vis IP\"."
+        "IP-adresser er delvist skjult som standard og kan vises med \"Vis IP\".",
+        "Filredigering: ny topbjælke med filnavn, sti, tilbage-knap, valg af sprog og Gem-knap. Editoren følger temaets farver.",
+        "Database Manager: tabellisten kan søges i, viser antal rækker kompakt og bliver stående, når du scroller. På mobil foldes den sammen, når du har valgt en tabel."
       ]
     },
     {
