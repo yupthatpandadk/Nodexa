@@ -10,9 +10,61 @@ import Can from '@/components/elements/Can';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import PageContentBlock from '@/components/elements/PageContentBlock';
 import { ServerError } from '@/components/elements/ScreenBlock';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
-import Select from '@/components/elements/Select';
+import styled from 'styled-components/macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faArrowLeft, faFileCode, faPlus, faSave } from '@fortawesome/free-solid-svg-icons';
+import { Btn, c, Card, IconBadge, Muted, Notice, Page, PickList } from '@/components/server/v3ui';
+
+const Head = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid ${c.border};
+    background: ${c.card};
+
+    @media (min-width: 900px) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    & .who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    & .name {
+        font-size: 16px;
+        font-weight: 700;
+        color: ${c.text};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .crumbs {
+        margin-top: 3px;
+        font-size: 12px;
+    }
+
+    & .crumbs nav {
+        font-size: 12px;
+    }
+
+    & .crumbs .root {
+        padding: 2px 7px;
+    }
+
+    & .actions {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+    }
+`;
 import modes from '@/modes';
 import useFlash from '@/plugins/useFlash';
 import { ServerContext } from '@/state/server';
@@ -119,77 +171,98 @@ export default () => {
         return <ServerError message={error} onBack={() => history.goBack()} />;
     }
 
+    const path = hashToPath(hash);
+    const fileName = action === 'edit' ? path.split('/').pop() || path : 'Ny fil';
+    const folder = action === 'edit' ? dirname(path) : directory;
+
     return (
         <PageContentBlock>
-            <FlashMessageRender byKey={'files:view'} css={tw`mb-4`} />
-            <ErrorBoundary>
-                <div css={tw`mb-4`}>
-                    <FileManagerBreadcrumbs withinFileEditor isNewFile={action !== 'edit'} />
-                </div>
-            </ErrorBoundary>
-            {hash.replace(/^#/, '').endsWith('.pteroignore') && (
-                <div css={tw`mb-4 p-4 border-l-4 bg-neutral-900 rounded border-cyan-400`}>
-                    <p css={tw`text-neutral-300 text-sm`}>
-                        You&apos;re editing a <code css={tw`font-mono bg-black rounded py-px px-1`}>.pteroignore</code>{' '}
-                        file. Any files or directories listed in here will be excluded from backups. Wildcards are
-                        supported by using an asterisk (<code css={tw`font-mono bg-black rounded py-px px-1`}>*</code>).
-                        You can negate a prior rule by prepending an exclamation point (
-                        <code css={tw`font-mono bg-black rounded py-px px-1`}>!</code>).
-                    </p>
-                </div>
-            )}
-            <FileNameModal
-                visible={modalVisible}
-                onDismissed={() => setModalVisible(false)}
-                onFileNamed={(name) => {
-                    setModalVisible(false);
-                    save(name);
-                }}
-            />
-            <div css={tw`relative`}>
-                <SpinnerOverlay visible={loading} />
-                <CodemirrorEditor
-                    mode={mode}
-                    filename={hash.replace(/^#/, '')}
-                    onModeChanged={setMode}
-                    initialContent={content}
-                    fetchContent={(value) => {
-                        fetchFileContent = value;
-                    }}
-                    onContentSaved={() => {
-                        if (action !== 'edit') {
-                            setModalVisible(true);
-                        } else {
-                            save();
-                        }
-                    }}
-                    onContentChanged={action === 'new' ? saveDraft : undefined}
-                />
-            </div>
-            <div css={tw`flex justify-end mt-4`}>
-                <div css={tw`flex-1 sm:flex-none rounded bg-neutral-900 mr-4`}>
-                    <Select value={mode} onChange={(e) => setMode(e.currentTarget.value)}>
-                        {modes.map((mode) => (
-                            <option key={`${mode.name}_${mode.mime}`} value={mode.mime}>
-                                {mode.name}
-                            </option>
-                        ))}
-                    </Select>
-                </div>
-                {action === 'edit' ? (
-                    <Can action={'file.update'}>
-                        <Button css={tw`flex-1 sm:flex-none`} onClick={() => save()}>
-                            Save Content
-                        </Button>
-                    </Can>
-                ) : (
-                    <Can action={'file.create'}>
-                        <Button css={tw`flex-1 sm:flex-none`} onClick={() => setModalVisible(true)}>
-                            Create File
-                        </Button>
-                    </Can>
+            <Page>
+                <FlashMessageRender byKey={'files:view'} />
+                <Head>
+                    <div className={'who'}>
+                        <Btn
+                            $variant={'soft'}
+                            $icon
+                            type={'button'}
+                            aria-label={'Tilbage til mappen'}
+                            title={'Tilbage til mappen'}
+                            onClick={() => history.push(`/server/${id}/files${folder && folder !== '/' ? `#${encodePathSegments(folder)}` : ''}`)}
+                        >
+                            <FontAwesomeIcon icon={faArrowLeft} />
+                        </Btn>
+                        <IconBadge $size={40}>
+                            <FontAwesomeIcon icon={faFileCode} />
+                        </IconBadge>
+                        <div style={{ minWidth: 0 }}>
+                            <div className={'name'}>{fileName}</div>
+                            <ErrorBoundary>
+                                <div className={'crumbs'}>
+                                    <FileManagerBreadcrumbs withinFileEditor isNewFile={action !== 'edit'} />
+                                </div>
+                            </ErrorBoundary>
+                        </div>
+                    </div>
+                    <div className={'actions'}>
+                        <div style={{ minWidth: 150, flex: 1 }}>
+                            <PickList
+                                label={'Sprog'}
+                                value={mode}
+                                onChange={setMode}
+                                options={modes.map((m) => ({ value: m.mime, label: m.name }))}
+                            />
+                        </div>
+                        {action === 'edit' ? (
+                            <Can action={'file.update'}>
+                                <Btn $variant={'primary'} onClick={() => save()} disabled={loading} title={'Ctrl+S'}>
+                                    <FontAwesomeIcon icon={faSave} /> Gem
+                                </Btn>
+                            </Can>
+                        ) : (
+                            <Can action={'file.create'}>
+                                <Btn $variant={'primary'} onClick={() => setModalVisible(true)} disabled={loading}>
+                                    <FontAwesomeIcon icon={faPlus} /> Opret fil
+                                </Btn>
+                            </Can>
+                        )}
+                    </div>
+                </Head>
+                {hash.replace(/^#/, '').endsWith('.pteroignore') && (
+                    <Notice $tone={'warn'}>
+                        Filer og mapper i <code>.pteroignore</code> kommer ikke med i backups. Brug <code>*</code> som
+                        jokertegn og <code>!</code> foran en linje for at tage noget med alligevel.
+                    </Notice>
                 )}
-            </div>
+                <FileNameModal
+                    visible={modalVisible}
+                    onDismissed={() => setModalVisible(false)}
+                    onFileNamed={(name) => {
+                        setModalVisible(false);
+                        save(name);
+                    }}
+                />
+                <Card style={{ position: 'relative' }}>
+                    <SpinnerOverlay visible={loading} />
+                    <CodemirrorEditor
+                        mode={mode}
+                        filename={hash.replace(/^#/, '')}
+                        onModeChanged={setMode}
+                        initialContent={content}
+                        fetchContent={(value) => {
+                            fetchFileContent = value;
+                        }}
+                        onContentSaved={() => {
+                            if (action !== 'edit') {
+                                setModalVisible(true);
+                            } else {
+                                save();
+                            }
+                        }}
+                        onContentChanged={action === 'new' ? saveDraft : undefined}
+                    />
+                </Card>
+                <Muted style={{ fontSize: 12, textAlign: 'right' }}>Tip: Gem med Ctrl+S / ⌘S.</Muted>
+            </Page>
         </PageContentBlock>
     );
 };

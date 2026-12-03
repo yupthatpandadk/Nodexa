@@ -85,16 +85,34 @@ const EditorContainer = styled.div`
     ${tw`relative`};
 
     > div {
-        ${tw`rounded h-full`};
+        ${tw`h-full`};
     }
 
     .CodeMirror {
-        font-size: 12px;
-        line-height: 1.375rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        line-height: 1.45rem;
+        background: var(--nodexa-panel-bg, #09090b);
+        color: #e4e4e7;
+    }
+
+    .CodeMirror-gutters {
+        background: var(--nodexa-panel-bg, #09090b);
+        border-right: 1px solid var(--nodexa-panel-border, #23232a);
     }
 
     .CodeMirror-linenumber {
         padding: 1px 12px 0 12px !important;
+        color: #52525b;
+    }
+
+    .CodeMirror-cursor {
+        border-left-color: var(--nodexa-panel-accent, #f97316);
+    }
+
+    .CodeMirror-selected,
+    .CodeMirror-focused .CodeMirror-selected {
+        background: color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 22%, transparent) !important;
     }
 
     .CodeMirror-foldmarker {
