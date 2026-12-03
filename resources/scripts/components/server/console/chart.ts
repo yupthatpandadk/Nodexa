@@ -16,6 +16,16 @@ import { hexToRgba } from '@/lib/helpers';
 
 ChartJS.register(LineElement, PointElement, Filler, LinearScale);
 
+/** The site theme's accent colour, read at runtime so charts follow theme changes. */
+export function accent(alpha = 1): string {
+    const raw = typeof window === 'undefined'
+        ? ''
+        : getComputedStyle(document.documentElement).getPropertyValue('--nodexa-panel-accent').trim();
+    const hex = /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : '#f97316';
+
+    return alpha >= 1 ? hex : hexToRgba(hex, alpha);
+}
+
 const options: ChartOptions<'line'> = {
     responsive: true,
     animation: false,
@@ -45,13 +55,13 @@ const options: ChartOptions<'line'> = {
             type: 'linear',
             grid: {
                 display: true,
-                color: theme('colors.gray.700'),
+                color: 'rgba(255, 255, 255, 0.06)',
                 drawBorder: false,
             },
             ticks: {
                 display: true,
                 count: 3,
-                color: theme('colors.gray.200'),
+                color: '#71717a',
                 font: {
                     family: theme('fontFamily.sans'),
                     size: 11,
@@ -65,7 +75,8 @@ const options: ChartOptions<'line'> = {
             radius: 0,
         },
         line: {
-            tension: 0.15,
+            tension: 0.35,
+            borderWidth: 2,
         },
     },
 };
@@ -91,8 +102,8 @@ function getEmptyData(label: string, sets = 1, callback?: ChartDatasetCallback |
                         fill: true,
                         label,
                         data: Array(20).fill(-5),
-                        borderColor: theme('colors.cyan.400'),
-                        backgroundColor: hexToRgba(theme('colors.cyan.700'), 0.5),
+                        borderColor: accent(),
+                        backgroundColor: accent(0.16),
                     },
                     index
                 )

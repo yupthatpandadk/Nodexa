@@ -2,7 +2,64 @@ import React, { useEffect, useState } from 'react';
 import { ServerContext } from '@/state/server';
 import { NavLink, useLocation } from 'react-router-dom';
 import { encodePathSegments, hashToPath } from '@/helpers';
-import tw from 'twin.macro';
+import styled from 'styled-components/macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChevronRight, faHome } from '@fortawesome/free-solid-svg-icons';
+import { c } from '@/components/server/v3ui';
+
+const Crumbs = styled.nav`
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
+    font-size: 14px;
+    color: ${c.muted};
+
+    & a {
+        color: ${c.muted};
+        text-decoration: none;
+        border-radius: 6px;
+        transition: color 0.12s ease;
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &:hover {
+            color: ${c.text};
+        }
+    }
+
+    & .root {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 6px 10px;
+        background: color-mix(in srgb, #ffffff 5%, ${c.card});
+        border: 1px solid ${c.border};
+        border-radius: 9px;
+        color: ${c.text};
+    }
+
+    & .root svg {
+        color: ${c.accent};
+    }
+
+    & .sep {
+        width: 9px;
+        color: ${c.dim};
+    }
+
+    & .current {
+        color: ${c.text};
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 260px;
+    }
+`;
 
 interface Props {
     renderLeft?: JSX.Element;
@@ -38,34 +95,28 @@ export default ({ renderLeft, withinFileEditor, isNewFile }: Props) => {
             });
 
     return (
-        <div css={tw`flex flex-grow-0 items-center text-sm text-neutral-500 overflow-x-hidden`}>
-            {renderLeft || <div css={tw`w-12`} />}/<span css={tw`px-1 text-neutral-300`}>home</span>/
-            <NavLink to={`/server/${id}/files`} css={tw`px-1 text-neutral-200 no-underline hover:text-neutral-100`}>
-                container
+        <Crumbs>
+            {renderLeft}
+            <NavLink to={`/server/${id}/files`} className={'root'} title={'/home/container'}>
+                <FontAwesomeIcon icon={faHome} />
+                <span>container</span>
             </NavLink>
-            /
-            {breadcrumbs().map((crumb, index) =>
-                crumb.path ? (
-                    <React.Fragment key={index}>
-                        <NavLink
-                            to={`/server/${id}/files#${encodePathSegments(crumb.path)}`}
-                            css={tw`px-1 text-neutral-200 no-underline hover:text-neutral-100`}
-                        >
-                            {crumb.name}
-                        </NavLink>
-                        /
-                    </React.Fragment>
-                ) : (
-                    <span key={index} css={tw`px-1 text-neutral-300`}>
-                        {crumb.name}
-                    </span>
-                )
-            )}
-            {file && (
-                <React.Fragment>
-                    <span css={tw`px-1 text-neutral-300`}>{file}</span>
+            {breadcrumbs().map((crumb, index) => (
+                <React.Fragment key={index}>
+                    <FontAwesomeIcon icon={faChevronRight} className={'sep'} />
+                    {crumb.path ? (
+                        <NavLink to={`/server/${id}/files#${encodePathSegments(crumb.path)}`}>{crumb.name}</NavLink>
+                    ) : (
+                        <span className={'current'}>{crumb.name}</span>
+                    )}
                 </React.Fragment>
+            ))}
+            {file && (
+                <>
+                    <FontAwesomeIcon icon={faChevronRight} className={'sep'} />
+                    <span className={'current'}>{file}</span>
+                </>
             )}
-        </div>
+        </Crumbs>
     );
 };

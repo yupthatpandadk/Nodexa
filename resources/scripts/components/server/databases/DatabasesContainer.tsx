@@ -8,7 +8,9 @@ import Spinner from '@/components/elements/Spinner';
 import CreateDatabaseButton from '@/components/server/databases/CreateDatabaseButton';
 import Can from '@/components/elements/Can';
 import useFlash from '@/plugins/useFlash';
-import tw from 'twin.macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faDatabase } from '@fortawesome/free-solid-svg-icons';
+import { Card, CardHead, Empty, IconBadge, Meter, Muted, Page } from '@/components/server/v3ui';
 import Fade from '@/components/elements/Fade';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import { useDeepMemoize } from '@/plugins/useDeepMemoize';
@@ -39,49 +41,71 @@ export default () => {
     }, []);
 
     if (selectedDatabase) {
-        return <ServerContentBlock title={'Database Manager'}><DatabaseBrowser database={selectedDatabase} onBack={() => setSelectedDatabase(null)} /></ServerContentBlock>;
+        return (
+            <ServerContentBlock title={'Database Manager'}>
+                <DatabaseBrowser database={selectedDatabase} onBack={() => setSelectedDatabase(null)} />
+            </ServerContentBlock>
+        );
     }
 
     return (
-        <ServerContentBlock title={'Databases'}>
-            <FlashMessageRender byKey={'databases'} css={tw`mb-4`} />
-            {!databases.length && loading ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <Fade timeout={150}>
-                    <>
-                        {databases.length > 0 ? (
-                            databases.map((database, index) => (
-                                <DatabaseRow
-                                    key={database.id}
-                                    database={database}
-                                    className={index > 0 ? 'mt-1' : undefined}
-                                    onManage={() => setSelectedDatabase(database)}
-                                />
-                            ))
-                        ) : (
-                            <p css={tw`text-center text-sm text-neutral-300`}>
-                                {databaseLimit > 0
-                                    ? 'It looks like you have no databases.'
-                                    : 'Databases cannot be created for this server.'}
-                            </p>
-                        )}
-                        <Can action={'database.create'}>
-                            <div css={tw`mt-6 flex items-center justify-end`}>
-                                {databaseLimit > 0 && databases.length > 0 && (
-                                    <p css={tw`text-sm text-neutral-300 mb-4 sm:mr-6 sm:mb-0`}>
-                                        {databases.length} of {databaseLimit} databases have been allocated to this
-                                        server.
-                                    </p>
-                                )}
-                                {databaseLimit > 0 && databaseLimit !== databases.length && (
-                                    <CreateDatabaseButton css={tw`flex justify-end mt-6`} />
-                                )}
+        <ServerContentBlock title={'Databaser'}>
+            <Page>
+                <FlashMessageRender byKey={'databases'} />
+                <Card>
+                    <CardHead style={{ padding: '16px 18px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <IconBadge $size={42}>
+                                <FontAwesomeIcon icon={faDatabase} />
+                            </IconBadge>
+                            <div>
+                                <h2 style={{ fontSize: 18 }}>Databaser</h2>
+                                <Muted style={{ fontSize: 12 }}>
+                                    {databaseLimit > 0
+                                        ? `${databases.length} af ${databaseLimit} databaser brugt`
+                                        : 'Der kan ikke oprettes databaser på denne server.'}
+                                </Muted>
                             </div>
+                        </div>
+                        <Can action={'database.create'}>
+                            {databaseLimit > 0 && databaseLimit !== databases.length && <CreateDatabaseButton />}
                         </Can>
-                    </>
-                </Fade>
-            )}
+                    </CardHead>
+                    {databaseLimit > 0 && (
+                        <div style={{ padding: '0 18px 16px' }}>
+                            <Meter $value={(databases.length / databaseLimit) * 100} />
+                        </div>
+                    )}
+                </Card>
+                {!databases.length && loading ? (
+                    <Spinner size={'large'} centered />
+                ) : (
+                    <Fade timeout={150}>
+                        <div style={{ display: 'grid', gap: 10 }}>
+                            {databases.length > 0 ? (
+                                databases.map((database) => (
+                                    <DatabaseRow
+                                        key={database.id}
+                                        database={database}
+                                        onManage={() => setSelectedDatabase(database)}
+                                    />
+                                ))
+                            ) : (
+                                <Card>
+                                    <Empty>
+                                        <IconBadge $tone={'mute'} $size={48}>
+                                            <FontAwesomeIcon icon={faDatabase} />
+                                        </IconBadge>
+                                        {databaseLimit > 0
+                                            ? 'Du har ingen databaser endnu. Opret en med knappen ovenfor.'
+                                            : 'Din pakke indeholder ikke databaser.'}
+                                    </Empty>
+                                </Card>
+                            )}
+                        </div>
+                    </Fade>
+                )}
+            </Page>
         </ServerContentBlock>
     );
 };

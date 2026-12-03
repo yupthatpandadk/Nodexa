@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faDatabase, faEye, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faCopy, faDatabase, faEye, faEyeSlash, faPlug, faTable, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import Modal from '@/components/elements/Modal';
 import { Form, Formik, FormikHelpers } from 'formik';
 import Field from '@/components/elements/Field';
@@ -14,11 +14,174 @@ import Can from '@/components/elements/Can';
 import { ServerDatabase } from '@/api/server/databases/getServerDatabases';
 import useFlash from '@/plugins/useFlash';
 import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
-import Label from '@/components/elements/Label';
-import Input from '@/components/elements/Input';
-import GreyRowBox from '@/components/elements/GreyRowBox';
 import CopyOnClick from '@/components/elements/CopyOnClick';
+import copy from 'copy-to-clipboard';
+import styled from 'styled-components/macro';
+import { Btn, c, IconBadge, inputStyles, Muted } from '@/components/server/v3ui';
+
+const Row = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px 18px;
+    border-radius: 16px;
+    border: 1px solid ${c.border};
+    background: linear-gradient(180deg, color-mix(in srgb, #ffffff 3%, ${c.card}), ${c.card});
+    transition: border-color 0.15s ease;
+
+    &:hover {
+        border-color: color-mix(in srgb, ${c.accent} 40%, ${c.border});
+    }
+
+    @media (min-width: 1024px) {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    & .who {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    & strong {
+        display: block;
+        font-size: 16px;
+        font-weight: 600;
+        color: ${c.text};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .sub {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: ${c.dim};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .meta {
+        display: none;
+        gap: 28px;
+    }
+
+    @media (min-width: 1280px) {
+        & .meta {
+            display: flex;
+        }
+
+        & .sub {
+            display: none;
+        }
+    }
+
+    & .actions {
+        display: flex;
+        gap: 8px;
+    }
+
+    & .actions > :first-child {
+        flex: 1;
+    }
+
+    @media (min-width: 1024px) {
+        & .actions > :first-child {
+            flex: none;
+        }
+    }
+`;
+
+const Meta = ({ label, value }: { label: string; value: string }) => (
+    <div style={{ minWidth: 0 }}>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: c.dim }}>
+            {label}
+        </div>
+        <div style={{ marginTop: 3, fontSize: 13, color: c.text, whiteSpace: 'nowrap' }}>{value}</div>
+    </div>
+);
+
+const DialogHead = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+
+    & h3 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: ${c.text};
+    }
+`;
+
+const Fields = styled.div`
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: 640px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    & .wide {
+        grid-column: 1 / -1;
+    }
+`;
+
+const DialogFoot = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 22px;
+`;
+
+const FieldBox = styled.div`
+    display: flex;
+    gap: 6px;
+
+    & input {
+        ${inputStyles};
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12.5px;
+    }
+`;
+
+const CopyField = ({ label, value, secret, wide, copy: canCopy = true }: { label: string; value: string; secret?: boolean; wide?: boolean; copy?: boolean }) => {
+    const [shown, setShown] = useState(!secret);
+    const [copied, setCopied] = useState(false);
+
+    const onCopy = () => {
+        copy(value);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+    };
+
+    return (
+        <div className={wide ? 'wide' : undefined} style={{ display: 'grid', gap: 6, minWidth: 0 }}>
+            <span style={{ fontSize: 12, fontWeight: 600, color: c.muted }}>{label}</span>
+            <FieldBox>
+                <input type={shown ? 'text' : 'password'} readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
+                {secret && (
+                    <Btn type={'button'} $variant={'soft'} $icon onClick={() => setShown(!shown)} aria-label={shown ? 'Skjul' : 'Vis'} title={shown ? 'Skjul' : 'Vis'}>
+                        <FontAwesomeIcon icon={shown ? faEyeSlash : faEye} />
+                    </Btn>
+                )}
+                {canCopy && (
+                    <Btn type={'button'} $variant={'soft'} $icon onClick={onCopy} aria-label={'Kopiér'} title={'Kopiér'}>
+                        <FontAwesomeIcon icon={copied ? faCheck : faCopy} style={copied ? { color: c.good } : undefined} />
+                    </Btn>
+                )}
+            </FieldBox>
+        </div>
+    );
+};
 
 interface Props {
     database: ServerDatabase;
@@ -41,8 +204,8 @@ export default ({ database, className, onManage }: Props) => {
 
     const schema = object().shape({
         confirm: string()
-            .required('The database name must be provided.')
-            .oneOf([database.name.split('_', 2)[1], database.name], 'The database name must be provided.'),
+            .required('Skriv databasens navn.')
+            .oneOf([database.name.split('_', 2)[1], database.name], 'Navnet passer ikke.'),
     });
 
     const submit = (values: { confirm: string }, { setSubmitting }: FormikHelpers<{ confirm: string }>) => {
@@ -73,114 +236,102 @@ export default ({ database, className, onManage }: Props) => {
                         }}
                     >
                         <FlashMessageRender byKey={'database:delete'} css={tw`mb-6`} />
-                        <h2 css={tw`text-2xl mb-6`}>Confirm database deletion</h2>
+                        <h2 css={tw`text-2xl mb-4`}>Slet databasen?</h2>
                         <p css={tw`text-sm`}>
-                            Deleting a database is a permanent action, it cannot be undone. This will permanently delete
-                            the <strong>{database.name}</strong> database and remove all associated data.
+                            Databasen <strong>{database.name}</strong> og alle dens data slettes permanent. Det kan ikke
+                            fortrydes.
                         </p>
                         <Form css={tw`m-0 mt-6`}>
                             <Field
                                 type={'text'}
                                 id={'confirm_name'}
                                 name={'confirm'}
-                                label={'Confirm Database Name'}
-                                description={'Enter the database name to confirm deletion.'}
+                                label={'Bekræft databasens navn'}
+                                description={'Skriv databasens navn for at bekræfte.'}
                             />
                             <div css={tw`mt-6 text-right`}>
-                                <Button type={'button'} isSecondary css={tw`mr-2`} onClick={() => setVisible(false)}>
-                                    Cancel
-                                </Button>
-                                <Button type={'submit'} color={'red'} disabled={!isValid}>
-                                    Delete Database
-                                </Button>
+                                <Btn type={'button'} $variant={'soft'} css={tw`mr-2`} onClick={() => setVisible(false)}>
+                                    Annullér
+                                </Btn>
+                                <Btn type={'submit'} $variant={'danger'} disabled={!isValid}>
+                                    Slet database
+                                </Btn>
                             </div>
                         </Form>
                     </Modal>
                 )}
             </Formik>
             <Modal visible={connectionVisible} onDismissed={() => setConnectionVisible(false)}>
-                <FlashMessageRender byKey={'database-connection-modal'} css={tw`mb-6`} />
-                <h3 css={tw`mb-6 text-2xl`}>Database connection details</h3>
-                <div>
-                    <Label>Endpoint</Label>
-                    <CopyOnClick text={database.connectionString}>
-                        <Input type={'text'} readOnly value={database.connectionString} />
-                    </CopyOnClick>
-                </div>
-                <div css={tw`mt-6`}>
-                    <Label>Connections from</Label>
-                    <Input type={'text'} readOnly value={database.allowConnectionsFrom} />
-                </div>
-                <div css={tw`mt-6`}>
-                    <Label>Username</Label>
-                    <CopyOnClick text={database.username}>
-                        <Input type={'text'} readOnly value={database.username} />
-                    </CopyOnClick>
-                </div>
-                <Can action={'database.view_password'}>
-                    <div css={tw`mt-6`}>
-                        <Label>Password</Label>
-                        <CopyOnClick text={database.password} showInNotification={false}>
-                            <Input type={'text'} readOnly value={database.password} />
-                        </CopyOnClick>
+                <FlashMessageRender byKey={'database-connection-modal'} css={tw`mb-4`} />
+                <DialogHead>
+                    <IconBadge $size={42}>
+                        <FontAwesomeIcon icon={faPlug} />
+                    </IconBadge>
+                    <div>
+                        <h3>Forbindelsesoplysninger</h3>
+                        <Muted>{database.name}</Muted>
                     </div>
-                </Can>
-                <div css={tw`mt-6`}>
-                    <Label>JDBC Connection String</Label>
-                    <CopyOnClick text={jdbcConnectionString} showInNotification={false}>
-                        <Input type={'text'} readOnly value={jdbcConnectionString} />
-                    </CopyOnClick>
-                </div>
-                <div css={tw`mt-6 text-right`}>
+                </DialogHead>
+                <Fields>
+                    <CopyField label={'Endpoint'} value={database.connectionString} />
+                    <CopyField label={'Forbindelser fra'} value={database.allowConnectionsFrom} copy={false} />
+                    <CopyField label={'Database'} value={database.name} />
+                    <CopyField label={'Brugernavn'} value={database.username} />
+                    <Can action={'database.view_password'}>
+                        <CopyField label={'Adgangskode'} value={database.password || ''} secret wide />
+                    </Can>
+                    <CopyField label={'JDBC-forbindelsesstreng'} value={jdbcConnectionString} secret wide />
+                </Fields>
+                <DialogFoot>
                     <Can action={'database.update'}>
                         <RotatePasswordButton databaseId={database.id} onUpdate={appendDatabase} />
                     </Can>
-                    <Button isSecondary onClick={() => setConnectionVisible(false)}>
-                        Close
-                    </Button>
-                </div>
+                    <Btn $variant={'primary'} onClick={() => setConnectionVisible(false)}>
+                        Luk
+                    </Btn>
+                </DialogFoot>
             </Modal>
-            <GreyRowBox $hoverable={false} className={className} css={tw`mb-2`}>
-                <div css={tw`hidden md:block`}>
-                    <FontAwesomeIcon icon={faDatabase} fixedWidth />
+            <Row className={className}>
+                <div className={'who'}>
+                    <IconBadge $size={42}>
+                        <FontAwesomeIcon icon={faDatabase} />
+                    </IconBadge>
+                    <div style={{ minWidth: 0 }}>
+                        <CopyOnClick text={database.name}>
+                            <strong>{database.name}</strong>
+                        </CopyOnClick>
+                        <span className={'sub'}>
+                            {database.connectionString} · {database.username}
+                        </span>
+                    </div>
                 </div>
-                <div css={tw`flex-1 ml-4`}>
-                    <CopyOnClick text={database.name}>
-                        <p css={tw`text-lg`}>{database.name}</p>
-                    </CopyOnClick>
+                <div className={'meta'}>
+                    <Meta label={'Endpoint'} value={database.connectionString} />
+                    <Meta label={'Forbindelser fra'} value={database.allowConnectionsFrom === '%' ? 'Alle' : database.allowConnectionsFrom} />
+                    <Meta label={'Brugernavn'} value={database.username} />
                 </div>
-                <div css={tw`ml-8 text-center hidden md:block`}>
-                    <CopyOnClick text={database.connectionString}>
-                        <p css={tw`text-sm`}>{database.connectionString}</p>
-                    </CopyOnClick>
-                    <p css={tw`mt-1 text-2xs text-neutral-500 uppercase select-none`}>Endpoint</p>
-                </div>
-                <div css={tw`ml-8 text-center hidden md:block`}>
-                    <p css={tw`text-sm`}>{database.allowConnectionsFrom}</p>
-                    <p css={tw`mt-1 text-2xs text-neutral-500 uppercase select-none`}>Connections from</p>
-                </div>
-                <div css={tw`ml-8 text-center hidden md:block`}>
-                    <CopyOnClick text={database.username}>
-                        <p css={tw`text-sm`}>{database.username}</p>
-                    </CopyOnClick>
-                    <p css={tw`mt-1 text-2xs text-neutral-500 uppercase select-none`}>Username</p>
-                </div>
-                <div css={tw`ml-8 flex items-center`}>
+                <div className={'actions'}>
                     {onManage && (
-                        <Button css={tw`mr-2`} onClick={(event: React.MouseEvent) => { event.stopPropagation(); onManage(); }}>
-                            Manage
-                        </Button>
+                        <Btn
+                            $variant={'primary'}
+                            onClick={(event: React.MouseEvent) => {
+                                event.stopPropagation();
+                                onManage();
+                            }}
+                        >
+                            <FontAwesomeIcon icon={faTable} /> Administrér
+                        </Btn>
                     )}
-                    <Button isSecondary css={tw`mr-2`} onClick={() => setConnectionVisible(true)}>
-                        <FontAwesomeIcon icon={faEye} fixedWidth />
-                    </Button>
+                    <Btn $variant={'soft'} onClick={() => setConnectionVisible(true)} title={'Forbindelsesoplysninger'}>
+                        <FontAwesomeIcon icon={faPlug} /> <span className={'label'}>Forbindelse</span>
+                    </Btn>
                     <Can action={'database.delete'}>
-                        <Button color={'red'} isSecondary onClick={() => setVisible(true)}>
-                            <FontAwesomeIcon icon={faTrashAlt} fixedWidth />
-                        </Button>
+                        <Btn $variant={'danger'} $icon onClick={() => setVisible(true)} title={'Slet database'} aria-label={'Slet database'}>
+                            <FontAwesomeIcon icon={faTrashAlt} />
+                        </Btn>
                     </Can>
                 </div>
-            </GreyRowBox>
+            </Row>
         </>
     );
 };

@@ -7,7 +7,8 @@ import { FileObject } from '@/api/server/files/loadDirectory';
 import FileDropdownMenu from '@/components/server/files/FileDropdownMenu';
 import { ServerContext } from '@/state/server';
 import { NavLink, useRouteMatch } from 'react-router-dom';
-import tw from 'twin.macro';
+import { da } from 'date-fns/locale';
+import { IconBadge } from '@/components/server/v3ui';
 import isEqual from 'react-fast-compare';
 import SelectFileCheckbox from '@/components/server/files/SelectFileCheckbox';
 import { usePermissions } from '@/plugins/usePermissions';
@@ -34,37 +35,53 @@ const Clickable: React.FC<{ file: FileObject }> = memo(({ file, children }) => {
     );
 }, isEqual);
 
-const FileObjectRow = ({ file }: { file: FileObject }) => (
-    <div
-        className={styles.file_row}
-        key={file.name}
-        onContextMenu={(e) => {
-            e.preventDefault();
-            window.dispatchEvent(new CustomEvent(`pterodactyl:files:ctx:${file.key}`, { detail: e.clientX }));
-        }}
-    >
-        <SelectFileCheckbox name={file.name} />
-        <Clickable file={file}>
-            <div css={tw`flex-none text-neutral-400 ml-6 mr-4 text-lg pl-3`}>
-                {file.isFile ? (
-                    <FontAwesomeIcon
-                        icon={file.isSymlink ? faFileImport : file.isArchiveType() ? faFileArchive : faFileAlt}
-                    />
-                ) : (
-                    <FontAwesomeIcon icon={faFolder} />
-                )}
-            </div>
-            <div css={tw`flex-1 truncate`}>{file.name}</div>
-            {file.isFile && <div css={tw`w-1/6 text-right mr-4 hidden sm:block`}>{bytesToString(file.size)}</div>}
-            <div css={tw`w-1/5 text-right mr-4 hidden md:block`} title={file.modifiedAt.toString()}>
-                {Math.abs(differenceInHours(file.modifiedAt, new Date())) > 48
-                    ? format(file.modifiedAt, 'MMM do, yyyy h:mma')
-                    : formatDistanceToNow(file.modifiedAt, { addSuffix: true })}
-            </div>
-        </Clickable>
-        <FileDropdownMenu file={file} />
-    </div>
-);
+const when = (date: Date): string =>
+    Math.abs(differenceInHours(date, new Date())) > 48
+        ? format(date, 'd. MMM yyyy HH:mm', { locale: da })
+        : formatDistanceToNow(date, { addSuffix: true, locale: da });
+
+const iconFor = (file: FileObject) =>
+    !file.isFile
+        ? { icon: faFolder, tone: 'accent' as const }
+        : file.isSymlink
+        ? { icon: faFileImport, tone: 'mute' as const }
+        : file.isArchiveType()
+        ? { icon: faFileArchive, tone: 'warn' as const }
+        : { icon: faFileAlt, tone: 'mute' as const };
+
+const FileObjectRow = ({ file }: { file: FileObject }) => {
+    const { icon, tone } = iconFor(file);
+
+    return (
+        <div
+            className={styles.file_row}
+            key={file.name}
+            onContextMenu={(e) => {
+                e.preventDefault();
+                window.dispatchEvent(new CustomEvent(`pterodactyl:files:ctx:${file.key}`, { detail: e.clientX }));
+            }}
+        >
+            <SelectFileCheckbox name={file.name} />
+            <Clickable file={file}>
+                <IconBadge $tone={tone} $size={34}>
+                    <FontAwesomeIcon icon={icon} />
+                </IconBadge>
+                <div className={'name'}>
+                    {file.name}
+                    <span className={'sub'}>
+                        {file.isFile ? bytesToString(file.size) + ' · ' : ''}
+                        {when(file.modifiedAt)}
+                    </span>
+                </div>
+                <div className={'size'}>{file.isFile ? bytesToString(file.size) : ''}</div>
+                <div className={'date'} title={file.modifiedAt.toString()}>
+                    {when(file.modifiedAt)}
+                </div>
+            </Clickable>
+            <FileDropdownMenu file={file} />
+        </div>
+    );
+};
 
 export default memo(FileObjectRow, (prevProps, nextProps) => {
     /* eslint-disable @typescript-eslint/no-unused-vars */

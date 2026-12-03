@@ -9,8 +9,10 @@ import NewDirectoryButton from '@/components/server/files/NewDirectoryButton';
 import { NavLink, useLocation } from 'react-router-dom';
 import Can from '@/components/elements/Can';
 import { ServerError } from '@/components/elements/ScreenBlock';
-import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
+import styled from 'styled-components/macro';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faFolderOpen, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { btnStyles, c, Card, Empty, IconBadge, Notice, Page } from '@/components/server/v3ui';
 import { ServerContext } from '@/state/server';
 import useFileManagerSwr from '@/plugins/useFileManagerSwr';
 import FileManagerStatus from '@/components/server/files/FileManagerStatus';
@@ -22,6 +24,24 @@ import ErrorBoundary from '@/components/elements/ErrorBoundary';
 import { FileActionCheckbox } from '@/components/server/files/SelectFileCheckbox';
 import { hashToPath } from '@/helpers';
 import style from './style.module.css';
+
+const Head = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid ${c.border};
+
+    @media (min-width: 900px) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+`;
+
+const NewFile = styled(NavLink)`
+    ${btnStyles.primary};
+`;
 
 const sortFiles = (files: FileObject[]): FileObject[] => {
     const sortedFiles: FileObject[] = files
@@ -59,58 +79,69 @@ export default () => {
         return <ServerError message={httpErrorToHuman(error)} onRetry={() => mutate()} />;
     }
 
+    const allSelected = !!files && files.length > 0 && selectedFilesLength === files.length;
+
     return (
-        <ServerContentBlock title={'File Manager'} showFlashKey={'files'}>
-            <ErrorBoundary>
-                <div className={'flex flex-wrap-reverse md:flex-nowrap mb-4'}>
-                    <FileManagerBreadcrumbs
-                        renderLeft={
-                            <FileActionCheckbox
-                                type={'checkbox'}
-                                css={tw`mx-4`}
-                                checked={selectedFilesLength === (files?.length === 0 ? -1 : files?.length)}
-                                onChange={onSelectAllClick}
-                            />
-                        }
-                    />
-                    <Can action={'file.create'}>
-                        <div className={style.manager_actions}>
-                            <FileManagerStatus />
-                            <NewDirectoryButton />
-                            <UploadButton />
-                            <NavLink to={`/server/${id}/files/new${window.location.hash}`}>
-                                <Button>New File</Button>
-                            </NavLink>
-                        </div>
-                    </Can>
-                </div>
-            </ErrorBoundary>
-            {!files ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <>
-                    {!files.length ? (
-                        <p css={tw`text-sm text-neutral-400 text-center`}>This directory seems to be empty.</p>
-                    ) : (
-                        <CSSTransition classNames={'fade'} timeout={150} appear in>
-                            <div>
-                                {files.length > 250 && (
-                                    <div css={tw`rounded bg-yellow-400 mb-px p-3`}>
-                                        <p css={tw`text-yellow-900 text-sm text-center`}>
-                                            This directory is too large to display in the browser, limiting the output
-                                            to the first 250 files.
-                                        </p>
+        <ServerContentBlock title={'Filer'} showFlashKey={'files'}>
+            <Page>
+                <ErrorBoundary>
+                    <Card>
+                        <Head>
+                            <FileManagerBreadcrumbs />
+                            <Can action={'file.create'}>
+                                <div className={style.manager_actions}>
+                                    <FileManagerStatus />
+                                    <NewDirectoryButton />
+                                    <UploadButton />
+                                    <NewFile to={`/server/${id}/files/new${window.location.hash}`}>
+                                        <FontAwesomeIcon icon={faPlus} /> Ny fil
+                                    </NewFile>
+                                </div>
+                            </Can>
+                        </Head>
+                        {!files ? (
+                            <Empty>
+                                <Spinner size={'large'} centered />
+                            </Empty>
+                        ) : !files.length ? (
+                            <Empty>
+                                <IconBadge $tone={'mute'} $size={48}>
+                                    <FontAwesomeIcon icon={faFolderOpen} />
+                                </IconBadge>
+                                Mappen er tom.
+                            </Empty>
+                        ) : (
+                            <CSSTransition classNames={'fade'} timeout={150} appear in>
+                                <div>
+                                    {files.length > 250 && (
+                                        <Notice $tone={'warn'} style={{ margin: 12 }}>
+                                            Mappen indeholder for mange filer til browseren. Kun de første 250 vises.
+                                        </Notice>
+                                    )}
+                                    <div className={style.list_head}>
+                                        <label className={style.check}>
+                                            <FileActionCheckbox
+                                                type={'checkbox'}
+                                                aria-label={'Vælg alle'}
+                                                checked={allSelected}
+                                                onChange={onSelectAllClick}
+                                            />
+                                        </label>
+                                        <span className={'name'}>Navn</span>
+                                        <span className={'size'}>Størrelse</span>
+                                        <span className={'date'}>Ændret</span>
+                                        <span className={'menu'} />
                                     </div>
-                                )}
-                                {sortFiles(files.slice(0, 250)).map((file) => (
-                                    <FileObjectRow key={file.key} file={file} />
-                                ))}
-                                <MassActionsBar />
-                            </div>
-                        </CSSTransition>
-                    )}
-                </>
-            )}
+                                    {sortFiles(files.slice(0, 250)).map((file) => (
+                                        <FileObjectRow key={file.key} file={file} />
+                                    ))}
+                                </div>
+                            </CSSTransition>
+                        )}
+                    </Card>
+                    <MassActionsBar />
+                </ErrorBoundary>
+            </Page>
         </ServerContentBlock>
     );
 };

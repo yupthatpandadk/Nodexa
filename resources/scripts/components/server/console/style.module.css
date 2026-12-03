@@ -1,67 +1,80 @@
-.stat_block {
-    @apply flex items-center rounded-xl relative overflow-hidden border border-gray-700 bg-gray-800 bg-opacity-50;
-    @apply col-span-3 md:col-span-2 lg:col-span-2;
-    @apply px-4 py-4;
-    min-height: 82px;
-    transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease;
-
-    &:hover {
-        @apply border-gray-600 bg-opacity-70;
-        transform: translateY(-1px);
-    }
-
-    & > .status_bar {
-        @apply w-1 h-full absolute left-0 top-0;
-    }
-
-    & > .icon {
-        @apply flex flex-shrink-0 items-center justify-center rounded-xl w-11 h-11 mr-3;
-        @apply transition-colors duration-500;
-
-        & > svg {
-            @apply w-5 h-5 m-auto;
-        }
-    }
-}
+/* Nodexa V3 console. Colours follow the active site theme. */
 
 .terminal {
-    @apply flex flex-col w-full overflow-hidden rounded-xl;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
 
     & .overflows_container {
-        @apply w-full ml-0;
+        width: 100%;
+        margin-left: 0;
     }
 
     & > .container {
-        @apply p-3 sm:p-4 min-h-[24rem] sm:min-h-[30rem] flex-1 font-mono text-sm;
-        background: #080e17;
+        flex: 1;
+        min-height: 22rem;
+        padding: 14px 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        background: var(--nodexa-panel-bg, #09090b);
+
+        @media (min-width: 640px) {
+            min-height: 30rem;
+        }
 
         & #terminal {
-            @apply h-full;
+            height: 100%;
 
-            &::-webkit-scrollbar-track { @apply w-2; }
-            &::-webkit-scrollbar-thumb { @apply bg-gray-700 rounded; }
+            &::-webkit-scrollbar-track {
+                width: 8px;
+            }
+
+            &::-webkit-scrollbar-thumb {
+                background: var(--nodexa-panel-border, #23232a);
+                border-radius: 8px;
+            }
         }
     }
 
     & .command_icon {
-        @apply flex items-center top-0 left-0 absolute z-10 select-none h-full px-4 transition-colors duration-100;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        height: 100%;
+        padding: 0 16px;
+        user-select: none;
+        color: var(--nodexa-panel-accent, #f97316);
     }
 
     & .command_input {
-        @apply relative bg-gray-800 text-gray-100 pl-11 pr-4 py-3 w-full font-mono text-sm;
-        @apply focus:ring-0 outline-none focus-visible:outline-none;
-        @apply border-0 border-t border-gray-700 transition-colors duration-100;
-        @apply active:border-cyan-500 focus:border-cyan-500;
-    }
-}
+        position: relative;
+        width: 100%;
+        padding: 14px 16px 14px 44px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 13px;
+        color: #fafafa;
+        background: var(--nodexa-panel-surface, #0c0c0f);
+        border: 0;
+        border-top: 1px solid var(--nodexa-panel-border, #23232a);
+        outline: none;
+        transition: background 0.15s ease, border-color 0.15s ease;
 
-.chart_container {
-    @apply bg-gray-800 bg-opacity-50 rounded-xl shadow-lg border border-gray-700 relative overflow-hidden;
-    min-height: 230px;
-    transition: border-color 150ms ease, transform 150ms ease;
+        &::placeholder {
+            color: #71717a;
+        }
 
-    &:hover {
-        @apply border-gray-600;
-        transform: translateY(-1px);
+        &:focus {
+            background: var(--nodexa-panel-card, #111114);
+            border-top-color: var(--nodexa-panel-accent, #f97316);
+            box-shadow: none;
+        }
+
+        &:disabled {
+            opacity: 0.6;
+        }
     }
 }

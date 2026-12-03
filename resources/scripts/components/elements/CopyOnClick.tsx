@@ -52,8 +52,8 @@ const CopyOnClick = ({ text, showInNotification = true, children }: CopyOnClickP
                             <div className={'rounded-md py-3 px-4 text-gray-200 bg-neutral-600/95 shadow'}>
                                 <p>
                                     {showInNotification
-                                        ? `Copied "${String(text)}" to clipboard.`
-                                        : 'Copied text to clipboard.'}
+                                        ? `Kopieret "${String(text)}".`
+                                        : 'Kopieret til udklipsholderen.'}
                                 </p>
                             </div>
                         </div>

@@ -1,28 +1,145 @@
-.manager_actions {
-    @apply grid grid-cols-2 sm:grid-cols-3 w-full gap-4 mb-4;
+/* Nodexa V3 file manager. Colours follow the active site theme. */
 
-    & button {
-        @apply w-full first:col-span-2 sm:first:col-span-1;
+.file_row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 54px;
+    padding: 0 8px 0 0;
+    border-bottom: 1px solid var(--nodexa-panel-border, #23232a);
+    font-size: 14px;
+    text-decoration: none;
+    transition: background 0.12s ease;
+
+    &:last-of-type {
+        border-bottom: 0;
     }
 
-    @screen md {
-        @apply flex flex-1 justify-end mb-0;
+    &:hover {
+        background: color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 6%, transparent);
+    }
 
-        & button {
-            @apply w-auto;
+    & > .details {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 8px 6px;
+        color: #e4e4e7;
+        text-decoration: none;
+
+        &:not(a) {
+            cursor: default;
         }
+    }
+
+    & .name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #fafafa;
+        font-weight: 500;
+    }
+
+    & .sub {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        font-weight: 400;
+        color: #71717a;
+
+        @media (min-width: 768px) {
+            display: none;
+        }
+    }
+
+    & .size,
+    & .date {
+        flex: none;
+        text-align: right;
+        font-size: 13px;
+        color: #a1a1aa;
+        white-space: nowrap;
+        display: none;
+
+        @media (min-width: 768px) {
+            display: block;
+        }
+    }
+
+    & .size {
+        width: 96px;
+    }
+
+    & .date {
+        width: 170px;
     }
 }
 
-.file_row {
-    @apply flex items-center cursor-pointer bg-neutral-700 rounded-sm mb-px text-sm no-underline;
-    @apply hover:text-neutral-100 hover:bg-neutral-600;
+.list_head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 42px;
+    padding: 0 8px 0 0;
+    border-bottom: 1px solid var(--nodexa-panel-border, #23232a);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #71717a;
 
-    & > .details {
-        @apply flex flex-1 items-center text-neutral-300 no-underline px-4 py-2 overflow-hidden truncate;
+    & .name {
+        flex: 1;
+        padding-left: 6px;
+    }
 
-        &:not(a) {
-            @apply cursor-default;
+    & .size,
+    & .date {
+        flex: none;
+        text-align: right;
+        display: none;
+
+        @media (min-width: 768px) {
+            display: block;
         }
+    }
+
+    & .size {
+        width: 96px;
+    }
+
+    & .date {
+        width: 170px;
+    }
+
+    & .menu {
+        width: 40px;
+    }
+}
+
+.check {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    align-self: stretch;
+    cursor: pointer;
+}
+
+.manager_actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+
+    @media (min-width: 900px) {
+        display: flex;
+        width: auto;
+        justify-content: flex-end;
     }
 }

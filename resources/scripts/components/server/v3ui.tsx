@@ -1,0 +1,284 @@
+import styled, { css } from 'styled-components/macro';
+
+/*
+ * Shared Nodexa V3 building blocks for the server pages (console, files,
+ * databases). Colours come from the active site theme (--nodexa-panel-*),
+ * with the Ember palette as fallback, exactly like the panel shell.
+ */
+
+export const c = {
+    bg: 'var(--nodexa-panel-bg, #09090b)',
+    surface: 'var(--nodexa-panel-surface, #0c0c0f)',
+    card: 'var(--nodexa-panel-card, #111114)',
+    border: 'var(--nodexa-panel-border, #23232a)',
+    accent: 'var(--nodexa-panel-accent, #f97316)',
+    onAccent: 'var(--nx-on-accent, #0b0b0d)',
+    text: '#fafafa',
+    muted: '#a1a1aa',
+    dim: '#71717a',
+    good: '#22c55e',
+    warn: '#f59e0b',
+    bad: '#ef4444',
+};
+
+export const mix = (color: string, percent: number, base: string = c.card) =>
+    `color-mix(in srgb, ${color} ${percent}%, ${base})`;
+
+export type Tone = 'accent' | 'good' | 'warn' | 'bad' | 'mute';
+
+export const toneColor = (tone: Tone = 'accent'): string =>
+    tone === 'good' ? c.good : tone === 'warn' ? c.warn : tone === 'bad' ? c.bad : tone === 'mute' ? c.muted : c.accent;
+
+export const Page = styled.div`
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+    color: ${c.text};
+`;
+
+export const Card = styled.section`
+    min-width: 0;
+    border-radius: 16px;
+    border: 1px solid ${c.border};
+    background: linear-gradient(180deg, ${mix('#ffffff', 3)}, ${c.card});
+    overflow: hidden;
+`;
+
+export const CardHead = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 54px;
+    padding: 12px 18px;
+    border-bottom: 1px solid ${c.border};
+
+    & h2 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: ${c.text};
+    }
+
+    & small {
+        color: ${c.dim};
+        font-size: 12px;
+    }
+`;
+
+export const CardBody = styled.div`
+    padding: 16px 18px;
+`;
+
+export const IconBadge = styled.span<{ $tone?: Tone; $size?: number }>`
+    width: ${({ $size }) => $size || 40}px;
+    height: ${({ $size }) => $size || 40}px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: ${({ $size }) => Math.round(($size || 40) * 0.28)}px;
+    color: ${({ $tone }) => toneColor($tone)};
+    background: ${({ $tone }) => mix(toneColor($tone), 15)};
+    font-size: ${({ $size }) => Math.round(($size || 40) * 0.4)}px;
+`;
+
+export const Pill = styled.span<{ $tone?: Tone; $pulse?: boolean }>`
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    color: ${({ $tone }) => toneColor($tone)};
+    background: ${({ $tone }) => mix(toneColor($tone), 13)};
+    border: 1px solid ${({ $tone }) => mix(toneColor($tone), 30)};
+
+    &::before {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        ${({ $pulse }) =>
+            $pulse &&
+            css`
+                animation: nxPulse 1.4s ease-in-out infinite;
+            `}
+    }
+
+    @keyframes nxPulse {
+        50% {
+            opacity: 0.35;
+        }
+    }
+`;
+
+const btnBase = css`
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 38px;
+    padding: 0 15px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+
+    &:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    &:not(:disabled):active {
+        transform: translateY(1px);
+    }
+`;
+
+export const btnStyles = {
+    primary: css`
+        ${btnBase};
+        color: ${c.onAccent};
+        background: ${c.accent};
+        border: 1px solid ${c.accent};
+        &:not(:disabled):hover {
+            background: ${mix(c.accent, 86, '#ffffff')};
+        }
+    `,
+    soft: css`
+        ${btnBase};
+        color: ${c.text};
+        background: ${mix('#ffffff', 5)};
+        border: 1px solid ${c.border};
+        &:not(:disabled):hover {
+            border-color: ${mix(c.accent, 55, c.border)};
+            background: ${mix('#ffffff', 8)};
+        }
+    `,
+    danger: css`
+        ${btnBase};
+        color: #fecaca;
+        background: ${mix(c.bad, 16)};
+        border: 1px solid ${mix(c.bad, 40)};
+        &:not(:disabled):hover {
+            background: ${mix(c.bad, 26)};
+        }
+    `,
+    good: css`
+        ${btnBase};
+        color: #04120a;
+        background: ${c.good};
+        border: 1px solid ${c.good};
+        &:not(:disabled):hover {
+            background: ${mix(c.good, 86, '#ffffff')};
+        }
+    `,
+};
+
+export const Btn = styled.button<{ $variant?: keyof typeof btnStyles; $icon?: boolean; $block?: boolean }>`
+    ${({ $variant }) => btnStyles[$variant || 'soft']};
+    ${({ $icon }) =>
+        $icon &&
+        css`
+            width: 38px;
+            padding: 0;
+        `};
+    ${({ $block }) =>
+        $block &&
+        css`
+            width: 100%;
+        `};
+`;
+
+export const Muted = styled.p`
+    margin: 0;
+    color: ${c.muted};
+    font-size: 13px;
+`;
+
+export const Empty = styled.div`
+    display: grid;
+    place-items: center;
+    gap: 10px;
+    padding: 42px 18px;
+    text-align: center;
+    color: ${c.muted};
+    font-size: 14px;
+`;
+
+export const Notice = styled.div<{ $tone?: Tone }>`
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 12px;
+    font-size: 13px;
+    color: ${({ $tone }) => ($tone === 'bad' ? '#fecaca' : $tone === 'good' ? '#bbf7d0' : '#fde68a')};
+    background: ${({ $tone }) => mix(toneColor($tone || 'warn'), 12)};
+    border: 1px solid ${({ $tone }) => mix(toneColor($tone || 'warn'), 35)};
+`;
+
+export const Meter = styled.div<{ $value: number }>`
+    height: 5px;
+    margin-top: 9px;
+    border-radius: 999px;
+    background: ${mix('#ffffff', 7)};
+    overflow: hidden;
+
+    &::after {
+        content: '';
+        display: block;
+        height: 100%;
+        width: ${({ $value }) => Math.max(0, Math.min(100, $value))}%;
+        border-radius: inherit;
+        background: ${({ $value }) => ($value > 90 ? c.bad : $value > 75 ? c.warn : c.accent)};
+        transition: width 0.4s ease, background 0.3s ease;
+    }
+`;
+
+export const Field = styled.label`
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+
+    & > span {
+        font-size: 12px;
+        font-weight: 600;
+        color: ${c.muted};
+    }
+`;
+
+export const inputStyles = css`
+    width: 100%;
+    box-sizing: border-box;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid ${c.border};
+    background: ${c.bg};
+    color: ${c.text};
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &:focus {
+        border-color: ${c.accent};
+        box-shadow: 0 0 0 3px ${mix(c.accent, 22, 'transparent')};
+    }
+
+    &::placeholder {
+        color: ${c.dim};
+    }
+`;
+
+export const TextInput = styled.input`
+    ${inputStyles};
+`;
