@@ -4,6 +4,7 @@ import TitledGreyBox from '@/components/elements/TitledGreyBox';
 import tw from 'twin.macro';
 import Input from '@/components/elements/Input';
 import isEqual from 'react-fast-compare';
+import { groupText } from '@/components/server/users/permissionText';
 
 interface Props {
     isEditable: boolean;
@@ -30,7 +31,9 @@ const PermissionTitleBox: React.FC<Props> = memo(({ isEditable, title, permissio
         <TitledGreyBox
             title={
                 <div css={tw`flex items-center`}>
-                    <p css={tw`text-sm uppercase flex-1`}>{title}</p>
+                    <p css={tw`flex-1`} style={{ fontSize: 14, fontWeight: 600, color: '#fafafa' }}>
+                        {groupText[title]?.[0] || title}
+                    </p>
                     {isEditable && (
                         <Input
                             type={'checkbox'}

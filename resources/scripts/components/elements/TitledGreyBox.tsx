@@ -13,7 +13,10 @@ interface Props {
 }
 
 const Box = styled.div`
-    ${tw`rounded shadow-md bg-neutral-700`};
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--nodexa-panel-border, #23232a);
+    background: var(--nodexa-panel-card, #111114);
 
     html[data-nodexa-site-managed='1'] & {
         border: 1px solid var(--nodexa-panel-border);
@@ -29,7 +32,13 @@ const Box = styled.div`
 
 const TitledGreyBox = ({ icon, title, children, className }: Props) => (
     <Box className={className}>
-        <div css={tw`bg-neutral-900 rounded-t p-3 border-b border-black`}>
+        <div
+            css={tw`p-3`}
+            style={{
+                background: 'color-mix(in srgb, #ffffff 4%, var(--nodexa-panel-card, #111114))',
+                borderBottom: '1px solid var(--nodexa-panel-border, #23232a)',
+            }}
+        >
             {typeof title === 'string' ? (
                 <p css={tw`text-sm uppercase`}>
                     {icon && <FontAwesomeIcon icon={icon} css={tw`mr-2 text-neutral-300`} />}

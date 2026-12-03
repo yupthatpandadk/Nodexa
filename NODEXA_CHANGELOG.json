@@ -1,6 +1,18 @@
 {
-  "latest": "1.25.0",
+  "latest": "1.26.0",
   "releases": [
+    {
+      "version": "1.26.0",
+      "date": "2026-12-03",
+      "type": "feature",
+      "title": "Nyt design: Planlægning, Brugere og Backups",
+      "changes": [
+        "Planlægning: nye kort med cron-tider, status og sidste/næste kørsel. Vinduet til ny planlægning har danske felter og eksempler.",
+        "Brugere: nye brugerkort med 2FA-status og antal rettigheder. Rettighederne er på dansk og vises i to kolonner på store skærme, og Gem-knappen er altid synlig.",
+        "Backups: nye backup-kort med status, størrelse og forbrug af backups. Vinduet til ny backup og menuen er på dansk.",
+        "Alle vinduer, felter og kontakter i serverpanelet følger nu temaets farver."
+      ]
+    },
     {
       "version": "1.25.0",
       "date": "2026-12-03",

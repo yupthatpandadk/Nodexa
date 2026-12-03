@@ -9,7 +9,9 @@ import { httpErrorToHuman } from '@/api/http';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import useFlash from '@/plugins/useFlash';
 import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCalendarAlt, faCheck } from '@fortawesome/free-solid-svg-icons';
+import { Btn, DialogActions, DialogTitle, ToggleBox } from '@/components/server/v3ui';
 import ModalContext from '@/context/ModalContext';
 import asModal from '@/hoc/asModal';
 import Switch from '@/components/elements/Switch';
@@ -90,29 +92,34 @@ const EditScheduleModal = ({ schedule }: Props) => {
         >
             {({ isSubmitting }) => (
                 <Form>
-                    <h3 css={tw`text-2xl mb-6`}>{schedule ? 'Edit schedule' : 'Create new schedule'}</h3>
+                    <DialogTitle
+                        icon={<FontAwesomeIcon icon={faCalendarAlt} />}
+                        title={schedule ? 'Redigér planlægning' : 'Ny planlægning'}
+                        subtitle={'Vælg hvornår opgaverne skal køre. Opgaver tilføjes bagefter.'}
+                    />
                     <FlashMessageRender byKey={'schedule:edit'} css={tw`mb-6`} />
                     <Field
                         name={'name'}
-                        label={'Schedule name'}
-                        description={'A human readable identifier for this schedule.'}
+                        label={'Navn'}
+                        placeholder={'Fx Genstart hver nat'}
+                        description={'Kun til dig, så du kan kende planlægningen igen.'}
                     />
-                    <div css={tw`grid grid-cols-2 sm:grid-cols-5 gap-4 mt-6`}>
-                        <Field name={'minute'} label={'Minute'} />
-                        <Field name={'hour'} label={'Hour'} />
-                        <Field name={'dayOfMonth'} label={'Day of month'} />
-                        <Field name={'month'} label={'Month'} />
-                        <Field name={'dayOfWeek'} label={'Day of week'} />
+                    <div css={tw`grid grid-cols-3 sm:grid-cols-5 gap-3 mt-5`}>
+                        <Field name={'minute'} label={'Minut'} />
+                        <Field name={'hour'} label={'Time'} />
+                        <Field name={'dayOfMonth'} label={'Dag'} />
+                        <Field name={'month'} label={'Måned'} />
+                        <Field name={'dayOfWeek'} label={'Ugedag'} />
                     </div>
-                    <p css={tw`text-neutral-400 text-xs mt-2`}>
-                        The schedule system supports the use of Cronjob syntax when defining when tasks should begin
-                        running. Use the fields above to specify when these tasks should begin running.
+                    <p css={tw`text-xs mt-2`} style={{ color: '#a1a1aa' }}>
+                        Tiden skrives som cron (fx minut <code>0</code> og time <code>4</code> = hver nat kl. 04:00). Se
+                        eksemplerne nedenfor. Tiden følger serverens tidszone.
                     </p>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                    <ToggleBox style={{ marginTop: 18 }}>
                         <Switch
                             name={'show_cheatsheet'}
-                            description={'Show the cron cheatsheet for some examples.'}
-                            label={'Show Cheatsheet'}
+                            description={'Vis eksempler på cron-tider.'}
+                            label={'Vis eksempler'}
                             defaultChecked={showCheatsheet}
                             onChange={() => setShowCheetsheet((s) => !s)}
                         />
@@ -121,26 +128,26 @@ const EditScheduleModal = ({ schedule }: Props) => {
                                 <ScheduleCheatsheetCards />
                             </div>
                         )}
-                    </div>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                    </ToggleBox>
+                    <ToggleBox>
                         <FormikSwitch
                             name={'onlyWhenOnline'}
-                            description={'Only execute this schedule when the server is in a running state.'}
-                            label={'Only When Server Is Online'}
+                            description={'Spring over, hvis serveren er slukket.'}
+                            label={'Kun når serveren er online'}
                         />
-                    </div>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                    </ToggleBox>
+                    <ToggleBox>
                         <FormikSwitch
                             name={'enabled'}
-                            description={'This schedule will be executed automatically if enabled.'}
-                            label={'Schedule Enabled'}
+                            description={'Planlægningen kører automatisk, når den er slået til.'}
+                            label={'Aktiv'}
                         />
-                    </div>
-                    <div css={tw`mt-6 text-right`}>
-                        <Button className={'w-full sm:w-auto'} type={'submit'} disabled={isSubmitting}>
-                            {schedule ? 'Save changes' : 'Create schedule'}
-                        </Button>
-                    </div>
+                    </ToggleBox>
+                    <DialogActions>
+                        <Btn $variant={'primary'} type={'submit'} disabled={isSubmitting}>
+                            <FontAwesomeIcon icon={faCheck} /> {schedule ? 'Gem ændringer' : 'Opret planlægning'}
+                        </Btn>
+                    </DialogActions>
                 </Form>
             )}
         </Formik>

@@ -12,7 +12,9 @@ const ToggleContainer = styled.div`
         ${tw`hidden`};
 
         &:checked + label {
-            ${tw`bg-primary-500 border-primary-700 shadow-none`};
+            background: var(--nodexa-panel-accent, #f97316);
+            border-color: var(--nodexa-panel-accent, #f97316);
+            box-shadow: none;
         }
 
         &:checked + label:before {
@@ -21,7 +23,9 @@ const ToggleContainer = styled.div`
     }
 
     & > label {
-        ${tw`mb-0 block overflow-hidden cursor-pointer bg-neutral-400 border border-neutral-700 rounded-full h-6 shadow-inner`};
+        ${tw`mb-0 block overflow-hidden cursor-pointer rounded-full h-6`};
+        background: #3f3f46;
+        border: 1px solid #52525b;
         transition: all 75ms linear;
 
         &::before {
@@ -67,11 +71,11 @@ const Switch = ({ name, label, description, defaultChecked, readOnly, onChange, 
             {(label || description) && (
                 <div css={tw`ml-4 w-full`}>
                     {label && (
-                        <Label css={[tw`cursor-pointer`, !!description && tw`mb-0`]} htmlFor={uuid}>
+                        <Label css={[tw`cursor-pointer`, !!description && tw`mb-0`]} style={{ fontSize: 14, color: '#fafafa' }} htmlFor={uuid}>
                             {label}
                         </Label>
                     )}
-                    {description && <p css={tw`text-neutral-400 text-sm mt-2`}>{description}</p>}
+                    {description && <p css={tw`text-sm mt-1`} style={{ color: '#a1a1aa' }}>{description}</p>}
                 </div>
             )}
         </div>

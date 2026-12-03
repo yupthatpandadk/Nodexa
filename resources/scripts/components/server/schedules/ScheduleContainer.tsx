@@ -9,9 +9,9 @@ import { httpErrorToHuman } from '@/api/http';
 import EditScheduleModal from '@/components/server/schedules/EditScheduleModal';
 import Can from '@/components/elements/Can';
 import useFlash from '@/plugins/useFlash';
-import tw from 'twin.macro';
-import GreyRowBox from '@/components/elements/GreyRowBox';
-import { Button } from '@/components/elements/button/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faCalendarAlt, faPlus } from '@fortawesome/free-solid-svg-icons';
+import { Btn, Card, Empty, IconBadge, Page, PageHeader, RowCard } from '@/components/server/v3ui';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 
 export default () => {
@@ -38,42 +38,53 @@ export default () => {
     }, []);
 
     return (
-        <ServerContentBlock title={'Schedules'}>
-            <FlashMessageRender byKey={'schedules'} css={tw`mb-4`} />
-            {!schedules.length && loading ? (
-                <Spinner size={'large'} centered />
-            ) : (
-                <>
-                    {schedules.length === 0 ? (
-                        <p css={tw`text-sm text-center text-neutral-300`}>
-                            There are no schedules configured for this server.
-                        </p>
-                    ) : (
-                        schedules.map((schedule) => (
-                            <GreyRowBox
+        <ServerContentBlock title={'Planlægning'}>
+            <Page>
+                <PageHeader
+                    icon={<FontAwesomeIcon icon={faCalendarAlt} />}
+                    title={'Planlægning'}
+                    subtitle={'Kør opgaver automatisk, fx genstart hver nat eller en backup hver uge.'}
+                >
+                    <Can action={'schedule.create'}>
+                        <Btn $variant={'primary'} type={'button'} onClick={() => setVisible(true)}>
+                            <FontAwesomeIcon icon={faPlus} /> Ny planlægning
+                        </Btn>
+                    </Can>
+                </PageHeader>
+                <FlashMessageRender byKey={'schedules'} />
+                <Can action={'schedule.create'}>
+                    <EditScheduleModal visible={visible} onModalDismissed={() => setVisible(false)} />
+                </Can>
+                {!schedules.length && loading ? (
+                    <Spinner size={'large'} centered />
+                ) : schedules.length === 0 ? (
+                    <Card>
+                        <Empty>
+                            <IconBadge $tone={'mute'} $size={48}>
+                                <FontAwesomeIcon icon={faCalendarAlt} />
+                            </IconBadge>
+                            Der er ingen planlagte opgaver endnu.
+                        </Empty>
+                    </Card>
+                ) : (
+                    <div style={{ display: 'grid', gap: 10 }}>
+                        {schedules.map((schedule) => (
+                            <RowCard
                                 as={'a'}
+                                $clickable
                                 key={schedule.id}
                                 href={`${match.url}/${schedule.id}`}
-                                css={tw`cursor-pointer mb-2 flex-wrap`}
                                 onClick={(e: any) => {
                                     e.preventDefault();
                                     history.push(`${match.url}/${schedule.id}`);
                                 }}
                             >
                                 <ScheduleRow schedule={schedule} />
-                            </GreyRowBox>
-                        ))
-                    )}
-                    <Can action={'schedule.create'}>
-                        <div css={tw`mt-8 flex justify-end`}>
-                            <EditScheduleModal visible={visible} onModalDismissed={() => setVisible(false)} />
-                            <Button type={'button'} onClick={() => setVisible(true)}>
-                                Create schedule
-                            </Button>
-                        </div>
-                    </Can>
-                </>
-            )}
+                            </RowCard>
+                        ))}
+                    </div>
+                )}
+            </Page>
         </ServerContentBlock>
     );
 };

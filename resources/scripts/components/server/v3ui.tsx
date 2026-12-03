@@ -1,3 +1,4 @@
+import React from 'react';
 import styled, { css } from 'styled-components/macro';
 
 /*
@@ -281,4 +282,197 @@ export const inputStyles = css`
 
 export const TextInput = styled.input`
     ${inputStyles};
+`;
+
+/* ------------------------------------------------------------------ page header */
+
+const HeaderBox = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 16px;
+    border: 1px solid ${c.border};
+    background:
+        radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${c.accent} 12%, transparent), transparent 55%),
+        ${c.card};
+
+    @media (min-width: 768px) {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 22px;
+    }
+
+    & .who {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+    }
+
+    & h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: ${c.text};
+    }
+
+    & p {
+        margin: 3px 0 0;
+        font-size: 13px;
+        color: ${c.muted};
+    }
+
+    & .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+
+    & .actions > button {
+        flex: 1;
+    }
+
+    @media (min-width: 768px) {
+        & .actions > button {
+            flex: none;
+        }
+    }
+`;
+
+interface PageHeaderProps {
+    icon: React.ReactNode;
+    title: string;
+    subtitle?: React.ReactNode;
+    children?: React.ReactNode;
+}
+
+export const PageHeader = ({ icon, title, subtitle, children }: PageHeaderProps) => (
+    <HeaderBox>
+        <div className={'who'}>
+            <IconBadge $size={46}>{icon}</IconBadge>
+            <div style={{ minWidth: 0 }}>
+                <h1>{title}</h1>
+                {subtitle && <p>{subtitle}</p>}
+            </div>
+        </div>
+        {children && <div className={'actions'}>{children}</div>}
+    </HeaderBox>
+);
+
+/* ------------------------------------------------------------------ rows */
+
+export const RowCard = styled.div<{ $clickable?: boolean }>`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    border: 1px solid ${c.border};
+    background: ${c.card};
+    color: ${c.text};
+    text-decoration: none;
+    cursor: ${({ $clickable }) => ($clickable ? 'pointer' : 'default')};
+    transition: border-color 0.15s ease, transform 0.15s ease;
+
+    &:hover {
+        border-color: color-mix(in srgb, ${c.accent} 40%, ${c.border});
+    }
+
+    & .grow {
+        flex: 1;
+        min-width: 0;
+    }
+
+    & .title {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+        color: ${c.text};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    & .sub {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: ${c.dim};
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+`;
+
+export const MetaItem = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div style={{ minWidth: 0, textAlign: 'left' }}>
+        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: c.dim }}>
+            {label}
+        </div>
+        <div style={{ marginTop: 3, fontSize: 13, color: c.text, whiteSpace: 'nowrap' }}>{children}</div>
+    </div>
+);
+
+/* ------------------------------------------------------------------ dialogs */
+
+export const ToggleBox = styled.div`
+    margin-top: 14px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid ${c.border};
+    background: ${c.bg};
+`;
+
+const DialogHeadBox = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+
+    & h2 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        color: ${c.text};
+    }
+
+    & p {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: ${c.muted};
+    }
+`;
+
+export const DialogTitle = ({ icon, title, subtitle, children }: { icon: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; children?: React.ReactNode }) => (
+    <DialogHeadBox>
+        <IconBadge $size={42}>{icon}</IconBadge>
+        <div style={{ minWidth: 0, flex: 1 }}>
+            <h2>{title}</h2>
+            {subtitle && <p>{subtitle}</p>}
+        </div>
+        {children}
+    </DialogHeadBox>
+);
+
+export const DialogActions = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 22px;
+
+    & > button {
+        flex: 1;
+    }
+
+    @media (min-width: 640px) {
+        & > button {
+            flex: none;
+        }
+    }
 `;

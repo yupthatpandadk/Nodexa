@@ -22,7 +22,8 @@ export interface ModalProps extends RequiredModalProps {
 
 export const ModalMask = styled.div`
     ${tw`fixed z-50 overflow-auto flex w-full inset-0`};
-    background: rgba(0, 0, 0, 0.7);
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(3px);
 `;
 
 const ModalContainer = styled.div<{ alignTop?: boolean }>`
@@ -131,7 +132,14 @@ const Modal: React.FC<ModalProps> = ({
                     )}
                     <div
                         className={'nodexa-modal-panel'}
-                        css={tw`bg-neutral-800 p-3 sm:p-4 md:p-6 rounded shadow-md overflow-y-scroll transition-all duration-150`}
+                        css={tw`p-4 sm:p-5 md:p-6 overflow-y-auto transition-all duration-150`}
+                        style={{
+                            background: 'var(--nodexa-panel-card, #111114)',
+                            border: '1px solid var(--nodexa-panel-border, #23232a)',
+                            borderRadius: 18,
+                            boxShadow: '0 30px 80px rgba(0, 0, 0, 0.6)',
+                            color: '#e4e4e7',
+                        }}
                     >
                         {children}
                     </div>
