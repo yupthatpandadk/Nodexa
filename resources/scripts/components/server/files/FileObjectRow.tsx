@@ -66,15 +66,15 @@ const FileObjectRow = ({ file }: { file: FileObject }) => {
                 <IconBadge $tone={tone} $size={34}>
                     <FontAwesomeIcon icon={icon} />
                 </IconBadge>
-                <div className={'name'}>
+                <div className={styles.name}>
                     {file.name}
-                    <span className={'sub'}>
+                    <span className={styles.sub}>
                         {file.isFile ? bytesToString(file.size) + ' · ' : ''}
                         {when(file.modifiedAt)}
                     </span>
                 </div>
-                <div className={'size'}>{file.isFile ? bytesToString(file.size) : ''}</div>
-                <div className={'date'} title={file.modifiedAt.toString()}>
+                <div className={styles.size}>{file.isFile ? bytesToString(file.size) : ''}</div>
+                <div className={styles.date} title={file.modifiedAt.toString()}>
                     {when(file.modifiedAt)}
                 </div>
             </Clickable>

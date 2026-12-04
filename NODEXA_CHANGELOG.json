@@ -1,6 +1,16 @@
 {
-  "latest": "1.27.1",
+  "latest": "1.27.2",
   "releases": [
+    {
+      "version": "1.27.2",
+      "date": "2026-12-04",
+      "type": "fix",
+      "title": "Filer: navn, størrelse og dato i egne kolonner",
+      "changes": [
+        "Rettet: i fillisten løb filnavn, størrelse og \"ændret\" sammen på én linje. De står nu i hver sin kolonne.",
+        "På mobil står størrelse og tid under filnavnet i en mindre, grå tekst."
+      ]
+    },
     {
       "version": "1.27.1",
       "date": "2026-12-03",
