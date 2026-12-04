@@ -127,10 +127,10 @@ export default () => {
                                                 onChange={onSelectAllClick}
                                             />
                                         </label>
-                                        <span className={'name'}>Navn</span>
-                                        <span className={'size'}>Størrelse</span>
-                                        <span className={'date'}>Ændret</span>
-                                        <span className={'menu'} />
+                                        <span className={style.name}>Navn</span>
+                                        <span className={style.size}>Størrelse</span>
+                                        <span className={style.date}>Ændret</span>
+                                        <span className={style.menu} />
                                     </div>
                                     {sortFiles(files.slice(0, 250)).map((file) => (
                                         <FileObjectRow key={file.key} file={file} />
