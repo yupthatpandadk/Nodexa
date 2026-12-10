@@ -28,6 +28,8 @@ const c = {
     accent: 'var(--nodexa-panel-accent, #f97316)',
 };
 
+const topBarHeight = '60px';
+
 const Shell = styled.div`
     min-height: 100vh;
     display: flex;
@@ -41,15 +43,22 @@ const Side = styled.aside<{ $open: boolean }>`
     flex: 0 0 256px;
     width: 256px;
     height: 100vh;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
     background: ${c.side};
     border-right: 1px solid ${c.border};
     z-index: 60;
 
     @media (max-width: 1023px) {
         position: fixed;
+        top: ${topBarHeight};
+        bottom: 0;
         left: 0;
+        height: auto;
+        max-width: calc(100% - 48px);
+        overflow: hidden;
+        visibility: ${({ $open }) => ($open ? 'visible' : 'hidden')};
         transform: translateX(${({ $open }) => ($open ? '0' : '-100%')});
         transition: transform 0.2s ease;
         box-shadow: ${({ $open }) => ($open ? '0 0 60px rgba(0,0,0,.6)' : 'none')};
@@ -58,7 +67,7 @@ const Side = styled.aside<{ $open: boolean }>`
 
 const Backdrop = styled.div`
     position: fixed;
-    inset: 0;
+    inset: ${topBarHeight} 0 0;
     background: rgba(0, 0, 0, 0.55);
     z-index: 55;
     @media (min-width: 1024px) {
@@ -91,8 +100,9 @@ const Brand = styled.a`
 `;
 
 const Scroll = styled.div`
-    flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     padding: 14px 12px;
     scrollbar-width: thin;
     scrollbar-color: #27272f transparent;
@@ -205,7 +215,7 @@ const Top = styled.header`
     position: sticky;
     top: 0;
     z-index: 40;
-    height: 60px;
+    height: ${topBarHeight};
     display: flex;
     align-items: center;
     gap: 12px;
@@ -356,7 +366,14 @@ const PanelShell: React.FC<Props> = ({ sidebar, crumb, children }) => {
             <SpinnerOverlay visible={loggingOut} />
             {search && <SearchModal appear visible={search} onDismissed={() => setSearch(false)} />}
             {open && <Backdrop onClick={() => setOpen(false)} />}
-            <Side $open={open} aria-label={'Navigation'}>
+            <Side
+                id={'panel-navigation'}
+                $open={open}
+                aria-label={'Navigation'}
+                onClick={(event) => {
+                    if ((event.target as Element).closest('a[href]')) setOpen(false);
+                }}
+            >
                 {/* Full page navigation: '/' belongs to the Laravel storefront. */}
                 <Brand href={'/'} aria-label={'Nodexa – gå til forsiden'}>
                     {logoUrl ? (
@@ -398,7 +415,12 @@ const PanelShell: React.FC<Props> = ({ sidebar, crumb, children }) => {
             </Side>
             <Main>
                 <Top>
-                    <MenuButton onClick={() => setOpen((v) => !v)} aria-label={open ? 'Luk menu' : 'Åbn menu'}>
+                    <MenuButton
+                        onClick={() => setOpen((v) => !v)}
+                        aria-label={open ? 'Luk menu' : 'Åbn menu'}
+                        aria-controls={'panel-navigation'}
+                        aria-expanded={open}
+                    >
                         <FontAwesomeIcon icon={open ? faTimes : faBars} />
                     </MenuButton>
                     <Crumb>{crumb}</Crumb>

@@ -48,7 +48,7 @@ export default () => {
 
     const sidebar = (
         <>
-            <ShellNav links={[{ to: '/', label: 'Mine servere', icon: faServer, exact: true }]} />
+            <ShellNav links={[{ to: '/panel', label: 'Mine servere', icon: faServer, exact: true }]} />
             <SideHeading>Konto</SideHeading>
             <ShellNav links={accountLinks} />
             <SideHeading>Kundeområde</SideHeading>
