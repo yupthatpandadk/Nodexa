@@ -207,8 +207,10 @@
                             <li>
                                 <span class="nd-pf-dot" aria-hidden="true"></span>
                                 <span class="nd-row-copy">
-                                    <strong>{{ $entry->action }}</strong>
-                                    <small>{{ $entry->area }}</small>
+                                    <strong>{{ \Pterodactyl\Services\Nodexa\ActivityLabel::action($entry->action) }}</strong>
+                                    @if($activityArea = \Pterodactyl\Services\Nodexa\ActivityLabel::area($entry->area))
+                                        <small>{{ $activityArea }}</small>
+                                    @endif
                                 </span>
                                 <time datetime="{{ \Illuminate\Support\Carbon::parse($entry->created_at)->toIso8601String() }}" title="{{ $dateTime($entry->created_at) }}">{{ $ago($entry->created_at) }}</time>
                             </li>
