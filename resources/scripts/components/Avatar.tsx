@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import BoringAvatar, { AvatarProps } from 'boring-avatars';
 import { useStoreState } from '@/state/hooks';
 
@@ -12,6 +12,28 @@ const _Avatar = ({ variant = 'beam', ...props }: AvatarProps) => (
 
 const _UserAvatar = ({ variant = 'beam', ...props }: Omit<Props, 'name'>) => {
     const uuid = useStoreState((state) => state.user.data?.uuid);
+    const avatarUrl = useStoreState((state) => state.user.data?.avatarUrl);
+    const [broken, setBroken] = useState(false);
+
+    if (avatarUrl && !broken) {
+        const size = typeof props.size === 'number' ? `${props.size}px` : props.size || '40px';
+
+        return (
+            <img
+                src={avatarUrl}
+                alt={''}
+                onError={() => setBroken(true)}
+                style={{
+                    width: size,
+                    height: size,
+                    borderRadius: '50%',
+                    objectFit: 'cover',
+                    display: 'block',
+                    flex: 'none',
+                }}
+            />
+        );
+    }
 
     return <BoringAvatar colors={palette} name={uuid || 'system'} variant={variant} {...props} />;
 };

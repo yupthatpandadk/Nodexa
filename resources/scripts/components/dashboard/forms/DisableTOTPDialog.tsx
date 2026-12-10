@@ -41,7 +41,7 @@ const DisableTOTPDialog = () => {
         <form id={'disable-totp-form'} className={'mt-6'} onSubmit={submit}>
             <FlashMessageRender byKey={'account:two-step'} className={'-mt-2 mb-6'} />
             <label className={'block pb-1'} htmlFor={'totp-password'}>
-                Password
+                Adgangskode
             </label>
             <Input.Text
                 id={'totp-password'}
@@ -51,14 +51,10 @@ const DisableTOTPDialog = () => {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.currentTarget.value)}
             />
             <Dialog.Footer>
-                <Button.Text onClick={close}>Cancel</Button.Text>
-                <Tooltip
-                    delay={100}
-                    disabled={password.length > 0}
-                    content={'You must enter your account password to continue.'}
-                >
+                <Button.Text onClick={close}>Annuller</Button.Text>
+                <Tooltip delay={100} disabled={password.length > 0} content={'Skriv din adgangskode for at fortsætte.'}>
                     <Button.Danger type={'submit'} form={'disable-totp-form'} disabled={submitting || !password.length}>
-                        Disable
+                        Slå fra
                     </Button.Danger>
                 </Tooltip>
             </Dialog.Footer>
@@ -67,6 +63,6 @@ const DisableTOTPDialog = () => {
 };
 
 export default asDialog({
-    title: 'Disable Two-Step Verification',
-    description: 'Disabling two-step verification will make your account less secure.',
+    title: 'Slå tofaktorgodkendelse fra',
+    description: 'Din konto bliver mindre sikker, når login kun kræver en adgangskode.',
 })(DisableTOTPDialog);
