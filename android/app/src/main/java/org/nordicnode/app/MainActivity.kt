@@ -7,12 +7,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 import org.nordicnode.app.data.AppState
 import org.nordicnode.app.data.Notifier
-import org.nordicnode.app.ui.AppRoot
 import org.nordicnode.app.ui.theme.NordicNodeTheme
+import org.nordicnode.app.web.PanelApp
 
 class MainActivity : ComponentActivity() {
     private lateinit var app: AppState
@@ -28,7 +26,7 @@ class MainActivity : ComponentActivity() {
         handle(intent)
         setContent {
             NordicNodeTheme {
-                AppRoot(app)
+                PanelApp(app)
             }
         }
     }
@@ -45,8 +43,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Pick up colour changes made on the website (Settings -> Temaer).
-        lifecycleScope.launch { app.syncWebsite() }
         org.nordicnode.app.data.PushConnectionService.sync(this)
     }
 }
