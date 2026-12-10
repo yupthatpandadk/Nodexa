@@ -24,6 +24,7 @@ enum ResourceLimit
     case Subuser;
     case Websocket;
     case FilePull;
+    case AddonInstall;
 
     public function throttleKey(): string
     {
@@ -46,6 +47,9 @@ enum ResourceLimit
             self::Backup => Limit::perMinutes(15, 3),
             self::Database => Limit::perMinute(2),
             self::FilePull => Limit::perMinutes(10, 5),
+            // Plugin/Mod Manager installs: only .jar files from Modrinth's CDN, so a
+            // much higher limit is safe and lets people install a modpack's worth.
+            self::AddonInstall => Limit::perMinutes(10, 60),
             self::Subuser => Limit::perMinutes(15, 10),
             self::Websocket => Limit::perMinute(5),
             default => Limit::perMinute(2),

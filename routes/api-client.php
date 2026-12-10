@@ -104,6 +104,8 @@ Route::group([
         Route::post('/chmod', [Client\Servers\FileController::class, 'chmod']);
         Route::middleware([ResourceLimit::FilePull->middleware()])
             ->post('/pull', [Client\Servers\FileController::class, 'pull']);
+        Route::middleware([ResourceLimit::AddonInstall->middleware()])
+            ->post('/install-addon', [Client\Servers\FileController::class, 'installAddon']);
         Route::get('/upload', Client\Servers\FileUploadController::class);
     });
 

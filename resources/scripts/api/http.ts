@@ -117,6 +117,13 @@ export default http;
  * make sure we display the message from the server back to the user if we can.
  */
 export function httpErrorToHuman(error: any): string {
+    if (error?.response?.status === 429) {
+        const retry = Number(error.response.headers?.['retry-after']);
+        const wait =
+            retry > 0 ? (retry >= 90 ? ` ca. ${Math.ceil(retry / 60)} minutter` : ` ${retry} sekunder`) : ' lidt';
+        return `For mange forsøg på kort tid. Vent${wait}, og prøv igen.`;
+    }
+
     if (error.response && error.response.data) {
         let { data } = error.response;
 
