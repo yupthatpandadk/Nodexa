@@ -7,8 +7,12 @@
         const style = document.createElement('style');
         style.id = 'nodexa-android-style';
         style.textContent = `
-            .topline, header.nav nav.links, .subnav, footer.footer { display: none !important; }
-            header.nav .brand { pointer-events: none; }
+            .topline, header.nav nav.links, .subnav, footer.footer,
+            .nx-head-links, .nx-horizon-utility, .nx-horizon-navigation, .nx-dino-games,
+            .nx-ember-drawer > nav, .nx-mobile-menu > nav, footer.nx-layout-footer {
+                display: none !important;
+            }
+            header.nav .brand, .nx-head-brand { pointer-events: none; }
             header.nav .profileDropdown { top: 64px; }
             .nd-sidebar, .clientSide { top: 80px !important; }
             @media (max-width: 767px) {

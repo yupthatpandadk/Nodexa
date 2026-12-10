@@ -340,6 +340,11 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
                                 settings = false
                             }
                         }) { Text("Log ud") }
+                    } else if (!showingAuth) {
+                        TextButton(onClick = {
+                            settings = false
+                            browser?.open("/auth/login")
+                        }) { Text("Log ind") }
                     }
                     if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
