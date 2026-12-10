@@ -33,7 +33,7 @@ export const installMod=async(serverId:string,projectId:string,minecraftVersion?
     if(!version) throw new Error(`Ingen kompatibel ${loader||''} mod-version blev fundet.`);
     const file=version.files.find(f=>f.primary)||version.files[0];
     if(!file?.filename.toLowerCase().endsWith('.jar')) throw new Error('Mod-versionen indeholder ikke en gyldig JAR-fil.');
-    await http.post(`/api/client/servers/${serverId}/files/pull`,{url:file.url,directory:'/mods',filename:file.filename,foreground:true});
+    await http.post(`/api/client/servers/${serverId}/files/install-addon`,{url:file.url,directory:'/mods',filename:file.filename,foreground:true});
     return file.filename;
 };
 

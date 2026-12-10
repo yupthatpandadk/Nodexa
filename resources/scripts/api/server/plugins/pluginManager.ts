@@ -79,7 +79,7 @@ export const installPlugin = async (
     const file = version.files.find((item) => item.primary) || version.files[0];
     if (!file || !file.filename.toLowerCase().endsWith('.jar')) throw new Error('Plugin-versionen indeholder ikke en gyldig JAR-fil.');
 
-    await http.post(`/api/client/servers/${serverId}/files/pull`, {
+    await http.post(`/api/client/servers/${serverId}/files/install-addon`, {
         url: file.url,
         directory: '/plugins',
         filename: file.filename,

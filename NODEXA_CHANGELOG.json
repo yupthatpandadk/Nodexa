@@ -1,6 +1,17 @@
 {
-  "latest": "1.29.1",
+  "latest": "1.29.2",
   "releases": [
+    {
+      "version": "1.29.2",
+      "date": "2026-12-10",
+      "type": "fix",
+      "title": "Plugin- og Mod Manager: ikke længere \"Too many attempts\"",
+      "changes": [
+        "Rettet: efter 5 plugins eller mods på 10 minutter afviste serveren flere installationer med \"Too Many Attempts\".",
+        "Plugin og Mod Manager bruger nu deres egen sikre installation, som kun henter .jar-filer fra Modrinth til /plugins eller /mods, og som tillader op til 60 installationer pr. 10 minutter pr. server.",
+        "Når en grænse rammes, vises nu en dansk besked med hvor længe man skal vente."
+      ]
+    },
     {
       "version": "1.29.1",
       "date": "2026-12-10",
