@@ -5,8 +5,9 @@
       "version": "1.29.1",
       "date": "2026-12-10",
       "type": "fix",
-      "title": "Klar til NordicNode-appen 1.6",
+      "title": "Telefonvenlig serverliste og klar til appen 1.6",
       "changes": [
+        "\"Liste\" på Mine servere er nu en kompakt liste med én linje pr. server (navn, adresse og status), så den tydeligt adskiller sig fra \"Kort\". Tryk på en linje for at åbne serveren.",
         "Kontooplysningerne i panelets API indeholder nu profilbillede og antal supporttickets, der venter på dit svar.",
         "Det bruges af NordicNode-appen 1.6 til kontokortet i menuen og tallet på Support-fanen."
       ]

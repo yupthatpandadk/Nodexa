@@ -3,7 +3,7 @@
 @section('title', 'Mine servere · Client Area')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4b">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
 @endpush
 
 @section('content')
@@ -79,8 +79,8 @@
                         <input type="search" data-sv-search placeholder="Søg efter navn, node eller IP" aria-label="Søg i servere">
                     </label>
                     <div class="nd-seg" role="group" aria-label="Visning" data-sv-views hidden>
-                        <button type="button" data-sv-view="grid" aria-pressed="true">Kort</button>
-                        <button type="button" data-sv-view="list" aria-pressed="false">Liste</button>
+                        <button type="button" data-sv-view="grid" aria-pressed="true" aria-label="Kortvisning">@include('store.client.dashboard.icon', ['icon' => 'overview']) Kort</button>
+                        <button type="button" data-sv-view="list" aria-pressed="false" aria-label="Listevisning">@include('store.client.dashboard.icon', ['icon' => 'list']) Liste</button>
                     </div>
                 </div>
 
@@ -103,6 +103,7 @@
                         @endphp
                         <li data-sv-group="{{ $group }}" data-sv-text="{{ strtolower($server->name . ' ' . $plan . ' ' . ($server->node?->name ?? '') . ' ' . ($address ?? '')) }}">
                             <article class="nd-sv-card">
+                                <a class="nd-sv-rowlink" href="{{ $panelUrl }}/server/{{ $server->uuidShort }}" tabindex="-1" aria-hidden="true"></a>
                                 <div class="nd-sv-top">
                                     <span class="nd-row-icon">@include('store.client.dashboard.icon', ['icon' => 'server'])</span>
                                     <div class="nd-sv-name">
@@ -136,6 +137,7 @@
                                         </div>
                                     @endforeach
                                 </dl>
+                                <span class="nd-sv-chevron" aria-hidden="true">@include('store.client.dashboard.icon', ['icon' => 'arrow'])</span>
                                 <div class="nd-sv-foot">
                                     <a class="nd-button" href="{{ $panelUrl }}/server/{{ $server->uuidShort }}">Administrér</a>
                                     @if($serverSubscriptions->has($server->id))
