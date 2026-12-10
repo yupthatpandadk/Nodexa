@@ -227,9 +227,36 @@ class StorefrontController extends Controller
             report($exception);
         }
 
+        // Security overview counts. Each lookup is optional so a missing
+        // table never takes the profile page down.
+        $userId = $request->user()->id;
+        $optional = function (callable $lookup, $fallback) {
+            try {
+                return $lookup();
+            } catch (\Throwable $exception) {
+                report($exception);
+
+                return $fallback;
+            }
+        };
+        $apiKeyCount = $optional(fn () => DB::table('api_keys')
+            ->where('user_id', $userId)
+            ->where('key_type', \Pterodactyl\Models\ApiKey::TYPE_ACCOUNT)
+            ->count(), 0);
+        $sshKeyCount = $optional(fn () => DB::table('user_ssh_keys')
+            ->where('user_id', $userId)
+            ->whereNull('deleted_at')
+            ->count(), 0);
+        $discordLink = $optional(fn () => \Illuminate\Support\Facades\Schema::hasTable('nodexa_discord_links')
+            ? DB::table('nodexa_discord_links')->where('user_id', $userId)->first(['username', 'linked_at'])
+            : null, null);
+
         return view('store.client.profile', [
             'user' => $request->user(),
             'recentActivity' => $recentActivity,
+            'apiKeyCount' => (int) $apiKeyCount,
+            'sshKeyCount' => (int) $sshKeyCount,
+            'discordLink' => $discordLink,
         ]);
     }
 

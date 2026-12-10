@@ -119,7 +119,7 @@ class AdminController extends Controller
                 'two_factor' => (bool) $u->use_totp,
                 'servers' => (int) $u->servers_count,
                 'created_at' => $u->created_at?->toIso8601String(),
-                'avatar' => 'https://www.gravatar.com/avatar/' . md5(strtolower($u->email)) . '?s=96&d=identicon',
+                'avatar' => \Pterodactyl\Services\Nodexa\UserAvatar::url($u, 96),
             ])->values(),
             'meta' => $this->meta($users),
         ]);

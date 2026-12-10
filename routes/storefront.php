@@ -47,6 +47,7 @@ Route::get('/support', [StorefrontController::class, 'support'])->name('store.su
 Route::view('/docs', 'store.docs')->name('store.docs');
 Route::get('/knowledgebase', [KnowledgebaseController::class, 'index'])->name('knowledgebase.index');
 Route::get('/knowledgebase/search', [KnowledgebaseController::class, 'search'])->name('knowledgebase.search');
+Route::get('/avatars/{filename}', [\Pterodactyl\Http\Controllers\ProfileAvatarController::class, 'show'])->where('filename', '[A-Za-z0-9._-]+')->name('store.avatar');
 Route::get('/knowledgebase/media/{filename}', [KnowledgebaseController::class, 'media'])->where('filename', '[A-Za-z0-9._-]+')->name('knowledgebase.media');
 Route::get('/knowledgebase/category/{category:slug}', [KnowledgebaseController::class, 'category'])->name('knowledgebase.category');
 Route::get('/knowledgebase/article/{article:slug}', [KnowledgebaseController::class, 'article'])->name('knowledgebase.article');
@@ -76,6 +77,8 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/billing/subscriptions/{subscription}/undo', [SubscriptionController::class, 'undo'])->whereNumber('subscription')->middleware('throttle:5,1')->middleware('auth')->name('store.client.subscription.undo');
     Route::get('/client/wallet', [WalletController::class, 'index'])->middleware('auth')->name('store.client.wallet');
     Route::get('/client/profile', [StorefrontController::class, 'clientProfile'])->middleware('auth')->name('store.client.profile');
+    Route::post('/client/profile/avatar', [\Pterodactyl\Http\Controllers\ProfileAvatarController::class, 'update'])->middleware(['auth', 'throttle:10,1'])->name('store.client.profile.avatar');
+    Route::delete('/client/profile/avatar', [\Pterodactyl\Http\Controllers\ProfileAvatarController::class, 'destroy'])->middleware(['auth', 'throttle:10,1'])->name('store.client.profile.avatar.destroy');
     Route::get('/client/eup-keys', [CfxEupController::class, 'index'])->middleware('auth')->name('store.client.eup-keys');
     Route::get('/client/vps', [FlaxVpsController::class, 'client'])->middleware('auth')->name('store.client.vps');
     Route::get('/client/vps/{service}', [FlaxVpsController::class, 'clientService'])->whereNumber('service')->middleware('auth')->name('store.client.vps.show');
