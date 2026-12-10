@@ -9,6 +9,65 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import coil.compose.AsyncImage
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Login
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.Terminal
+import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +105,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -76,6 +136,7 @@ fun PanelApp(app: AppState) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSite) -> Unit) {
     val context = LocalContext.current
@@ -90,7 +151,11 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
     var active by remember { mutableStateOf(PanelArea.CLIENT) }
     var showingAuth by remember { mutableStateOf(true) }
     var canGoBack by remember { mutableStateOf(false) }
-    var settings by rememberSaveable { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    var shell by remember { mutableStateOf(PanelShellState()) }
+    var serverInfo by remember { mutableStateOf<PanelServer?>(null) }
+    var powerPending by remember { mutableStateOf<String?>(null) }
+    var refreshing by remember { mutableStateOf(false) }
     var editSite by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableIntStateOf(0) }
@@ -199,39 +264,196 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
         if (pageError != null) pageError = null else browser?.goBack()
     }
 
+    val currentPath = currentUrl?.toHttpUrlOrNull()?.encodedPath ?: PanelArea.CLIENT.path
+    val tab = PhoneTab.forPath(currentPath)
+    val serverId = PanelServer.idFromPath(currentPath)
+    val onServerPage = serverId != null
+    val sections = if (onServerPage) shell.sections else emptyList()
+    val server = serverInfo?.takeIf { it.id == serverId }
+    val title = (if (onServerPage) server?.name?.takeIf(String::isNotBlank) else null) ?: shell.title.ifBlank { tab.label }
+    val haptics = LocalHapticFeedback.current
+    val clipboard = LocalClipboardManager.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val pullAllowed by rememberUpdatedState(!showingAuth && !onServerPage && pageError == null)
+
+    LaunchedEffect(serverId) {
+        if (serverId == null) return@LaunchedEffect
+        app.session.lastServerPath = "/server/$serverId"
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                try {
+                    website.server(serverId)?.let { serverInfo = it }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Keep the last known state; the page itself shows connection problems.
+                }
+                delay(if (serverInfo?.state == "starting" || serverInfo?.state == "stopping") 2_000 else 5_000)
+            }
+        }
+    }
+
+    fun go(path: String) {
+        pageError = null
+        more = false
+        browser?.navigate(path)
+    }
+
+    fun openTab(item: PhoneTab) {
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        when {
+            item == PhoneTab.MORE -> more = true
+            // Coming back to Servere reopens the server you were working on; tapping it again shows the list.
+            item == PhoneTab.SERVERS && tab != PhoneTab.SERVERS && app.session.lastServerPath != null ->
+                go(app.session.lastServerPath!!)
+            else -> go(item.path)
+        }
+    }
+
+    fun power(signal: String) {
+        val id = serverId ?: return
+        if (powerPending != null) return
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        powerPending = signal
+        scope.launch {
+            try {
+                website.power(id, signal)
+                messages.showSnackbar(
+                    when (signal) {
+                        "start" -> "Serveren starter…"
+                        "restart" -> "Serveren genstarter…"
+                        else -> "Serveren stopper…"
+                    },
+                )
+                delay(1_200)
+                website.server(id)?.let { serverInfo = it }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                messages.showSnackbar(
+                    if (e.message?.contains("403") == true) "Du har ikke adgang til at styre denne server."
+                    else e.message ?: "Handlingen kunne ikke gennemføres.",
+                )
+            } finally {
+                powerPending = null
+            }
+        }
+    }
+
     Scaffold(
         modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
         containerColor = NN.Bg,
         contentWindowInsets = WindowInsets(left = 0, top = 0, right = 0, bottom = 0),
         snackbarHost = { SnackbarHost(messages) },
-        bottomBar = {
-            Column(Modifier.fillMaxWidth().background(NN.Surface)) {
-                HorizontalDivider(color = NN.Line)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
-                    if (showingAuth) {
-                        Text(site.host, Modifier.weight(1f).padding(start = 8.dp), color = NN.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else {
-                        PanelArea.entries.forEach { area ->
-                            if (area != PanelArea.ADMIN || account?.admin == true) {
-                                NavigationBarItem(
-                                    selected = active == area,
-                                    onClick = {
-                                        pageError = null
-                                        browser?.open(area.path)
-                                    },
-                                    icon = { Icon(area.icon, contentDescription = null) },
-                                    label = { Text(area.label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
-                                    colors = NavigationBarItemDefaults.colors(
-                                        indicatorColor = NN.Accent.copy(alpha = 0.18f),
-                                        selectedIconColor = NN.Accent,
-                                        selectedTextColor = NN.Accent,
-                                    ),
-                                )
+        topBar = {
+            if (!showingAuth) {
+                Column(Modifier.fillMaxWidth().background(NN.Surface)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 4.dp),
+                    ) {
+                        if (canGoBack) {
+                            IconButton(onClick = { if (pageError != null) pageError = null else browser?.goBack() }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Tilbage", tint = NN.Text)
+                            }
+                        } else {
+                            Spacer(Modifier.width(12.dp))
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+                            Text(
+                                title,
+                                color = NN.Text,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (onServerPage && shell.subtitle.isNotBlank()) {
+                                Text(shell.subtitle, color = NN.Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        IconButton(onClick = {
+                            pageError = null
+                            browser?.reload()
+                        }) {
+                            Icon(Icons.Default.Refresh, contentDescription = "Opdater", tint = NN.Muted)
+                        }
+                    }
+                    if (server != null) {
+                        ServerBar(
+                            server = server,
+                            pending = powerPending,
+                            onCopyAddress = { address ->
+                                clipboard.setText(AnnotatedString(address))
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                scope.launch { messages.showSnackbar("Adressen er kopieret.") }
+                            },
+                            onPower = ::power,
+                        )
+                    }
+                    if (sections.isNotEmpty()) {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                        ) {
+                            items(sections, key = { it.href }) { section ->
+                                SectionChip(section.label, section.active) { go(section.href) }
                             }
                         }
                     }
-                    IconButton(onClick = { settings = true }) {
-                        Icon(Icons.Default.Settings, contentDescription = "Appindstillinger", tint = NN.Muted)
+                    if (progress in 1..99 && pageError == null) {
+                        LinearProgressIndicator(
+                            progress = { progress / 100f },
+                            modifier = Modifier.fillMaxWidth().height(2.dp),
+                            color = NN.Accent,
+                            trackColor = NN.Surface,
+                        )
+                    } else {
+                        HorizontalDivider(color = NN.Line)
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            if (showingAuth) {
+                Column(Modifier.fillMaxWidth().background(NN.Surface)) {
+                    HorizontalDivider(color = NN.Line)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text(site.host, Modifier.weight(1f).padding(start = 8.dp), color = NN.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { more = true }) {
+                            Icon(Icons.Default.Settings, contentDescription = "Appindstillinger", tint = NN.Muted)
+                        }
+                    }
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().background(NN.Surface)) {
+                    HorizontalDivider(color = NN.Line)
+                    NavigationBar(containerColor = NN.Surface, tonalElevation = 0.dp, windowInsets = WindowInsets(0, 0, 0, 0)) {
+                        PhoneTab.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = if (item == PhoneTab.MORE) more || tab == PhoneTab.MORE else tab == item && !more,
+                                onClick = { openTab(item) },
+                                icon = {
+                                    val badge = if (item == PhoneTab.SUPPORT) account?.ticketsAwaitingReply ?: 0 else 0
+                                    if (badge > 0) {
+                                        BadgedBox(badge = {
+                                            Badge(containerColor = NN.Accent, contentColor = NN.OnAccent) { Text(if (badge > 9) "9+" else badge.toString()) }
+                                        }) { Icon(item.icon, contentDescription = "${item.label}, $badge venter på dit svar") }
+                                    } else {
+                                        Icon(item.icon, contentDescription = null)
+                                    }
+                                },
+                                label = { Text(item.label, fontSize = 11.sp, maxLines = 1, softWrap = false) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = NN.Accent.copy(alpha = 0.18f),
+                                    selectedIconColor = NN.Accent,
+                                    selectedTextColor = NN.Accent,
+                                    unselectedIconColor = NN.Muted,
+                                    unselectedTextColor = NN.Muted,
+                                ),
+                            )
+                        }
                     }
                 }
             }
@@ -241,7 +463,8 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
             AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->
-                    PanelBrowser(
+                    val layout = SwipeRefreshLayout(viewContext)
+                    val web = PanelBrowser(
                         viewContext, site,
                         openExternal = { uri ->
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }
@@ -261,58 +484,104 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
                         },
                         onLocation = {
                             if (currentUrl != it.toString()) pageError = null
+                            if (currentUrl?.toHttpUrlOrNull()?.encodedPath != it.encodedPath) shell = PanelShellState()
                             currentUrl = it.toString()
                             site.area(it)?.let { area -> active = area }
                             showingAuth = site.isAuth(it)
                             canGoBack = browser?.canGoBack() == true
                         },
-                        onFinished = { refresh++ },
+                        onFinished = {
+                            refresh++
+                            refreshing = false
+                            layout.isRefreshing = false
+                        },
                         onLoading = { progress = it },
-                        onError = { pageError = it },
-                    ).also { web ->
-                        browser = web
-                        web.open(currentUrl ?: PanelArea.CLIENT.path)
+                        onError = {
+                            pageError = it
+                            layout.isRefreshing = false
+                        },
+                        onShell = { shell = it },
+                    )
+                    browser = web
+                    web.open(currentUrl ?: PanelArea.CLIENT.path)
+                    layout.addView(web)
+                    layout.setOnChildScrollUpCallback { _, _ -> web.scrollY > 0 || !pullAllowed }
+                    layout.setOnRefreshListener {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        refreshing = true
+                        pageError = null
+                        web.reload()
+                    }
+                    layout
+                },
+                onRelease = { layout ->
+                    (layout.getChildAt(0) as? PanelBrowser)?.let {
+                        if (browser === it) browser = null
+                        it.release()
                     }
                 },
-                onRelease = {
-                    if (browser === it) browser = null
-                    it.release()
+                update = { layout ->
+                    layout.setColorSchemeColors(NN.Accent.toArgb())
+                    layout.setProgressBackgroundColorSchemeColor(NN.Surface.toArgb())
+                    layout.getChildAt(0)?.setBackgroundColor(NN.Bg.toArgb())
                 },
-                update = { it.setBackgroundColor(NN.Bg.toArgb()) },
             )
-            if (progress in 1..99 && pageError == null) {
+            if (showingAuth && progress in 1..99 && pageError == null) {
                 LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
             }
             pageError?.let { error ->
-                Column(Modifier.fillMaxWidth().background(NN.Surface).padding(16.dp)) {
-                    Text(error, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = {
+                ErrorScreen(
+                    message = error,
+                    retry = {
                         pageError = null
                         browser?.open(currentUrl ?: PanelArea.CLIENT.path)
-                    }) { Text("Prøv igen") }
-                }
+                    },
+                    home = {
+                        pageError = null
+                        browser?.open(PanelArea.CLIENT.path)
+                    },
+                )
             }
         }
     }
-    if (settings) {
-        AlertDialog(
-            onDismissRequest = { if (!busy) settings = false },
-            title = { Text("Appindstillinger") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(site.host, color = NN.Muted)
-                    TextButton(onClick = { editSite = true; settings = false }, enabled = !busy) { Text("Skift Nodexa-adresse") }
-                    val verified = account
-                    if (verified != null) {
-                        HorizontalDivider(color = NN.Line, modifier = Modifier.padding(vertical = 8.dp))
+
+    if (more) {
+        ModalBottomSheet(
+            onDismissRequest = { if (!busy) more = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = NN.Surface,
+            contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom) },
+        ) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+                val verified = account
+                if (verified != null && !showingAuth) {
+                    AccountHeader(verified) { go("/client/profile") }
+                    SheetHeading("Kundeområde")
+                    SheetLink(Icons.Default.ReceiptLong, "Fakturaer og ordrer") { go("/client/billing") }
+                    SheetLink(Icons.Default.AccountBalanceWallet, "Wallet og betalinger") { go("/client/wallet") }
+                    SheetLink(Icons.Default.Cloud, "Mine VPS’er") { go("/client/vps") }
+                    SheetLink(Icons.Default.VpnKey, "CFX EUP Keys") { go("/client/eup-keys") }
+                    SheetLink(Icons.Default.Layers, "Services Hub") { go("/client/hub") }
+                    SheetHeading("Serverpanel")
+                    SheetLink(Icons.Default.Terminal, "Kontrolpanel") { go("/panel") }
+                    SheetLink(Icons.Default.ManageAccounts, "Min konto i panelet") { go("/account") }
+                    SheetLink(Icons.Default.Code, "API-nøgler") { go("/account/api") }
+                    SheetLink(Icons.Default.Key, "SSH-nøgler") { go("/account/ssh") }
+                    if (verified.admin) {
+                        SheetHeading("Administration")
+                        SheetLink(Icons.Default.AdminPanelSettings, "Adminområde") { go("/admin") }
+                    }
+                }
+                SheetHeading("App")
+                Text(site.host, color = NN.Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
+                SheetLink(Icons.Default.Language, "Skift Nodexa-adresse", enabled = !busy) { editSite = true; more = false }
+                if (verified != null) {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
                         if (app.profile?.id == verified.id && app.signedIn) {
                             NotificationSettings(app)
-                            TextButton(
-                                enabled = !busy,
-                                onClick = { runSetting { app.signOut() } },
-                            ) { Text("Frakobl telefonnotifikationer") }
+                            TextButton(enabled = !busy, onClick = { runSetting { app.signOut() } }) { Text("Frakobl telefonnotifikationer") }
                         } else {
-                            Text("Få besked om blandt andet supportsvar og ændringer på din konto.")
+                            Text("Få besked om blandt andet supportsvar og ændringer på din konto.", color = NN.Muted, fontSize = 14.sp)
                             TextButton(
                                 enabled = !busy,
                                 onClick = {
@@ -326,31 +595,30 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
                                 },
                             ) { Text("Aktivér telefonnotifikationer") }
                         }
-                        TextButton(enabled = !busy, onClick = {
-                            runSetting {
-                                website.signOut()
-                                if (app.signedIn) app.signOut()
-                                CookieManager.getInstance().removeAllCookies {
-                                    CookieManager.getInstance().flush()
-                                    rememberedAccount = null
-                                    account = null
-                                    returnAfterLogin = null
-                                    browser?.open("/auth/login")
-                                }
-                                settings = false
-                            }
-                        }) { Text("Log ud") }
-                    } else if (!showingAuth) {
-                        TextButton(onClick = {
-                            settings = false
-                            browser?.open("/auth/login")
-                        }) { Text("Log ind") }
                     }
-                    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    SheetLink(Icons.AutoMirrored.Filled.Logout, "Log ud", tint = NN.Bad, enabled = !busy) {
+                        runSetting {
+                            website.signOut()
+                            if (app.signedIn) app.signOut()
+                            CookieManager.getInstance().removeAllCookies {
+                                CookieManager.getInstance().flush()
+                                rememberedAccount = null
+                                account = null
+                                returnAfterLogin = null
+                                browser?.open("/auth/login")
+                            }
+                            more = false
+                        }
+                    }
+                } else if (!showingAuth) {
+                    SheetLink(Icons.AutoMirrored.Filled.Login, "Log ind") {
+                        more = false
+                        browser?.open("/auth/login")
+                    }
                 }
-            },
-            confirmButton = { TextButton(enabled = !busy, onClick = { settings = false }) { Text("Luk") } },
-        )
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+            }
+        }
     }
 
     if (editSite) {
@@ -393,9 +661,151 @@ private fun SiteDialog(site: PanelSite, busy: Boolean, onDismiss: () -> Unit, on
     )
 }
 
-private val PanelArea.icon
-    get() = when (this) {
-        PanelArea.CLIENT -> Icons.Default.Home
-        PanelArea.CONTROL -> Icons.Default.Dns
-        PanelArea.ADMIN -> Icons.Default.AdminPanelSettings
+internal enum class PhoneTab(val label: String, val icon: ImageVector, val path: String) {
+    HOME("Oversigt", Icons.Default.Home, "/client"),
+    SERVERS("Servere", Icons.Default.Dns, "/client/servers"),
+    SUPPORT("Support", Icons.Default.SupportAgent, "/client/tickets"),
+    ACCOUNT("Konto", Icons.Default.Person, "/client/profile"),
+    MORE("Mere", Icons.Default.Menu, ""),
+    ;
+
+    companion object {
+        fun forPath(path: String): PhoneTab {
+            fun under(prefix: String) = path == prefix || path.startsWith("$prefix/")
+            return when {
+                path == "/client" || path == "/client/" -> HOME
+                under("/client/servers") || under("/client/vps") || under("/client/eup-keys") ||
+                    under("/panel") || under("/server") -> SERVERS
+                under("/client/tickets") -> SUPPORT
+                under("/client/profile") || under("/account") -> ACCOUNT
+                else -> MORE
+            }
+        }
     }
+}
+
+@Composable
+private fun SectionChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) NN.Accent else NN.Bg)
+            .border(1.dp, if (selected) NN.Accent else NN.Line, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .heightIn(min = 36.dp)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = if (selected) NN.OnAccent else NN.Text,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun SheetHeading(text: String) {
+    Text(
+        text.uppercase(),
+        color = NN.Dim,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 1.sp,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun SheetLink(icon: ImageVector, label: String, tint: Color = NN.Text, enabled: Boolean = true, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 20.dp),
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(NN.Accent.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = if (tint == NN.Text) NN.Accent else tint, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(label, color = tint, fontSize = 15.sp, modifier = Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun AccountHeader(account: WebsiteAccount, openProfile: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(NN.Bg)
+            .border(1.dp, NN.Line, RoundedCornerShape(16.dp))
+            .clickable(onClick = openProfile)
+            .padding(14.dp),
+    ) {
+        val label = account.name.ifBlank { account.username }
+        Box(
+            Modifier.size(52.dp).clip(CircleShape).background(NN.Accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(label.take(1).uppercase(), color = NN.Accent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            if (account.avatarUrl != null) {
+                AsyncImage(
+                    model = account.avatarUrl,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(52.dp).clip(CircleShape),
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = NN.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (account.email.isNotBlank()) {
+                Text(account.email, color = NN.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text("Se profil og billede", color = NN.Accent, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 2.dp))
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = NN.Dim)
+    }
+}
+
+@Composable
+private fun ErrorScreen(message: String, retry: () -> Unit, home: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize().background(NN.Bg).padding(32.dp),
+    ) {
+        Box(
+            Modifier.size(72.dp).clip(CircleShape).background(NN.Surface).border(1.dp, NN.Line, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.CloudOff, contentDescription = null, tint = NN.Muted, modifier = Modifier.size(32.dp))
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Siden kunne ikke åbnes", color = NN.Text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        Text(message, color = NN.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(22.dp))
+        Button(
+            onClick = retry,
+            colors = ButtonDefaults.buttonColors(containerColor = NN.Accent, contentColor = NN.OnAccent),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Prøv igen", fontWeight = FontWeight.SemiBold)
+        }
+        TextButton(onClick = home, modifier = Modifier.padding(top = 4.dp)) { Text("Gå til oversigten", color = NN.Muted) }
+    }
+}

@@ -13,7 +13,10 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.nordicnode.app.data.Api
 import org.nordicnode.app.data.AppJson
+import org.nordicnode.app.data.a
 import org.nordicnode.app.data.attrs
+import org.nordicnode.app.data.dbl
+import org.nordicnode.app.data.long
 import org.nordicnode.app.data.bool
 import org.nordicnode.app.data.int
 import org.nordicnode.app.data.o
@@ -21,14 +24,65 @@ import org.nordicnode.app.data.obj
 import org.nordicnode.app.data.s
 import java.net.URLDecoder
 
-internal data class WebsiteAccount(val id: Int, val admin: Boolean)
+internal data class WebsiteAccount(
+    val id: Int,
+    val admin: Boolean,
+    val username: String = "",
+    val email: String = "",
+    val name: String = "",
+    val avatarUrl: String? = null,
+    val ticketsAwaitingReply: Int = 0,
+)
 
 /** Uses the website session for the same account API requests made by the panel. */
 internal class WebsiteSession(private val site: PanelSite, private val http: OkHttpClient) {
     suspend fun account(): WebsiteAccount? {
         val account = request("/api/client/account", "GET")?.attrs() ?: return null
         val id = account.int("id") ?: error("Hjemmesiden returnerede ikke en konto.")
-        return WebsiteAccount(id, account.bool("admin_panel_access") || account.bool("admin"))
+        val name = listOfNotNull(account.s("first_name"), account.s("last_name")).joinToString(" ").trim()
+        return WebsiteAccount(
+            id = id,
+            admin = account.bool("admin_panel_access") || account.bool("admin"),
+            username = account.s("username").orEmpty(),
+            email = account.s("email").orEmpty(),
+            name = name,
+            avatarUrl = account.s("avatar_url")?.takeIf { it.startsWith("https://") || it.startsWith("/") }
+                ?.let { if (it.startsWith("/")) site.url(it).toString() else it },
+            ticketsAwaitingReply = account.int("tickets_awaiting_reply") ?: 0,
+        )
+    }
+
+    /** Status, address and permissions for the server bar shown above server pages. */
+    suspend fun server(id: String): PanelServer? {
+        val server = request("/api/client/servers/$id", "GET") ?: return null
+        val attrs = server.attrs()
+        val allocation = attrs.o("relationships").o("allocations").a("data").map { it.attrs() }
+            .let { list -> list.firstOrNull { it.bool("is_default") } ?: list.firstOrNull() }
+        val address = allocation?.let { (it.s("ip_alias")?.takeIf(String::isNotBlank) ?: it.s("ip")) + ":" + it.s("port") }
+        val meta = server.o("meta")
+        val permissions = meta.a("user_permissions").mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }.toSet()
+        val resources = request("/api/client/servers/$id/resources", "GET")?.attrs()
+        val usage = resources?.o("resources")
+        return PanelServer(
+            id = id,
+            name = attrs.s("name").orEmpty(),
+            address = address,
+            state = resources?.s("current_state") ?: "offline",
+            installing = attrs.s("status") == "installing" || attrs.bool("is_installing"),
+            suspended = attrs.bool("is_suspended") || resources?.bool("is_suspended") == true,
+            cpu = usage?.dbl("cpu_absolute"),
+            memoryBytes = usage?.long("memory_bytes"),
+            memoryLimitMb = attrs.o("limits").long("memory"),
+            owner = meta.bool("is_server_owner"),
+            permissions = permissions,
+        )
+    }
+
+    suspend fun power(id: String, signal: String) {
+        request(
+            "/api/client/servers/$id/power", "POST",
+            Api.body("signal" to signal).toString().toRequestBody(JSON),
+        ) ?: error("Log ind på Nodexa igen.")
     }
 
     suspend fun notificationProfile(token: String): JsonObject? =

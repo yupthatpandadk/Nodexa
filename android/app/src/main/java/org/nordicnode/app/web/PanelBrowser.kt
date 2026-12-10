@@ -30,6 +30,7 @@ internal class PanelBrowser(
     private val onFinished: () -> Unit,
     private val onLoading: (Int) -> Unit,
     private val onError: (String) -> Unit,
+    private val onShell: (PanelShellState) -> Unit = {},
 ) : WebView(context) {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var popup: WebView? = null
@@ -40,14 +41,17 @@ internal class PanelBrowser(
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.useWideViewPort = true
-        settings.setSupportZoom(true)
-        settings.builtInZoomControls = true
+        // The pages are laid out for phones in the app, so pinch zoom only gets in the way.
+        settings.setSupportZoom(false)
+        settings.builtInZoomControls = false
         settings.displayZoomControls = false
+        settings.textZoom = 100
+        isVerticalScrollBarEnabled = false
         settings.setSupportMultipleWindows(true)
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString += " NodexaAndroid/1.5"
+        settings.userAgentString += " NodexaAndroid/1.6"
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
 
         val appScript = context.assets.open("panel.js").bufferedReader().use { it.readText() }
@@ -58,6 +62,11 @@ internal class PanelBrowser(
                     val file = PanelDownload.fromWebMessage(message.data.orEmpty())
                     if (file == null) onError("Filen kunne ikke hentes i appen.") else download(file)
                 }
+            }
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(this, "NodexaShell", allowedOrigins) { _, message, _, mainFrame, _ ->
+                if (mainFrame) PanelShellState.parse(message.data.orEmpty())?.let(onShell)
             }
         }
         val documentScript = if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
@@ -158,6 +167,13 @@ internal class PanelBrowser(
     fun open(path: String) {
         val url = site.url(path)
         if (site.area(url) != null || site.isAuth(url)) loadUrl(url.toString())
+    }
+
+    /** Navigates inside the panel's single-page app when possible, otherwise loads the page. */
+    fun navigate(path: String) {
+        evaluateJavascript("window.nodexaGo ? window.nodexaGo(${org.json.JSONObject.quote(path)}) : false") { result ->
+            if (result != "true") open(path)
+        }
     }
 
     fun finishFilePicker(selection: Array<Uri>?) {

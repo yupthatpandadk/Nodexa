@@ -30,6 +30,33 @@ class AccountTransformer extends BaseClientTransformer
             'first_name' => $model->name_first,
             'last_name' => $model->name_last,
             'language' => $model->language,
+            // Used by the Android app shell (account header and Support badge).
+            'avatar_url' => \Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($model)
+                ? \Pterodactyl\Services\Nodexa\UserAvatar::url($model, 160)
+                : null,
+            'tickets_awaiting_reply' => $this->ticketsAwaitingReply($model),
         ];
+    }
+
+    /**
+     * Support tickets where staff answered and the customer has not replied yet.
+     */
+    private function ticketsAwaitingReply(User $model): int
+    {
+        try {
+            if (!\Illuminate\Support\Facades\Schema::hasTable('nodexa_support_tickets')) {
+                return 0;
+            }
+
+            return \Illuminate\Support\Facades\DB::table('nodexa_support_tickets')
+                ->where('user_id', $model->id)
+                ->whereNull('merged_into_id')
+                ->whereIn('status', ['answered', 'waiting_customer'])
+                ->count();
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return 0;
+        }
     }
 }

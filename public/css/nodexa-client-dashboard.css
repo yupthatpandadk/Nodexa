@@ -274,12 +274,53 @@
 .nd-sv-foot .nd-button { min-height: 38px; padding: 6px 13px; font-size: 13px; }
 .nd-ghost { display: inline-flex; align-items: center; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--text); font-size: 13px; font-weight: 650; }
 .nd-ghost:hover { border-color: var(--line2); background: var(--nd-hover); }
-.nd-sv-grid[data-view="list"] { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.nd-sv-grid[data-view="list"] .nd-sv-card { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
-.nd-sv-grid[data-view="list"] .nd-sv-top { flex: 1 1 260px; }
-.nd-sv-grid[data-view="list"] .nd-sv-addr { flex: 0 1 230px; }
-.nd-sv-grid[data-view="list"] .nd-sv-limits { flex: 0 1 300px; }
-.nd-sv-grid[data-view="list"] .nd-sv-foot { margin: 0; padding: 0; border: 0; }
+/* Liste: one compact, tappable row per server inside a single panel. */
+.nd-sv-rowlink, .nd-sv-chevron { display: none; }
+.nd-seg button svg { width: 15px; height: 15px; }
+.nd-sv-grid[data-view="list"] { display: block; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.nd-sv-grid[data-view="list"] > li + li { border-top: 1px solid var(--line); }
+.nd-sv-grid[data-view="list"] .nd-sv-card {
+    position: relative;
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto 14px;
+    grid-template-areas: "icon name badge chev" "icon addr badge chev";
+    align-items: center;
+    gap: 1px 12px;
+    height: auto;
+    padding: 11px 14px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+.nd-sv-grid[data-view="list"] .nd-sv-card:hover { background: var(--nd-hover); }
+.nd-sv-grid[data-view="list"] .nd-sv-rowlink { position: absolute; inset: 0; z-index: 1; display: block; }
+.nd-sv-grid[data-view="list"] .nd-sv-top { display: contents; }
+.nd-sv-grid[data-view="list"] .nd-sv-top .nd-row-icon { grid-area: icon; flex-basis: 34px; width: 34px; height: 34px; border-radius: 9px; }
+.nd-sv-grid[data-view="list"] .nd-sv-name { grid-area: name; }
+.nd-sv-grid[data-view="list"] .nd-sv-name strong { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nd-sv-grid[data-view="list"] .nd-sv-name small { display: none; }
+.nd-sv-grid[data-view="list"] .nd-badge { grid-area: badge; max-width: none; white-space: nowrap; overflow-wrap: normal; justify-self: end; }
+.nd-sv-grid[data-view="list"] .nd-sv-addr { grid-area: addr; min-width: 0; padding: 0; background: none; color: var(--muted); font-size: 12px; }
+.nd-sv-grid[data-view="list"] .nd-sv-addr button { display: none; }
+.nd-sv-grid[data-view="list"] .nd-sv-limits, .nd-sv-grid[data-view="list"] .nd-sv-foot { display: none; }
+.nd-sv-grid[data-view="list"] .nd-sv-chevron { grid-area: chev; display: grid; place-items: center; color: var(--muted); }
+.nd-sv-grid[data-view="list"] .nd-sv-chevron svg { width: 14px; height: 14px; }
+@media (min-width: 900px) {
+    .nd-sv-grid[data-view="list"] .nd-sv-card {
+        grid-template-columns: 34px minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.3fr) auto 14px;
+        grid-template-areas: "icon name addr limits badge chev";
+        gap: 16px;
+    }
+    .nd-sv-grid[data-view="list"] .nd-sv-name small { display: block; }
+    .nd-sv-grid[data-view="list"] .nd-sv-addr { font-size: 12.5px; }
+    .nd-sv-grid[data-view="list"] .nd-sv-limits { grid-area: limits; display: flex; gap: 14px; }
+    .nd-sv-grid[data-view="list"] .nd-sv-limits div { display: flex; gap: 5px; align-items: baseline; padding: 0; background: none; }
+    .nd-sv-grid[data-view="list"] .nd-sv-limits dd { margin: 0; font-size: 13px; }
+}
+@media (max-width: 420px) {
+    .nd-sv-grid[data-view="list"] .nd-badge { gap: 0; padding: 0; background: none; font-size: 0; line-height: 0; }
+    .nd-sv-grid[data-view="list"] .nd-badge::before { width: 9px; height: 9px; flex: none; box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+}
 .nd-sv-empty { padding: 40px 20px; border: 1px dashed var(--line2); border-radius: 16px; text-align: center; color: var(--muted); }
 .nd-sv-empty .nd-button { margin-top: 14px; }
 @media (max-width: 640px) { .nd-sv-toolbar .nd-seg:last-child { margin-left: 0; } }

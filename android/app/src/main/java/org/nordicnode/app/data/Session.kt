@@ -54,6 +54,11 @@ class Session(context: Context) {
         get() = prefs.getBoolean("instant_push", true)
         set(value) = prefs.edit().putBoolean("instant_push", value).apply()
 
+    /** Last control-panel server page the user had open, so the Servere tab can return to it. */
+    var lastServerPath: String?
+        get() = prefs.getString("last_server", null)
+        set(value) = prefs.edit().putString("last_server", value).apply()
+
     var pushLastId: String?
         get() = prefs.getString("push_last", null)
         set(value) = prefs.edit().putString("push_last", value).apply()
