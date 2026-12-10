@@ -1,6 +1,19 @@
 {
-  "latest": "1.27.3",
+  "latest": "1.28.0",
   "releases": [
+    {
+      "version": "1.28.0",
+      "date": "2026-12-10",
+      "type": "feature",
+      "title": "Ny profilside og profilbilleder",
+      "changes": [
+        "\"Min profil\" hedder nu \"Profil og sikkerhed\" og har fået nyt design i samme stil som resten af kundeområdet.",
+        "Kunder kan uploade deres eget profilbillede (JPG, PNG, WebP eller GIF, højst 5 MB). Billedet vises i topmenuen, i adminpanelet og i appen.",
+        "Ny sikkerhedsoversigt med 2FA, adgangskode og Discord, plus genveje til API- og SSH-nøgler.",
+        "Kontoaktivitet vises nu med danske tekster i stedet for tekniske koder.",
+        "Rettet: teksten \"@endsection\" blev vist nederst på profilsiden."
+      ]
+    },
     {
       "version": "1.27.3",
       "date": "2026-12-10",
