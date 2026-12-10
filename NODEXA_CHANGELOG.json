@@ -1,6 +1,17 @@
 {
-  "latest": "1.27.2",
+  "latest": "1.27.3",
   "releases": [
+    {
+      "version": "1.27.3",
+      "date": "2026-12-10",
+      "type": "fix",
+      "title": "Menuen i serverpanelet virker på mobil og i appen",
+      "changes": [
+        "Rettet: i appen og i nogle mobilbrowsere viste menuen kun logo og brugerkort – siderne (Konsol, Filer …) manglede.",
+        "Menuen åbner nu under topbjælken, fylder hele højden og kan scrolles, hvis den er lang.",
+        "Menuen lukker, når du vælger en side, og \"Alle servere\" går direkte til serverlisten i panelet."
+      ]
+    },
     {
       "version": "1.27.2",
       "date": "2026-12-04",
