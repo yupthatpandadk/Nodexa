@@ -200,7 +200,12 @@ class User extends Model implements
     public function toVueObject(): array
     {
         return Collection::make($this->toArray())->except(['id', 'external_id'])
-            ->merge(['identifier' => $this->identifier])
+            ->merge([
+                'identifier' => $this->identifier,
+                'avatar_url' => \Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($this)
+                    ? \Pterodactyl\Services\Nodexa\UserAvatar::url($this, 160)
+                    : null,
+            ])
             ->toArray();
     }
 

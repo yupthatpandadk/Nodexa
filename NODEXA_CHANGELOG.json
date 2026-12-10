@@ -1,6 +1,18 @@
 {
-  "latest": "1.28.1",
+  "latest": "1.29.0",
   "releases": [
+    {
+      "version": "1.29.0",
+      "date": "2026-12-10",
+      "type": "feature",
+      "title": "Nyt design til Min konto i panelet",
+      "changes": [
+        "\"Min konto\" i panelet (/account) har fået nyt design: profilkort med billede, sikkerhedsstatus og kort til adgangskode, 2FA og e-mail.",
+        "Siden og opsætningen af tofaktorgodkendelse er nu på dansk.",
+        "Dit uploadede profilbillede vises nu også i panelet, og \"Profil og billede\" fører til kundeområdets profilside.",
+        "Nye genveje til API-nøgler, SSH-nøgler og aktivitetsloggen."
+      ]
+    },
     {
       "version": "1.28.1",
       "date": "2026-12-10",

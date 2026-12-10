@@ -8,6 +8,8 @@ export interface UserData {
     language: string;
     rootAdmin: boolean;
     useTotp: boolean;
+    name?: string;
+    avatarUrl?: string | null;
     createdAt: Date;
     updatedAt: Date;
 }

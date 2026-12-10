@@ -28,6 +28,9 @@ interface ExtendedWindow extends Window {
         /* eslint-disable camelcase */
         root_admin: boolean;
         use_totp: boolean;
+        name_first?: string | null;
+        name_last?: string | null;
+        avatar_url?: string | null;
         language: string;
         updated_at: string;
         created_at: string;
@@ -47,6 +50,8 @@ const App = () => {
             language: PterodactylUser.language,
             rootAdmin: PterodactylUser.root_admin,
             useTotp: PterodactylUser.use_totp,
+            name: [PterodactylUser.name_first, PterodactylUser.name_last].filter(Boolean).join(' ') || undefined,
+            avatarUrl: PterodactylUser.avatar_url || null,
             createdAt: new Date(PterodactylUser.created_at),
             updatedAt: new Date(PterodactylUser.updated_at),
         });

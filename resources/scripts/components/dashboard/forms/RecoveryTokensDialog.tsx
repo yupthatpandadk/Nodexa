@@ -20,9 +20,9 @@ export default ({ tokens, open, onClose }: RecoveryTokenDialogProps) => {
         <Dialog
             open={open}
             onClose={onClose}
-            title={'Two-Step Authentication Enabled'}
+            title={'Tofaktorgodkendelse er slået til'}
             description={
-                'Store the codes below somewhere safe. If you lose access to your phone you can use these backup codes to sign in.'
+                'Gem koderne nedenfor et sikkert sted. Mister du din telefon, kan du logge ind med en af dem. Hver kode virker én gang.'
             }
             hideCloseIcon
             preventExternalClose
@@ -44,7 +44,7 @@ export default ({ tokens, open, onClose }: RecoveryTokenDialogProps) => {
                 These codes will not be shown again.
             </Alert>
             <Dialog.Footer>
-                <Button.Text onClick={onClose}>Done</Button.Text>
+                <Button.Text onClick={onClose}>Færdig</Button.Text>
             </Dialog.Footer>
         </Dialog>
     );
