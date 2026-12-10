@@ -37,7 +37,7 @@
                     @foreach($ticket->messages as $m)
                         @php $who = $m->staff ? ($m->user->name ?? 'Support') : ($m->user->name ?? 'Kunde'); @endphp
                         <article @class(['nx-sp-msg', 'is-staff' => $m->staff && !$m->internal, 'is-note' => $m->internal])>
-                            <span class="nx-sp-avatar" aria-hidden="true">{{ $initials($who) }}</span>
+                            <span class="nx-sp-avatar" aria-hidden="true">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($m->user))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($m->user) }}" alt="" loading="lazy">@else{{ $initials($who) }}@endif</span>
                             <div class="nx-sp-bubble">
                                 <header>
                                     <strong>{{ $who }}</strong>
@@ -112,7 +112,7 @@
         <div class="nx-st-stack">
             <section class="nx-st-card">
                 <div class="nx-st-card-head">
-                    <span class="nx-mg-avatar" style="background:var(--st-accent)">{{ $initials($ticket->user->name ?? 'K') }}</span>
+                    <span class="nx-mg-avatar" style="background:var(--st-accent)">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($ticket->user))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($ticket->user) }}" alt="" loading="lazy">@else{{ $initials($ticket->user->name ?? 'K') }}@endif</span>
                     <div><h2>{{ $ticket->user->name ?? 'Kunde' }}</h2><p>{{ $ticket->user->email ?? '' }}</p></div>
                 </div>
                 <div class="nx-st-card-body">

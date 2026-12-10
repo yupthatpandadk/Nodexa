@@ -45,7 +45,7 @@
                 @php $full = trim($user->name_first . ' ' . $user->name_last); @endphp
                 <div class="nx-mg-row nx-mg-row--user">
                     <div class="nx-mg-main">
-                        <span class="nx-mg-avatar" style="background:{{ $palette[$user->id % count($palette)] }}">{{ mb_substr($user->name_first ?: $user->username, 0, 1) }}{{ mb_substr($user->name_last, 0, 1) }}</span>
+                        <span class="nx-mg-avatar" style="background:{{ $palette[$user->id % count($palette)] }}">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($user))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($user) }}" alt="" loading="lazy">@else{{ mb_substr($user->name_first ?: $user->username, 0, 1) }}{{ mb_substr($user->name_last, 0, 1) }}@endif</span>
                         <span>
                             <strong><a href="{{ route('admin.users.view', $user->id) }}">{{ $full ?: $user->username }}</a></strong>
                             <small>{{ $user->email }}</small>

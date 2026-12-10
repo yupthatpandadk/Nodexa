@@ -3,7 +3,7 @@
 @section('content')
 <div class="container clientShell">
 <aside class="clientSide">
-    <div class="clientIdentity"><div class="avatar">{{strtoupper(substr(auth()->user()->name_first ?: auth()->user()->username,0,1))}}</div><div><strong>{{auth()->user()->name}}</strong><small>{{auth()->user()->email}}</small></div></div>
+    <div class="clientIdentity"><div class="avatar">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload(auth()->user()))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url(auth()->user()) }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" loading="lazy">@else{{strtoupper(substr(auth()->user()->name_first ?: auth()->user()->username,0,1))}}@endif</div><div><strong>{{auth()->user()->name}}</strong><small>{{auth()->user()->email}}</small></div></div>
     <nav>
         <a href="{{route('store.client')}}">⌂ <span>Oversigt</span></a>
         <a href="{{route('store.client.servers')}}">▣ <span>Mine servere</span></a><a href="{{route('store.client.vps')}}">☁ <span>Mine VPS’er</span></a>

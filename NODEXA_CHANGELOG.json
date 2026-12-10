@@ -1,6 +1,17 @@
 {
-  "latest": "1.28.0",
+  "latest": "1.28.1",
   "releases": [
+    {
+      "version": "1.28.1",
+      "date": "2026-12-10",
+      "type": "fix",
+      "title": "Profilbilleder vises i adminpanelet",
+      "changes": [
+        "Rettet: uploadede profilbilleder blev ikke vist på brugerlisten i adminpanelet – der stod kun initialer.",
+        "Profilbilleder vises nu også i supporttickets (kunden og hver besked), under Roller og i mail-indstillingerne.",
+        "Brugere uden profilbillede har stadig deres farvede initialer."
+      ]
+    },
     {
       "version": "1.28.0",
       "date": "2026-12-10",

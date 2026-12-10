@@ -204,3 +204,7 @@ span.nx-sp-prio[style] { border-radius: 50%; align-self: center; }
 .nx-sf-toggle.is-on { background: var(--st-accent); }
 .nx-sf-toggle.is-on span { transform: translateX(18px); }
 .nx-sf-toggle:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+
+/* Uploaded profile pictures inside initial avatars */
+.nx-sp-avatar { overflow: hidden; }
+.nx-sp-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }

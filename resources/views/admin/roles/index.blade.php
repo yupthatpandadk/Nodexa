@@ -25,7 +25,7 @@
     $editors = $roles->map(fn ($r) => ['id' => 'role-' . $r->id, 'role' => $r])->all();
     if ($canEdit) { $editors[] = ['id' => 'new', 'role' => null]; }
 @endphp
-<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=accent1">
+<link rel="stylesheet" href="{{ asset('css/nodexa-admin-settings.css') }}?v=accent2">
 <link rel="stylesheet" href="{{ asset('css/nodexa-roles.css') }}?v=1a">
 
 <div class="nx-st nx-ro">
@@ -169,7 +169,7 @@
                                     <div class="nx-ro-members">
                                         @foreach($role->users as $member)
                                             <a href="{{ route('admin.users.view', $member->id) }}" class="nx-st-row">
-                                                <span class="nx-st-row-avatar">{{ mb_substr($member->username, 0, 1) }}</span>
+                                                <span class="nx-st-row-avatar">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($member))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($member) }}" alt="" loading="lazy">@else{{ mb_substr($member->username, 0, 1) }}@endif</span>
                                                 <span class="nx-st-row-main"><strong>{{ $member->username }}</strong><small>{{ $member->email }}</small></span>
                                                 <i class="fa fa-angle-right" style="color:var(--st-dim)"></i>
                                             </a>

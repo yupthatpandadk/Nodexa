@@ -173,7 +173,7 @@
                     @forelse($users as $user)
                         <form method="POST" action="{{ route('admin.mail.resend-welcome', $user->id) }}" class="nx-st-row" data-search="{{ mb_strtolower($user->username . ' ' . $user->email . ' ' . $user->name_first . ' ' . $user->name_last) }}">
                             @csrf
-                            <span class="nx-st-row-avatar">{{ mb_substr($user->username, 0, 1) }}</span>
+                            <span class="nx-st-row-avatar">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($user))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($user) }}" alt="" loading="lazy">@else{{ mb_substr($user->username, 0, 1) }}@endif</span>
                             <span class="nx-st-row-main"><strong>{{ $user->username }}</strong><small>{{ $user->email }}</small></span>
                             <button class="nx-st-btn nx-st-btn--sm" @disabled(!$canManageMail)><i class="fa fa-repeat"></i> Gensend</button>
                         </form>
