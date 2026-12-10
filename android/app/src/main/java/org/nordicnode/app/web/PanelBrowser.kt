@@ -19,7 +19,7 @@ import androidx.webkit.WebViewFeature
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-@SuppressLint("SetJavaScriptEnabled")
+@SuppressLint("SetJavaScriptEnabled", "ViewConstructor")
 internal class PanelBrowser(
     context: Context,
     private val site: PanelSite,
@@ -60,8 +60,12 @@ internal class PanelBrowser(
                 }
             }
         }
-        val documentScript = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
-        if (documentScript) WebViewCompat.addDocumentStartJavaScript(this, appScript, allowedOrigins)
+        val documentScript = if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(this, appScript, allowedOrigins)
+            true
+        } else {
+            false
+        }
 
         webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
