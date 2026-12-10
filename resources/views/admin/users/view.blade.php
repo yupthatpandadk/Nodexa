@@ -20,7 +20,7 @@
     <div class="nx-nv-head">
         <div class="nx-nv-id">
             <span class="nx-nv-status {{ $user->root_admin ? 'is-info' : '' }}" style="overflow:hidden;padding:0">
-                <img src="https://www.gravatar.com/avatar/{{ md5(strtolower($user->email)) }}?s=120&d=identicon" alt="" style="width:100%;height:100%;object-fit:cover">
+                <img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($user, 120) }}" alt="" style="width:100%;height:100%;object-fit:cover">
             </span>
             <div style="min-width:0">
                 <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.users') }}">Brugere</a><i class="fa fa-angle-right"></i><span>{{ $user->username }}</span></div>

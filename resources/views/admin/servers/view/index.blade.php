@@ -65,7 +65,7 @@
                 </div>
                 <div class="nx-st-card-body" style="display:grid;gap:10px">
                     <a href="{{ route('admin.users.view', $server->user->id) }}" class="nx-sv-person">
-                        <img src="https://www.gravatar.com/avatar/{{ md5(strtolower($server->user->email)) }}?s=80&d=identicon" alt="" loading="lazy">
+                        <img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url($server->user, 80) }}" alt="" loading="lazy">
                         <span><small>Ejer</small><strong>{{ $server->user->username }}</strong><small>{{ $server->user->email }}</small></span>
                         <i class="fa fa-angle-right"></i>
                     </a>

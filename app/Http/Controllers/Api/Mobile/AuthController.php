@@ -161,7 +161,7 @@ class AuthController extends Controller
             'root_admin' => (bool) $user->root_admin,
             'admin' => $user->hasAdminAccess(),
             'admin_permissions' => $permissions,
-            'avatar' => 'https://www.gravatar.com/avatar/' . md5(Str::lower($user->email)) . '?s=160&d=identicon',
+            'avatar' => \Pterodactyl\Services\Nodexa\UserAvatar::url($user, 160),
             // Secret ntfy topic for instant notifications (null when push is not set up).
             'push' => PushService::enabled() ? ['url' => config('nodexa-push.url'), 'topic' => PushService::topic($user)] : null,
         ];

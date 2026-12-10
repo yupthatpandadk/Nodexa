@@ -16,7 +16,8 @@
 
     $displayName = trim((string) $user->name) !== '' ? $user->name : $user->username;
     $initial = mb_strtoupper(mb_substr($user->name_first ?: $user->username, 0, 1));
-    $avatar = 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($user->email))) . '?s=192&d=404';
+    $hasUpload = \Pterodactyl\Services\Nodexa\UserAvatar::hasUpload($user);
+    $avatar = \Pterodactyl\Services\Nodexa\UserAvatar::url($user, 192, '404');
     $languages = ['da' => 'Dansk', 'en' => 'English', 'de' => 'Deutsch', 'sv' => 'Svenska', 'nb' => 'Norsk', 'no' => 'Norsk'];
     $language = $languages[$user->language] ?? strtoupper((string) $user->language);
     $hasTwoFactor = (bool) $user->use_totp;
@@ -91,9 +92,20 @@
 
             {{-- Identity --}}
             <section class="nd-pf-hero" aria-label="Din profil">
-                <div class="nd-pf-avatar" aria-hidden="true">
-                    <span>{{ $initial }}</span>
-                    <img src="{{ $avatar }}" alt="" width="96" height="96" loading="lazy" onerror="this.remove()">
+                <div class="nd-pf-photo">
+                    <div class="nd-pf-avatar">
+                        <span aria-hidden="true">{{ $initial }}</span>
+                        <img src="{{ $avatar }}" alt="Profilbillede" width="96" height="96" onerror="this.remove()" data-avatar-preview>
+                        <label class="nd-pf-camera" for="avatar-input" title="Skift profilbillede">
+                            @include('store.client.dashboard.icon', ['icon' => 'camera'])
+                            <span class="nd-sr">Skift profilbillede</span>
+                        </label>
+                    </div>
+                    <form class="nd-pf-upload" method="POST" action="{{ route('store.client.profile.avatar') }}" enctype="multipart/form-data" data-avatar-form>
+                        @csrf
+                        <input class="nd-sr" id="avatar-input" type="file" name="avatar" accept="image/png,image/jpeg,image/webp,image/gif" required data-avatar-input>
+                        <button class="nd-ghost" type="submit" data-avatar-submit>Upload</button>
+                    </form>
                 </div>
                 <div class="nd-pf-identity">
                     <h2>{{ $displayName }}</h2>
@@ -105,6 +117,20 @@
                             <li>@include('store.client.dashboard.icon', ['icon' => 'shield']) Administrator</li>
                         @endif
                     </ul>
+                    <div class="nd-pf-photo-actions">
+                        <label class="nd-ghost" for="avatar-input">@include('store.client.dashboard.icon', ['icon' => 'camera']) {{ $hasUpload ? 'Skift billede' : 'Upload profilbillede' }}</label>
+                        @if($hasUpload)
+                            <form method="POST" action="{{ route('store.client.profile.avatar.destroy') }}">
+                                @csrf
+                                @method('DELETE')
+                                <button class="nd-ghost nd-pf-remove" type="submit">Fjern billede</button>
+                            </form>
+                        @endif
+                    </div>
+                    <p class="nd-pf-hint" data-avatar-hint>JPG, PNG, WebP eller GIF · højst 5 MB · beskæres til et kvadrat</p>
+                    @error('avatar')
+                        <p class="nd-pf-error" role="alert">{{ $message }}</p>
+                    @enderror
                 </div>
                 <div @class(['nd-pf-status', 'is-good' => $hasTwoFactor, 'is-warn' => !$hasTwoFactor])>
                     <span class="nd-pf-status-icon">@include('store.client.dashboard.icon', ['icon' => $hasTwoFactor ? 'shield-check' : 'alert'])</span>
@@ -195,4 +221,36 @@
         </main>
     </div>
 </div>
+<script>
+    (() => {
+        const form = document.querySelector('[data-avatar-form]');
+        if (!form) return;
+        const input = form.querySelector('[data-avatar-input]');
+        const preview = document.querySelector('[data-avatar-preview]');
+        const hint = document.querySelector('[data-avatar-hint]');
+        form.querySelector('[data-avatar-submit]').hidden = true;
+
+        input.addEventListener('change', () => {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 5 * 1024 * 1024) {
+                hint.textContent = 'Billedet må højst fylde 5 MB.';
+                hint.classList.add('is-error');
+                input.value = '';
+                return;
+            }
+            let img = preview;
+            if (!img || !img.isConnected) {
+                img = document.createElement('img');
+                img.alt = 'Profilbillede';
+                document.querySelector('.nd-pf-avatar').insertBefore(img, document.querySelector('.nd-pf-camera'));
+            }
+            img.src = URL.createObjectURL(file);
+            hint.classList.remove('is-error');
+            hint.textContent = 'Uploader…';
+            document.querySelector('.nd-pf-hero').classList.add('is-uploading');
+            form.submit();
+        });
+    })();
+</script>
 @endsection
