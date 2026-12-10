@@ -38,6 +38,14 @@ object Notifier {
     )
     const val CHANNEL_CONNECTION = "connection"
 
+    /** False when the user has turned off the "Forbindelse" channel (or all app notifications). */
+    fun connectionNotificationShown(context: Context): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
+        if (!manager.areNotificationsEnabled()) return false
+        val channel = manager.getNotificationChannel(CHANNEL_CONNECTION) ?: return true
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
     /** Android channel id for a notification category (pop-up / heads-up enabled). */
     fun channelFor(category: String) = "${category}_alert"
 

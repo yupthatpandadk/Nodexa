@@ -51,7 +51,7 @@ internal class PanelBrowser(
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-        settings.userAgentString += " NodexaAndroid/1.6"
+        settings.userAgentString += " NodexaAndroid/1.6.1"
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
 
         val appScript = context.assets.open("panel.js").bufferedReader().use { it.readText() }

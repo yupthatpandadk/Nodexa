@@ -126,7 +126,14 @@ internal fun NotificationSettings(app: AppState) {
                 unrestricted = power?.isIgnoringBatteryOptimizations(context.packageName) == true
                 onPauseOrDispose { }
             }
-            if (instant) {
+            // Only offer to hide "NordicNode er forbundet" while it is actually shown;
+            // re-checked whenever you come back from the phone's settings.
+            var connectionShown by remember { mutableStateOf(org.nordicnode.app.data.Notifier.connectionNotificationShown(context)) }
+            androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+                connectionShown = org.nordicnode.app.data.Notifier.connectionNotificationShown(context)
+                onPauseOrDispose { }
+            }
+            if (instant && connectionShown) {
                 Text("Android kræver en notifikation, mens forbindelsen er åben. Du kan skjule den uden at slå øjeblikkelige notifikationer fra.", color = NN.Dim, fontSize = 12.sp)
                 androidx.compose.material3.TextButton(onClick = {
                     runCatching {
