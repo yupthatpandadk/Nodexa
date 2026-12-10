@@ -101,8 +101,24 @@
         new MutationObserver(compactAuth).observe(app, { childList: true, subtree: true });
     };
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installCompactAuth, { once: true });
-    else installCompactAuth();
+    const adaptPage = () => {
+        installCompactAuth();
+        if (!/^\/client\/servers\/?$/.test(location.pathname)) return;
+
+        // Older Nodexa installations still render the word in the server cards.
+        for (const limit of document.querySelectorAll('#serverCollection .nd-sv-limits dd')) {
+            if (limit.textContent.trim() !== 'Ubegrænset') continue;
+            const symbol = document.createElement('span');
+            symbol.setAttribute('role', 'img');
+            symbol.setAttribute('aria-label', 'Ubegrænset');
+            symbol.textContent = '∞';
+            limit.textContent = '';
+            limit.append(symbol);
+        }
+    };
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adaptPage, { once: true });
+    else adaptPage();
 
     // WebView cannot save blob URLs with its regular download callback.
     document.addEventListener('click', async (event) => {
