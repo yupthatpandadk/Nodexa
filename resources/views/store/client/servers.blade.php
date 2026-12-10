@@ -14,9 +14,9 @@
         'reinstall_failed' => 'Geninstallation fejlede', 'suspended' => 'Suspenderet',
         'restoring_backup' => 'Gendanner backup',
     ];
-    $memory = fn ($mb) => $mb > 0 ? rtrim(rtrim(number_format($mb / 1024, 1, ',', '.'), '0'), ',') . ' GB' : 'Ubegrænset';
-    $disk = fn ($mb) => $mb > 0 ? number_format($mb / 1024, 0, ',', '.') . ' GB' : 'Ubegrænset';
-    $cpu = fn ($pct) => $pct > 0 ? $pct . ' %' : 'Ubegrænset';
+    $memory = fn ($mb) => $mb > 0 ? rtrim(rtrim(number_format($mb / 1024, 1, ',', '.'), '0'), ',') . ' GB' : '∞';
+    $disk = fn ($mb) => $mb > 0 ? number_format($mb / 1024, 0, ',', '.') . ' GB' : '∞';
+    $cpu = fn ($pct) => $pct > 0 ? $pct . ' %' : '∞';
     $groupOf = function ($server) {
         $status = $server->status;
         if ($status === null || $status === '') return 'active';
@@ -95,6 +95,11 @@
                             $status = $server->status;
                             $label = $status ? ($statusLabels[$status] ?? ucfirst(str_replace('_', ' ', $status))) : 'Klar';
                             $plan = \Pterodactyl\Services\Nodexa\CustomerBranding::label($serverOrder?->product?->name, 'Gameserver');
+                            $limits = [
+                                'RAM' => $memory((int) $server->memory),
+                                'Disk' => $disk((int) $server->disk),
+                                'CPU' => $cpu((int) $server->cpu),
+                            ];
                         @endphp
                         <li data-sv-group="{{ $group }}" data-sv-text="{{ strtolower($server->name . ' ' . $plan . ' ' . ($server->node?->name ?? '') . ' ' . ($address ?? '')) }}">
                             <article class="nd-sv-card">
@@ -118,9 +123,18 @@
                                     </div>
                                 @endif
                                 <dl class="nd-sv-limits">
-                                    <div><dt>RAM</dt><dd>{{ $memory((int) $server->memory) }}</dd></div>
-                                    <div><dt>Disk</dt><dd>{{ $disk((int) $server->disk) }}</dd></div>
-                                    <div><dt>CPU</dt><dd>{{ $cpu((int) $server->cpu) }}</dd></div>
+                                    @foreach($limits as $resource => $limit)
+                                        <div>
+                                            <dt>{{ $resource }}</dt>
+                                            <dd>
+                                                @if($limit === '∞')
+                                                    <span role="img" aria-label="Ubegrænset">{{ $limit }}</span>
+                                                @else
+                                                    {{ $limit }}
+                                                @endif
+                                            </dd>
+                                        </div>
+                                    @endforeach
                                 </dl>
                                 <div class="nd-sv-foot">
                                     <a class="nd-button" href="{{ $panelUrl }}/server/{{ $server->uuidShort }}">Administrér</a>

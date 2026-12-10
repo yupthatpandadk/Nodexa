@@ -79,7 +79,7 @@ fun AccountScreen(app: AppState, go: (String) -> Unit) {
 }
 
 @Composable
-private fun NotificationSettings(app: AppState) {
+internal fun NotificationSettings(app: AppState) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(org.nordicnode.app.data.Notifier.canPost(context)) }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {

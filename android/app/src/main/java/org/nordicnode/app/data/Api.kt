@@ -45,7 +45,9 @@ class Api(private val session: Session) {
         return Request.Builder().url(url)
             .header("Accept", "application/json")
             .header("User-Agent", "NordicNode-Android")
-            .apply { session.token?.let { header("Authorization", "Bearer $it") } }
+            .apply {
+                if (path != "/api/mobile/app") session.token?.let { header("Authorization", "Bearer $it") }
+            }
     }
 
     private suspend fun execute(req: Request): Response = withContext(Dispatchers.IO) {
@@ -57,13 +59,12 @@ class Api(private val session: Session) {
                 throw ApiException(0, "Ingen forbindelse til ${request.url.host}. Tjek din internetforbindelse.")
             }
             if (!resp.isRedirect) return@withContext resp
-            // The website moved (e.g. http -> https or another host): follow it, keep the
-            // method and body, and remember the new address for next time.
+            // Authentication and notification requests must stay on the selected origin.
             val location = resp.header("Location")?.let { request.url.resolve(it) }
             resp.close()
             if (location == null) throw ApiException(resp.code, "Hjemmesiden svarede med en ugyldig omdirigering.")
-            if (location.host != request.url.host || location.scheme != request.url.scheme) {
-                session.baseUrl = "${location.scheme}://${location.host}" + (if (location.port != okhttp3.HttpUrl.defaultPort(location.scheme)) ":${location.port}" else "")
+            if (location.host != request.url.host || location.scheme != request.url.scheme || location.port != request.url.port) {
+                throw ApiException(resp.code, "Hjemmesiden bruger en anden adresse. Opdatér Nodexa-adressen i appen.")
             }
             request = request.newBuilder().url(location).build()
         }
