@@ -1,41 +1,198 @@
-@extends('store.layout') @section('title','Min profil · Client Area') @section('content')<div class="container clientShell"><aside class="clientSide"><div class="clientIdentity"><div class="avatar">{{strtoupper(substr(auth()->user()->name_first ?: auth()->user()->username,0,1))}}</div><div><strong>{{auth()->user()->name}}</strong><small>{{auth()->user()->email}}</small></div></div><nav><a href="{{route('store.client')}}">⌂ <span>Oversigt</span></a><a href="{{route('store.client.servers')}}">▣ <span>Mine servere</span></a><a href="{{route('store.client.vps')}}">☁ <span>Mine VPS’er</span></a><a href="{{route('store.client.billing')}}">▤ <span>Billing & ordrer</span></a><a href="{{route('store.client.hub')}}">◆ <span>Services Hub</span></a><a href="{{route('store.client.profile')}}">◎ <span>Min profil</span></a><a href="{{route('store.client.tickets')}}">? <span>Support Tickets</span></a><a href="{{route('store.hosting')}}">＋ <span>Bestil server</span></a></nav><div class="clientPanel"><div class="miniLabel">CONTROL PANEL</div><p>Avanceret serveradministration</p><a class="btn" href="{{rtrim(config('app.url'), '/')}}/panel">Åbn panel ↗</a></div></aside><main><div class="clientHead"><div><div class="eyebrow">Client Area / Account</div><h1>Min profil</h1><p class="muted">Kontooplysninger for din Nodexa-konto.</p></div></div><div class="card"><div class="sectionNo">ACCOUNT INFORMATION</div><div style="margin-top:18px"><div class="orderLine"><span class="muted">Navn</span><strong>{{$user->name}}</strong></div><div class="orderLine"><span class="muted">Brugernavn</span><strong>{{$user->username}}</strong></div><div class="orderLine"><span class="muted">E-mail</span><strong>{{$user->email}}</strong></div><div class="orderLine"><span class="muted">Sprog</span><strong>{{strtoupper($user->language)}}</strong></div><div class="orderLine"><span class="muted">2FA</span><strong>{{$user->use_totp ? 'Aktiveret' : 'Ikke aktiveret'}}</strong></div></div><div class="cardAction"><a class="btn primary" href="{{rtrim(config('app.url'), '/')}}/panel">Administrér konto i kontrolpanel →</a></div></div>
-<section class="card nodexaAccountSecurity" aria-labelledby="security-title">
-    <div class="sectionNo">KONTOSIKKERHED</div>
-    <div class="nodexaSecurityHead">
-        <div>
-            <h2 id="security-title">Beskyt din konto</h2>
-            <p>Indstillingerne for login og tofaktorgodkendelse administreres i dit eksisterende Nodexa-kontrolpanel.</p>
-        </div>
-        <span class="nodexaSecurityTag {{ $user->use_totp ? 'is-on' : 'is-off' }}">{{ $user->use_totp ? '2FA aktiveret' : '2FA ikke aktiveret' }}</span>
-    </div>
-    <a class="btn" href="{{ rtrim(config('app.url'), '/') }}/panel">Åbn kontoindstillinger →</a>
-    <div class="nodexaSecurityActivity">
-        <h3>Seneste kontoaktivitet</h3>
-        @forelse($recentActivity as $entry)
-            <div class="nodexaSecurityEntry">
-                <div><strong>{{ $entry->action }}</strong><small>{{ $entry->area }}</small></div>
-                <time>{{ \Carbon\Carbon::parse($entry->created_at)->format('d.m.Y H:i') }}</time>
+@extends('store.layout')
+
+@section('title', 'Profil og sikkerhed · Client Area')
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4b">
+@endpush
+
+@section('content')
+@php
+    $panelUrl = rtrim(config('app.url'), '/');
+    $accountUrl = $panelUrl . '/account';
+    $date = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMM YYYY');
+    $dateTime = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMM YYYY [kl.] HH:mm');
+    $ago = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->diffForHumans();
+
+    $displayName = trim((string) $user->name) !== '' ? $user->name : $user->username;
+    $initial = mb_strtoupper(mb_substr($user->name_first ?: $user->username, 0, 1));
+    $avatar = 'https://www.gravatar.com/avatar/' . md5(strtolower(trim($user->email))) . '?s=192&d=404';
+    $languages = ['da' => 'Dansk', 'en' => 'English', 'de' => 'Deutsch', 'sv' => 'Svenska', 'nb' => 'Norsk', 'no' => 'Norsk'];
+    $language = $languages[$user->language] ?? strtoupper((string) $user->language);
+    $hasTwoFactor = (bool) $user->use_totp;
+    $hasDiscord = !empty($discordLink);
+
+    $checks = [
+        [
+            'icon' => 'shield-check',
+            'title' => 'Tofaktorgodkendelse',
+            'text' => $hasTwoFactor ? 'Login kræver en kode fra din authenticator-app.' : 'Tilføj en ekstra kode ved login, så en lækket adgangskode ikke er nok.',
+            'ok' => $hasTwoFactor,
+            'badge' => $hasTwoFactor ? 'Aktiveret' : 'Ikke aktiveret',
+            'action' => $hasTwoFactor ? 'Administrér' : 'Aktivér 2FA',
+            'url' => $accountUrl,
+        ],
+        [
+            'icon' => 'lock',
+            'title' => 'Adgangskode',
+            'text' => 'Brug en lang, unik adgangskode, som du ikke bruger andre steder.',
+            'ok' => null,
+            'badge' => null,
+            'action' => 'Skift adgangskode',
+            'url' => $accountUrl,
+        ],
+        [
+            'icon' => 'chat',
+            'title' => 'Discord',
+            'text' => $hasDiscord ? 'Forbundet som ' . ($discordLink->username ?: 'din Discord-konto') . '. Du får beskeder om dine services.' : 'Forbind Discord for at få driftsbeskeder og fakturapåmindelser som DM.',
+            'ok' => $hasDiscord,
+            'badge' => $hasDiscord ? 'Forbundet' : 'Ikke forbundet',
+            'action' => $hasDiscord ? 'Indstillinger' : 'Forbind Discord',
+            'url' => route('store.client.hub') . '#discord',
+        ],
+    ];
+
+    $details = [
+        ['profile', 'Fulde navn', $displayName],
+        ['profile', 'Brugernavn', $user->username],
+        ['mail', 'E-mail', $user->email],
+        ['globe', 'Sprog', $language],
+        ['key', 'Kundenummer', '#' . str_pad((string) $user->id, 5, '0', STR_PAD_LEFT)],
+        ['calendar', 'Kunde siden', $user->created_at ? $date($user->created_at) : '—'],
+    ];
+
+    $tools = [
+        ['code', 'API-nøgler', $apiKeyCount === 1 ? '1 aktiv nøgle' : $apiKeyCount . ' aktive nøgler', $accountUrl . '/api'],
+        ['key', 'SSH-nøgler', $sshKeyCount === 1 ? '1 nøgle tilføjet' : $sshKeyCount . ' nøgler tilføjet', $accountUrl . '/ssh'],
+        ['activity', 'Aktivitetslog', 'Alle logins og ændringer', $accountUrl . '/activity'],
+    ];
+@endphp
+<div class="container nd-dashboard nd-profile">
+    <a class="nd-skip" href="#client-main">Gå til din profil</a>
+    <div class="nd-shell">
+        @include('store.client.dashboard.sidebar', ['active' => 'store.client.profile'])
+        <main id="client-main" class="nd-main" tabindex="-1">
+            <div class="nd-sv-head">
+                <div>
+                    <h1 class="nd-sv-title">Profil og sikkerhed</h1>
+                    <p>Dine kontooplysninger, login-sikkerhed og seneste aktivitet.</p>
+                </div>
+                <a class="nd-button" href="{{ $accountUrl }}">
+                    @include('store.client.dashboard.icon', ['icon' => 'external']) Rediger konto
+                </a>
             </div>
-        @empty
-            <p class="muted">Ingen registrerede kontohændelser endnu.</p>
-        @endforelse
-        <a class="nodexaSecurityMore" href="{{ route('store.client.hub') }}">Se flere hændelser i Services Hub →</a>
+
+            @if(session('success'))
+                <p class="nd-feedback" role="status">{{ session('success') }}</p>
+            @endif
+            @if(session('error'))
+                <p class="nd-feedback" role="alert">{{ session('error') }}</p>
+            @endif
+
+            {{-- Identity --}}
+            <section class="nd-pf-hero" aria-label="Din profil">
+                <div class="nd-pf-avatar" aria-hidden="true">
+                    <span>{{ $initial }}</span>
+                    <img src="{{ $avatar }}" alt="" width="96" height="96" loading="lazy" onerror="this.remove()">
+                </div>
+                <div class="nd-pf-identity">
+                    <h2>{{ $displayName }}</h2>
+                    <p>{{ '@' . $user->username }} <span aria-hidden="true">·</span> {{ $user->email }}</p>
+                    <ul class="nd-pf-chips">
+                        <li>@include('store.client.dashboard.icon', ['icon' => 'calendar']) Kunde siden {{ $user->created_at ? $date($user->created_at) : '—' }}</li>
+                        <li>@include('store.client.dashboard.icon', ['icon' => 'globe']) {{ $language }}</li>
+                        @if($user->root_admin)
+                            <li>@include('store.client.dashboard.icon', ['icon' => 'shield']) Administrator</li>
+                        @endif
+                    </ul>
+                </div>
+                <div @class(['nd-pf-status', 'is-good' => $hasTwoFactor, 'is-warn' => !$hasTwoFactor])>
+                    <span class="nd-pf-status-icon">@include('store.client.dashboard.icon', ['icon' => $hasTwoFactor ? 'shield-check' : 'alert'])</span>
+                    <span>
+                        <strong>{{ $hasTwoFactor ? 'Godt beskyttet' : 'Kan forbedres' }}</strong>
+                        <small>{{ $hasTwoFactor ? '2FA er slået til på din konto' : 'Slå 2FA til for at sikre din konto' }}</small>
+                    </span>
+                </div>
+            </section>
+
+
+            <div class="nd-pf-grid">
+                {{-- Account details --}}
+                <section class="nd-panel" aria-labelledby="pf-details-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="pf-details-title">Kontooplysninger</h2>
+                        <a href="{{ $accountUrl }}">Rediger</a>
+                    </div>
+                    <dl class="nd-pf-details">
+                        @foreach($details as [$icon, $label, $value])
+                            <div>
+                                <dt>@include('store.client.dashboard.icon', ['icon' => $icon]) {{ $label }}</dt>
+                                <dd>{{ $value }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                </section>
+
+                {{-- Security checklist --}}
+                <section class="nd-panel" aria-labelledby="pf-security-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="pf-security-title">Login og sikkerhed</h2>
+                    </div>
+                    <ul class="nd-rows nd-pf-checks">
+                        @foreach($checks as $check)
+                            <li class="nd-pf-check">
+                                <span @class(['nd-row-icon', 'is-good' => $check['ok'] === true, 'is-warn' => $check['ok'] === false])>@include('store.client.dashboard.icon', ['icon' => $check['icon']])</span>
+                                <span class="nd-row-copy">
+                                    <strong>
+                                        {{ $check['title'] }}
+                                        @if($check['badge'])
+                                            <span @class(['nd-badge', 'nd-badge-good' => $check['ok'], 'nd-badge-warn' => !$check['ok']])>{{ $check['badge'] }}</span>
+                                        @endif
+                                    </strong>
+                                    <small>{{ $check['text'] }}</small>
+                                </span>
+                                <a @class(['nd-ghost', 'is-primary' => $check['ok'] === false]) href="{{ $check['url'] }}">{{ $check['action'] }}</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </section>
+            </div>
+
+            {{-- Developer tools --}}
+            <nav class="nd-pf-tools" aria-label="Kontoværktøjer">
+                @foreach($tools as [$icon, $label, $meta, $url])
+                    <a href="{{ $url }}">
+                        <span class="nd-row-icon">@include('store.client.dashboard.icon', ['icon' => $icon])</span>
+                        <span class="nd-row-copy"><strong>{{ $label }}</strong><small>{{ $meta }}</small></span>
+                        @include('store.client.dashboard.icon', ['icon' => 'arrow'])
+                    </a>
+                @endforeach
+            </nav>
+
+            {{-- Activity --}}
+            <section class="nd-panel nd-pf-activity" aria-labelledby="pf-activity-title">
+                <div class="nd-panel-heading">
+                    <h2 id="pf-activity-title">Seneste kontoaktivitet</h2>
+                    <a href="{{ route('store.client.hub') }}">Se alle hændelser</a>
+                </div>
+                @if($recentActivity->isNotEmpty())
+                    <ol class="nd-pf-timeline">
+                        @foreach($recentActivity as $entry)
+                            <li>
+                                <span class="nd-pf-dot" aria-hidden="true"></span>
+                                <span class="nd-row-copy">
+                                    <strong>{{ $entry->action }}</strong>
+                                    <small>{{ $entry->area }}</small>
+                                </span>
+                                <time datetime="{{ \Illuminate\Support\Carbon::parse($entry->created_at)->toIso8601String() }}" title="{{ $dateTime($entry->created_at) }}">{{ $ago($entry->created_at) }}</time>
+                            </li>
+                        @endforeach
+                    </ol>
+                @else
+                    <p class="nd-empty">Ingen registrerede kontohændelser endnu.</p>
+                @endif
+            </section>
+        </main>
     </div>
-</section>
-</main></div>@push('styles')<style>
-.nodexaAccountSecurity{margin-top:16px}
-.nodexaSecurityHead{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin:12px 0 16px}
-.nodexaSecurityHead h2{font-size:21px;margin:0 0 5px}
-.nodexaSecurityHead p{margin:0;font-size:12px;color:#8ca6c1;max-width:520px}
-.nodexaSecurityTag{flex:0 0 auto;border-radius:8px;padding:7px 9px;font-size:10px;font-weight:750}
-.nodexaSecurityTag.is-on{background:#103024;color:#88dbb2}
-.nodexaSecurityTag.is-off{background:#35271c;color:#eac38f}
-.nodexaSecurityActivity{margin-top:20px;border-top:1px solid #23374e;padding-top:17px}
-.nodexaSecurityActivity h3{font-size:15px;margin:0 0 9px}
-.nodexaSecurityEntry{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #1a2c41}
-.nodexaSecurityEntry strong,.nodexaSecurityEntry small{display:block}
-.nodexaSecurityEntry strong{font-size:12px}
-.nodexaSecurityEntry small,.nodexaSecurityEntry time{font-size:10px;color:#839bb5}
-.nodexaSecurityMore{display:inline-block;margin-top:14px;font-size:11px;color:#9ec7f4;font-weight:750}
-@media(max-width:580px){.nodexaSecurityHead{flex-direction:column}.nodexaSecurityTag{align-self:flex-start}}
-.clientShell{display:grid;grid-template-columns:250px minmax(0,1fr);gap:28px;padding:36px 0 75px}.clientSide{height:max-content;position:sticky;top:126px;border:1px solid var(--line);border-radius:17px;background:#07131f;padding:12px}.clientIdentity{display:flex;align-items:center;gap:11px;padding:10px 9px 17px;border-bottom:1px solid var(--line);margin-bottom:9px}.clientIdentity .avatar{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple));display:grid;place-items:center;font-weight:900}.clientIdentity strong,.clientIdentity small{display:block}.clientIdentity strong{font-size:13px}.clientIdentity small{font-size:10px;color:#68819d;max-width:160px;overflow:hidden;text-overflow:ellipsis}.clientSide nav{display:grid;gap:3px}.clientSide nav a{padding:10px 11px;border-radius:9px;color:#8198b3;font-size:12px;font-weight:750}.clientSide nav a:hover{background:#102640;color:#e0efff}.clientPanel{margin-top:12px;padding:13px;border-radius:11px;background:#0a1b2c;border:1px solid #193652}.clientPanel p{font-size:11px;color:#7890aa}.clientPanel .btn{width:100%;min-height:36px;font-size:11px}.clientHead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}.clientHead h1{font-size:34px;margin:5px 0}.clientHead p{margin:0}.clientCards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.clientStat{padding:18px;border:1px solid var(--line);border-radius:14px;background:#081522}.clientStat span{font-size:9px;color:#69819c;font-weight:850;letter-spacing:.09em}.clientStat strong{display:block;font-size:24px;margin-top:4px}.clientSection{margin-top:30px}.clientRow{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:17px 19px;border:1px solid var(--line);border-radius:13px;background:#081522;margin-top:8px}.clientRow h3{font-size:14px;margin:0 0 3px}.clientRow p{font-size:11px;margin:0;color:#7087a2}@media(max-width:800px){.clientShell{grid-template-columns:1fr}.clientSide{position:static}.clientSide nav{display:flex;overflow:auto}.clientSide nav a{white-space:nowrap}.clientPanel{display:none}.clientCards{grid-template-columns:1fr}.clientHead{align-items:flex-start;flex-direction:column}}@media(max-width:580px){.clientRow{align-items:flex-start;flex-direction:column}}</style>@endpush@endsection
+</div>
+@endsection
