@@ -169,7 +169,7 @@ export default () => {
 
     const sidebar = (
         <>
-            <SideNavLink to={'/'} exact>
+            <SideNavLink to={'/panel'} exact>
                 <FontAwesomeIcon icon={faArrowLeft} fixedWidth />
                 Alle servere
             </SideNavLink>

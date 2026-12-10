@@ -15,6 +15,29 @@
             header.nav .brand, .nx-head-brand { pointer-events: none; }
             header.nav .profileDropdown { top: 64px; }
             .nd-sidebar, .clientSide { top: 80px !important; }
+            @media (max-width: 1023px) {
+                #app aside[aria-label='Navigation'] {
+                    position: fixed;
+                    top: 60px;
+                    bottom: 0;
+                    left: 0;
+                    height: auto;
+                    width: 256px;
+                    max-width: calc(100% - 48px);
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr);
+                    grid-template-rows: auto minmax(0, 1fr) auto;
+                    background: var(--nodexa-panel-surface, #0c0c0f);
+                    overflow: hidden;
+                    z-index: 60;
+                }
+                #app aside[aria-label='Navigation'] > a:first-child + div {
+                    min-height: 0;
+                    overflow-y: auto;
+                    overscroll-behavior-y: contain;
+                }
+                #app aside[aria-label='Navigation'] + div > header { z-index: 65; }
+            }
             @media (max-width: 767px) {
                 .nodexa-admin .content-wrapper { overflow-wrap: anywhere; }
                 .nodexa-admin .table-responsive { overflow-x: auto; }
@@ -119,6 +142,15 @@
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', adaptPage, { once: true });
     else adaptPage();
+
+    // Older panel bundles use the public homepage for the server overview links.
+    document.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+            !event.target.closest?.('#app aside[aria-label="Navigation"] a[href="/"]')) return;
+        event.preventDefault();
+        if (location.pathname === '/panel') document.querySelector('#app button[aria-label="Luk menu"]')?.click();
+        else location.assign('/panel');
+    }, true);
 
     // WebView cannot save blob URLs with its regular download callback.
     document.addEventListener('click', async (event) => {
