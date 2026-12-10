@@ -19,12 +19,90 @@
                 .nodexa-admin .content-wrapper { overflow-wrap: anywhere; }
                 .nodexa-admin .table-responsive { overflow-x: auto; }
             }
+            #app .nodexa-android-auth-layout {
+                align-items: flex-start;
+                padding: 24px 0 16px;
+            }
+            #app .nodexa-android-auth-shell { width: min(420px, calc(100% - 32px)); }
+            #app .nodexa-android-auth-brand { margin-bottom: 16px; }
+            #app .nodexa-android-auth-brand img {
+                width: 40px !important;
+                height: 40px !important;
+                margin-bottom: 4px !important;
+            }
+            #app .nodexa-android-auth-brand h1 { font-size: 20px; line-height: 1.25; }
+            #app .nodexa-android-auth-brand > p,
+            #app .nodexa-android-auth-shell > p:last-child,
+            #app .nodexa-android-auth-promo,
+            #app .nodexa-android-auth-body > h2 + p { display: none; }
+            #app .nodexa-android-auth-card { width: 100%; grid-template-columns: minmax(0, 1fr); }
+            #app .nodexa-android-auth-body { padding: clamp(16px, 5vw, 24px); }
+            #app .nodexa-android-auth-body > h2 { margin: 0 0 16px; font-size: 22px; }
+            #app .nodexa-android-auth-body > div { margin-top: 12px; }
+            #app .nodexa-android-auth-body label { color: #e4e4e7; }
+            #app .nodexa-android-auth-body input:not([type='hidden']):not([type='checkbox']) {
+                min-height: 46px;
+                font-size: 16px;
+                background: var(--nodexa-panel-bg, #09090b);
+                color: #fafafa;
+            }
+            #app .nodexa-android-auth-body button[type='submit'] { min-height: 46px; }
+            #app .nodexa-android-auth-body a[href^='/auth/'] { color: #d4d4d8; }
         `;
         (document.head || document.documentElement).append(style);
     };
 
     if (document.head) installStyle();
     else document.addEventListener('DOMContentLoaded', installStyle, { once: true });
+
+    const installCompactAuth = () => {
+        const app = document.getElementById('app');
+        if (!app || !location.pathname.startsWith('/auth/')) return;
+
+        const compactAuth = () => {
+            const form = app.querySelector('form');
+            const layout = form?.closest('.min-h-screen');
+            const shell = form?.parentElement;
+            const brand = shell?.firstElementChild;
+            const card = form?.firstElementChild;
+            const promo = card?.firstElementChild;
+            const body = card?.lastElementChild;
+            // Match the shared Nodexa auth card, even when its styled classes change.
+            if (!layout || !brand?.querySelector('h1') || card?.children.length !== 2 ||
+                promo.querySelector('input, button') || !body.querySelector('button[type="submit"]') ||
+                !body.firstElementChild?.matches('h2')) return;
+
+            layout.classList.add('nodexa-android-auth-layout');
+            shell.classList.add('nodexa-android-auth-shell');
+            brand.classList.add('nodexa-android-auth-brand');
+            card.classList.add('nodexa-android-auth-card');
+            promo.classList.add('nodexa-android-auth-promo');
+            body.classList.add('nodexa-android-auth-body');
+
+            if (location.pathname.replace(/\/$/, '') !== '/auth/login') return;
+            for (const [name, label, autocomplete, action] of [
+                ['username', 'E-mail eller brugernavn', 'username', 'next'],
+                ['password', 'Adgangskode', 'current-password', 'go'],
+            ]) {
+                const field = body.querySelector('input[name="' + name + '"]');
+                if (!field) continue;
+                field.autocomplete = autocomplete;
+                field.setAttribute('enterkeyhint', action);
+                const fieldLabel = field.previousElementSibling;
+                if (fieldLabel?.matches('label')) {
+                    if (!field.id) field.id = 'nodexa-login-' + name;
+                    fieldLabel.htmlFor = field.id;
+                    if (fieldLabel.textContent !== label) fieldLabel.textContent = label;
+                }
+            }
+        };
+
+        compactAuth();
+        new MutationObserver(compactAuth).observe(app, { childList: true, subtree: true });
+    };
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installCompactAuth, { once: true });
+    else installCompactAuth();
 
     // WebView cannot save blob URLs with its regular download callback.
     document.addEventListener('click', async (event) => {
