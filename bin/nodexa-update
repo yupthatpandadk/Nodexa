@@ -233,7 +233,9 @@ if [ -e vendor/composer/installed.php ] && [ ! -w vendor/composer/installed.php 
 fi
 
 progress 25 "Enabling maintenance mode…"
-php artisan down --retry=15 || true
+# Pre-render the "Vi opdaterer" page so visitors see live progress instead of a
+# bare 503. Fall back to the plain maintenance page on older installations.
+php artisan down --retry=15 --render="errors::nodexa-updating" || php artisan down --retry=15 || true
 
 progress 32 "Installing update files…"
 git reset --hard "$TARGET"

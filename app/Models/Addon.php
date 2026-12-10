@@ -8,7 +8,7 @@ class Addon extends Model
 
     protected $fillable = [
         'game', 'category', 'name', 'description', 'version', 'compatible_versions',
-        'download_url', 'install_path', 'egg_ids', 'enabled',
+        'download_url', 'install_path', 'egg_ids', 'enabled', 'install_limit', 'install_period_minutes',
     ];
 
     protected $casts = ['enabled' => 'boolean'];

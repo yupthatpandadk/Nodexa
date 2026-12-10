@@ -1,6 +1,17 @@
 {
-  "latest": "1.29.2",
+  "latest": "1.29.3",
   "releases": [
+    {
+      "version": "1.29.3",
+      "date": "2026-12-10",
+      "type": "feature",
+      "title": "Installationsgrænse i Addon Manager og ny opdateringsside",
+      "changes": [
+        "Under Addon Manager → Minecraft Plugin Manager og Minecraft Mod Manager kan du nu selv vælge, hvor mange plugins/mods der må installeres pr. server og pr. hvor mange minutter – eller slå grænsen helt fra.",
+        "Standarden er stadig 60 pr. 10 minutter.",
+        "Mens en opdatering installeres, viser hjemmesiden nu en \"Vi opdaterer\"-side med live fremskridt, og den genindlæses af sig selv, når siden er tilbage. (Gælder fra næste opdatering efter denne.)"
+      ]
+    },
     {
       "version": "1.29.2",
       "date": "2026-12-10",

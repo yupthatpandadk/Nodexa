@@ -62,6 +62,11 @@ enum ResourceLimit
             RateLimiter::for($case->throttleKey(), function (Request $request) use ($case) {
                 Assert::isInstanceOf($server = $request->route()->parameter('server'), Server::class);
 
+                if ($case === self::AddonInstall) {
+                    // Admin-configurable per add-on (Addon Manager -> Plugin/Mod Manager).
+                    return \Pterodactyl\Services\Nodexa\AddonInstallLimit::forDirectory($request->input('directory'), $server->uuid);
+                }
+
                 return $case->limit()->by($server->uuid);
             });
         }

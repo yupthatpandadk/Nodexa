@@ -11,6 +11,16 @@
     $groups = $eggs->groupBy(fn ($egg) => optional($egg->nest)->name ?: 'Andre');
 @endphp
 @include('partials.admin.manage-assets')
+<style>
+.nx-ad-limit{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.nx-ad-limit label{display:grid;gap:6px;margin:0;font-weight:600;font-size:12px;color:var(--st-muted,#a1a1aa)}
+.nx-ad-limit input{width:100%;height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--st-border,#27272a);background:var(--st-bg,#09090b);color:var(--st-text,#fafafa);font:inherit;font-size:15px}
+.nx-ad-limit input:focus{outline:none;border-color:var(--st-accent,#6366f1)}
+.nx-ad-limit[aria-disabled=true]{opacity:.45;pointer-events:none}
+.nx-ad-limit-hint{margin:10px 0 0;font-size:12.5px;color:var(--st-muted,#a1a1aa)}
+.nx-ad-limit-error{margin:8px 0 0;font-size:12.5px;color:#f87171;font-weight:600}
+@media(max-width:560px){.nx-ad-limit{grid-template-columns:1fr}}
+</style>
 
 <div class="nx-st nx-db nx-mg" style="--ad-c:{{ $meta['color'] }};--ad-bg:{{ $meta['background'] }}">
     <div class="nx-st-head">
@@ -68,6 +78,21 @@
                         <label class="nx-st-switch"><span><strong>Addon aktivt</strong><small>Vis {{ $meta['tab'] }} på de valgte servere.</small></span><input type="checkbox" name="enabled" value="1" @checked($addon->enabled)><span class="nx-st-toggle" aria-hidden="true"></span></label>
                     </div>
                 </section>
+                @if($installLimit)
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-tachometer"></i></span><div><h2>Installationsgrænse</h2><p>Hvor mange {{ $addon->name === 'minecraft-mod-manager' ? 'mods' : 'plugins' }} der må installeres pr. server.</p></div></div>
+                    <div class="nx-st-card-body">
+                        <label class="nx-st-switch"><span><strong>Ubegrænset</strong><small>Ingen grænse for hvor hurtigt der kan installeres.</small></span><input type="checkbox" name="install_unlimited" value="1" id="nx-ad-unlimited" @checked(old('install_unlimited', $installLimit['limit'] === 0))><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                        <div class="nx-ad-limit" id="nx-ad-limit-fields">
+                            <label><span>Antal installationer</span><input type="number" name="install_limit" min="1" max="10000" inputmode="numeric" value="{{ old('install_limit', $installLimit['limit'] ?: \Pterodactyl\Services\Nodexa\AddonInstallLimit::DEFAULT_LIMIT) }}"></label>
+                            <label><span>Pr. antal minutter</span><input type="number" name="install_period_minutes" min="1" max="1440" inputmode="numeric" value="{{ old('install_period_minutes', $installLimit['period']) }}"></label>
+                        </div>
+                        <p class="nx-ad-limit-hint" id="nx-ad-limit-hint"></p>
+                        @error('install_limit')<p class="nx-ad-limit-error">{{ $message }}</p>@enderror
+                        @error('install_period_minutes')<p class="nx-ad-limit-error">{{ $message }}</p>@enderror
+                    </div>
+                </section>
+                @endif
                 <section class="nx-st-card">
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-info-circle"></i></span><div><h2>Om addonet</h2></div></div>
                     <div class="nx-st-card-body">
@@ -124,6 +149,22 @@
             });
         });
         apply();
+
+        var unlimited = document.getElementById('nx-ad-unlimited');
+        if (unlimited) {
+            var fields = document.getElementById('nx-ad-limit-fields'), hint = document.getElementById('nx-ad-limit-hint');
+            var limit = fields.querySelector('[name=install_limit]'), period = fields.querySelector('[name=install_period_minutes]');
+            var describe = function () {
+                fields.setAttribute('aria-disabled', unlimited.checked ? 'true' : 'false');
+                limit.disabled = unlimited.checked;
+                var n = parseInt(limit.value, 10), m = parseInt(period.value, 10);
+                hint.textContent = unlimited.checked
+                    ? 'Der er ingen grænse. Uploads under Filer tæller aldrig med.'
+                    : (n > 0 && m > 0 ? 'Hver server kan installere ' + n + ' pr. ' + (m === 1 ? 'minut' : m + ' minutter') + '. Derefter skal man vente.' : '');
+            };
+            [unlimited, limit, period].forEach(function (el) { el.addEventListener('input', describe); el.addEventListener('change', describe); });
+            describe();
+        }
     })();
     </script>
 @endsection

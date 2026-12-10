@@ -125,9 +125,12 @@ class AddonController extends Controller
         $meta = self::DEFINITIONS[$addon->name] ?? null;
         abort_unless($meta !== null, 404);
 
+        $hasInstallLimit = in_array($addon->name, \Pterodactyl\Services\Nodexa\AddonInstallLimit::ADDONS, true);
+
         return view('admin.addons.show', [
             'addon' => $addon,
             'meta' => $meta,
+            'installLimit' => $hasInstallLimit ? \Pterodactyl\Services\Nodexa\AddonInstallLimit::settings($addon->name) : null,
             'eggs' => Egg::query()->with('nest')->get()->sortBy('name')->values(),
         ]);
     }
@@ -142,10 +145,27 @@ class AddonController extends Controller
             'egg_ids.*' => 'integer|exists:eggs,id',
         ]);
 
-        $addon->update([
+        $values = [
             'egg_ids' => collect($data['egg_ids'] ?? [])->map(fn ($id) => (int) $id)->implode(',') ?: null,
             'enabled' => $request->boolean('enabled'),
-        ]);
+        ];
+
+        if (in_array($addon->name, \Pterodactyl\Services\Nodexa\AddonInstallLimit::ADDONS, true)
+            && \Illuminate\Support\Facades\Schema::hasColumn('nodexa_addons', 'install_limit')) {
+            $limit = $request->validate([
+                'install_limit' => 'required_unless:install_unlimited,1|nullable|integer|min:1|max:10000',
+                'install_period_minutes' => 'required|integer|min:1|max:1440',
+            ], [
+                'install_limit.required_unless' => 'Angiv hvor mange installationer der må laves, eller vælg Ubegrænset.',
+                'install_limit.min' => 'Grænsen skal være mindst 1. Vælg Ubegrænset for at fjerne den.',
+                'install_period_minutes.max' => 'Perioden kan højst være 1440 minutter (et døgn).',
+            ]);
+            $values['install_limit'] = $request->boolean('install_unlimited') ? 0 : (int) $limit['install_limit'];
+            $values['install_period_minutes'] = (int) $limit['install_period_minutes'];
+        }
+
+        $addon->update($values);
+        \Pterodactyl\Services\Nodexa\AddonInstallLimit::forget($addon->name);
 
         $this->alert->success($meta['title'] . ' er opdateret.')->flash();
 
