@@ -1,6 +1,16 @@
 {
-  "latest": "1.29.0",
+  "latest": "1.29.1",
   "releases": [
+    {
+      "version": "1.29.1",
+      "date": "2026-12-10",
+      "type": "fix",
+      "title": "Klar til NordicNode-appen 1.6",
+      "changes": [
+        "Kontooplysningerne i panelets API indeholder nu profilbillede og antal supporttickets, der venter på dit svar.",
+        "Det bruges af NordicNode-appen 1.6 til kontokortet i menuen og tallet på Support-fanen."
+      ]
+    },
     {
       "version": "1.29.0",
       "date": "2026-12-10",

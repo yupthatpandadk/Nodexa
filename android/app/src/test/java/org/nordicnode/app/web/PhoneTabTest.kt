@@ -18,4 +18,12 @@ class PhoneTabTest {
         assertEquals(PhoneTab.MORE, PhoneTab.forPath("/admin/users"))
         assertEquals(PhoneTab.MORE, PhoneTab.forPath("/client/serversx"))
     }
+
+    @Test
+    fun readsTheServerIdFromPanelPaths() {
+        assertEquals("1a2b3c4d", PanelServer.idFromPath("/server/1a2b3c4d"))
+        assertEquals("1a2b3c4d", PanelServer.idFromPath("/server/1a2b3c4d/files/edit"))
+        assertEquals(null, PanelServer.idFromPath("/panel"))
+        assertEquals(null, PanelServer.idFromPath("/server/../admin"))
+    }
 }
