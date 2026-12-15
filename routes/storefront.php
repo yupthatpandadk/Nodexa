@@ -95,6 +95,7 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/discord/unlink', [\Pterodactyl\Http\Controllers\DiscordLinkController::class, 'unlink'])->middleware('auth')->name('store.client.discord.unlink');
     Route::post('/client/discord/dm', [\Pterodactyl\Http\Controllers\DiscordLinkController::class, 'dm'])->middleware('auth')->name('store.client.discord.dm');
     Route::get('/client/hub', [ClientHubController::class, 'index'])->middleware('auth')->name('store.client.hub');
+    Route::get('/client/notifications', [ClientHubController::class, 'notifications'])->middleware('auth')->name('store.client.notifications');
     Route::post('/client/hub/notifications/{notification}/read', [ClientHubController::class, 'markNotification'])->middleware('auth')->name('store.client.hub.notifications.read');
     Route::post('/client/hub/notifications/read-all', [ClientHubController::class, 'markAllNotifications'])->middleware('auth')->name('store.client.hub.notifications.read-all');
     Route::post('/client/hub/backups', [ClientHubController::class, 'saveBackupPolicy'])->middleware('auth')->name('store.client.hub.backups.save');

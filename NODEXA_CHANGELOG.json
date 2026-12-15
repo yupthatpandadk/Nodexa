@@ -1,6 +1,17 @@
 {
-  "latest": "1.29.2",
+  "latest": "1.29.3",
   "releases": [
+    {
+      "version": "1.29.3",
+      "date": "2026-12-15",
+      "type": "fix",
+      "title": "Services Hub og notifikationer virker igen",
+      "changes": [
+        "Rettet: Services Hub kunne give \"500 Server Error\" – også når man åbnede en notifikation i appen.",
+        "Services Hub viser nu siden, selv hvis en enkelt sektion fejler, og fejlen sendes til Error Center i stedet for at stoppe hele siden.",
+        "Ny side: Notifikationer (/client/notifications) med ulæste markeret, \"Åbn\" og \"Markér alle som læst\". Appen 1.6.1 åbner notifikationer her."
+      ]
+    },
     {
       "version": "1.29.2",
       "date": "2026-12-10",

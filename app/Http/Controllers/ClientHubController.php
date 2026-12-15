@@ -4,6 +4,7 @@ namespace Pterodactyl\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -21,45 +22,82 @@ class ClientHubController extends Controller
     ) {
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): Response
     {
         $user = $request->user();
+        $data = $this->hubData($user);
 
-        $notifications = DB::table('nodexa_notifications')
+        try {
+            return response(view('store.client.hub', $data)->render());
+        } catch (\Throwable $exception) {
+            // Never show customers a 500 for the hub: log the real cause to the
+            // Error Center and render the page without the section that broke.
+            report($exception);
+
+            try {
+                return response(view('store.client.hub', $this->emptyHubData($user, $data['notifications']))->render());
+            } catch (\Throwable $second) {
+                report($second);
+
+                return response(view('store.client.notifications', [
+                    'notifications' => $data['notifications'],
+                    'hubUnavailable' => true,
+                ])->render());
+            }
+        }
+    }
+
+    /**
+     * Customer notifications on their own page (opened from the app and e-mails).
+     */
+    public function notifications(Request $request): View
+    {
+        $notifications = $this->optional(fn () => DB::table('nodexa_notifications')
+            ->where('user_id', $request->user()->id)
+            ->orderByDesc('id')
+            ->limit(100)
+            ->get(), collect());
+
+        return view('store.client.notifications', ['notifications' => $notifications]);
+    }
+
+    private function hubData(User $user): array
+    {
+        $notifications = $this->optional(fn () => DB::table('nodexa_notifications')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
             ->limit(50)
-            ->get();
+            ->get(), collect());
 
-        $invoices = DB::table('nodexa_invoices')
+        $invoices = $this->optional(fn () => DB::table('nodexa_invoices')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
             ->limit(50)
-            ->get();
+            ->get(), collect());
 
-        $backupPolicies = DB::table('nodexa_backup_policies')
+        $backupPolicies = $this->optional(fn () => DB::table('nodexa_backup_policies')
             ->where('user_id', $user->id)
             ->get()
-            ->keyBy('server_id');
+            ->keyBy('server_id'), collect());
 
-        $servers = $user->accessibleServers()
+        $servers = $this->optional(fn () => $user->accessibleServers()
             ->with(['node', 'backups'])
             ->orderBy('servers.name')
-            ->get();
+            ->get(), collect());
 
-        $addons = DB::table('nodexa_store_addons')
+        $addons = $this->optional(fn () => DB::table('nodexa_store_addons')
             ->where('enabled', true)
             ->orderBy('price_monthly')
-            ->get();
+            ->get(), collect());
 
-        $serviceAddons = DB::table('nodexa_service_addons')
+        $serviceAddons = $this->optional(fn () => DB::table('nodexa_service_addons')
             ->where('user_id', $user->id)
             ->get()
-            ->groupBy('server_id');
+            ->groupBy('server_id'), collect());
 
-        $affiliate = DB::table('nodexa_affiliates')->where('user_id', $user->id)->first();
+        $affiliate = $this->optional(fn () => DB::table('nodexa_affiliates')->where('user_id', $user->id)->first(), null);
 
-        $organizations = DB::table('nodexa_organizations as o')
+        $organizations = $this->optional(fn () => DB::table('nodexa_organizations as o')
             ->leftJoin('nodexa_organization_members as m', 'm.organization_id', '=', 'o.id')
             ->where(function ($query) use ($user) {
                 $query->where('o.owner_id', $user->id)->orWhere('m.user_id', $user->id);
@@ -67,40 +105,72 @@ class ClientHubController extends Controller
             ->select('o.*')
             ->distinct()
             ->orderBy('o.name')
-            ->get();
+            ->get(), collect());
 
-        $organizationMembers = DB::table('nodexa_organization_members as m')
+        $organizationMembers = $this->optional(fn () => DB::table('nodexa_organization_members as m')
             ->join('users', 'users.id', '=', 'm.user_id')
             ->select('m.*', 'users.email', 'users.username')
             ->whereIn('m.organization_id', $organizations->pluck('id')->all())
             ->orderBy('m.organization_id')
             ->get()
-            ->groupBy('organization_id');
+            ->groupBy('organization_id'), collect());
 
-        $organizationServers = DB::table('nodexa_organization_servers as os')
+        $organizationServers = $this->optional(fn () => DB::table('nodexa_organization_servers as os')
             ->join('servers', 'servers.id', '=', 'os.server_id')
             ->select('os.*', 'servers.name as server_name', 'servers.uuidShort as server_identifier')
             ->whereIn('os.organization_id', $organizations->pluck('id')->all())
             ->orderBy('servers.name')
             ->get()
-            ->groupBy('organization_id');
+            ->groupBy('organization_id'), collect());
 
-        $webhooks = DB::table('nodexa_webhooks')
+        $webhooks = $this->optional(fn () => DB::table('nodexa_webhooks')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
-            ->get();
+            ->get(), collect());
 
-        $tokens = DB::table('nodexa_api_tokens')
+        $tokens = $this->optional(fn () => DB::table('nodexa_api_tokens')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
-            ->get();
+            ->get(), collect());
 
-        $securityActivity = DB::table('nodexa_audit_logs')
+        $securityActivity = $this->optional(fn () => DB::table('nodexa_audit_logs')
             ->where('user_id', $user->id)
             ->orderByDesc('id')
             ->limit(20)
-            ->get();
+            ->get(), collect());
 
+        return compact(
+            'user', 'notifications', 'invoices', 'backupPolicies', 'servers', 'addons', 'serviceAddons',
+            'affiliate', 'organizations', 'organizationMembers', 'organizationServers', 'webhooks', 'tokens',
+            'securityActivity'
+        ) + $this->onboarding($user, $servers, $backupPolicies);
+    }
+
+    private function emptyHubData(User $user, $notifications): array
+    {
+        $empty = collect();
+
+        return [
+            'user' => $user,
+            'notifications' => $notifications,
+            'invoices' => $empty,
+            'backupPolicies' => $empty,
+            'servers' => $empty,
+            'addons' => $empty,
+            'serviceAddons' => $empty,
+            'affiliate' => null,
+            'organizations' => $empty,
+            'organizationMembers' => $empty,
+            'organizationServers' => $empty,
+            'webhooks' => $empty,
+            'tokens' => $empty,
+            'securityActivity' => $empty,
+            'hubDegraded' => true,
+        ] + $this->onboarding($user, $empty, $empty);
+    }
+
+    private function onboarding(User $user, $servers, $backupPolicies): array
+    {
         $onboarding = [
             'profile' => filled($user->name_first) && filled($user->name_last),
             'two_factor' => (bool) $user->use_totp,
@@ -109,26 +179,22 @@ class ClientHubController extends Controller
             'knowledgebase' => true,
         ];
         $completed = collect($onboarding)->filter()->count();
-        $onboardingPercent = (int) round(($completed / count($onboarding)) * 100);
 
-        return view('store.client.hub', compact(
-            'user',
-            'notifications',
-            'invoices',
-            'backupPolicies',
-            'servers',
-            'addons',
-            'serviceAddons',
-            'affiliate',
-            'organizations',
-            'organizationMembers',
-            'organizationServers',
-            'webhooks',
-            'tokens',
-            'securityActivity',
-            'onboarding',
-            'onboardingPercent'
-        ));
+        return [
+            'onboarding' => $onboarding,
+            'onboardingPercent' => (int) round(($completed / count($onboarding)) * 100),
+        ];
+    }
+
+    private function optional(callable $lookup, mixed $fallback): mixed
+    {
+        try {
+            return $lookup();
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return $fallback;
+        }
     }
 
     public function referral(Request $request, string $code): RedirectResponse

@@ -435,3 +435,19 @@
     .nd-pf-timeline .nd-pf-dot { margin-top: 6px; }
     .nd-pf-timeline time { font-size: 11px; }
 }
+
+/* Notifikationer */
+.nd-nt { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px 16px; }
+.nd-nt.is-unread { background: color-mix(in srgb, var(--nd-accent) 7%, transparent); }
+.nd-nt.is-unread .nd-row-copy strong::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border-radius: 50%; background: var(--nd-accent); vertical-align: middle; }
+.nd-nt .nd-row-copy small { line-height: 1.45; }
+.nd-nt .nd-nt-time { margin-top: 3px; font-size: 11.5px; opacity: .8; }
+.nd-nt-actions { display: flex; align-items: center; gap: 6px; }
+.nd-nt-actions form { margin: 0; }
+.nd-nt-actions .nd-ghost svg { width: 15px; height: 15px; }
+.nd-nt-actions button.nd-ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font: inherit; cursor: pointer; }
+.nd-nt-actions button.nd-ghost:hover { border-color: var(--nd-accent); color: var(--nd-accent); }
+@media (max-width: 560px) {
+    .nd-nt { grid-template-columns: 34px minmax(0, 1fr); }
+    .nd-nt-actions { grid-column: 2; }
+}

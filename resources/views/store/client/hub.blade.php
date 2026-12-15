@@ -16,6 +16,7 @@
     </div>
 
     @if(session('success'))<div class="noticeHub">{{ session('success') }}</div>@endif
+    @if(!empty($hubDegraded))<div class="noticeHub" style="border-color:#5b4a1c;background:#2a2210;color:#fde68a">Nogle dele af Services Hub kunne ikke indlæses lige nu. Fejlen er sendt til os.</div>@endif
     @if(session('new_api_token'))<div class="tokenBox"><strong>Nyt API-token — kopiér det nu:</strong><br>{{ session('new_api_token') }}</div>@endif
 
     <div class="hubGrid">
@@ -94,11 +95,17 @@
         </section>
 
         @php
-            $discordSettings = app(\Pterodactyl\Services\Nodexa\Discord\DiscordSettings::class);
-            $discordLink = \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::linksReady()
-                ? \Illuminate\Support\Facades\DB::table('nodexa_discord_links')->where('user_id', $user->id)->first() : null;
+            try {
+                $discordReady = app(\Pterodactyl\Services\Nodexa\Discord\DiscordSettings::class)->linkReady();
+                $discordLink = \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::linksReady()
+                    ? \Illuminate\Support\Facades\DB::table('nodexa_discord_links')->where('user_id', $user->id)->first() : null;
+            } catch (\Throwable $discordError) {
+                report($discordError);
+                $discordReady = false;
+                $discordLink = null;
+            }
         @endphp
-        @if($discordSettings->linkReady() || $discordLink)
+        @if($discordReady || $discordLink)
         <section class="hubCard" id="discord" style="scroll-margin-top:112px">
             <div class="hubTitle"><h2>Discord</h2><span>{{ $discordLink ? 'Forbundet' : 'Ikke forbundet' }}</span></div>
             @if(session('error'))<div class="noticeHub" style="border-color:#5b2532;background:#2a1118;color:#ffb3c0">{{ session('error') }}</div>@endif

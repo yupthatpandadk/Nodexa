@@ -3,7 +3,7 @@
 @section('title', 'Profil og sikkerhed · Client Area')
 
 @push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4d">
 @endpush
 
 @section('content')
