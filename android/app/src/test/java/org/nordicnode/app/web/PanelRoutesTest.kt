@@ -52,7 +52,7 @@ class PanelRoutesTest {
     fun `notification routes use the website ticket and hub URLs`() {
         assertEquals("/client/tickets/19", site.notificationPath("client/ticket/19"))
         assertEquals("/admin/tickets/18", site.notificationPath("admin/ticket/18"))
-        assertEquals("/client/hub", site.notificationPath("client/notifications"))
+        assertEquals("/client/notifications", site.notificationPath("client/notifications"))
         assertNull(site.notificationPath("admin/ticket/18/../../settings"))
         assertNull(site.notificationPath("https://elsewhere.test/"))
     }

@@ -52,7 +52,7 @@ internal class PanelSite private constructor(val origin: HttpUrl) {
     fun notificationPath(route: String): String? {
         return when (route) {
             "admin" -> "/admin"
-            "client/notifications" -> "/client/hub"
+            "client/notifications" -> "/client/notifications"
             else -> TICKET_NOTIFICATION.matchEntire(route)?.let { "/${it.groupValues[1]}/tickets/${it.groupValues[2]}" }
         }
     }

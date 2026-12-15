@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
@@ -557,6 +558,7 @@ private fun PanelWorkspace(app: AppState, site: PanelSite, changeSite: (PanelSit
                 if (verified != null && !showingAuth) {
                     AccountHeader(verified) { go("/client/profile") }
                     SheetHeading("Kundeområde")
+                    SheetLink(Icons.Default.Notifications, "Notifikationer") { go("/client/notifications") }
                     SheetLink(Icons.Default.ReceiptLong, "Fakturaer og ordrer") { go("/client/billing") }
                     SheetLink(Icons.Default.AccountBalanceWallet, "Wallet og betalinger") { go("/client/wallet") }
                     SheetLink(Icons.Default.Cloud, "Mine VPS’er") { go("/client/vps") }
