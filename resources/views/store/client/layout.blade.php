@@ -16,7 +16,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-whmcs.css') }}?v=3a">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-whmcs.css') }}?v=4a">
 @endpush
 
 @section('content')
@@ -28,11 +28,20 @@
     } catch (\Throwable $exception) {
         report($exception);
     }
-    $nwUnpaid = \Illuminate\Support\Facades\DB::table('nodexa_invoices')
+    $nwOpenInvoices = \Illuminate\Support\Facades\DB::table('nodexa_invoices')
         ->where('user_id', $nwUser->id)
         ->whereIn('status', ['unpaid', 'overdue'])
         ->where(fn ($q) => $q->whereNull('hidden_from_client')->orWhere('hidden_from_client', false))
-        ->count();
+        ->orderByRaw("CASE WHEN status = 'overdue' THEN 0 ELSE 1 END")->orderBy('due_at')
+        ->get(['id', 'number', 'status', 'total', 'currency', 'due_at']);
+    $nwUnpaid = $nwOpenInvoices->count();
+    $nwOverdue = $nwOpenInvoices->where('status', 'overdue')->count();
+    $nwSum = fn ($rows) => $rows->groupBy(fn ($i) => $i->currency ?: 'DKK')
+        ->map(fn ($g, $cur) => number_format((float) $g->sum('total'), 2, ',', '.') . ($cur === 'DKK' ? ' kr.' : ' ' . $cur))->implode(' og ');
+    $nwDue = $nwSum($nwOpenInvoices);
+    $nwOverdueDue = $nwSum($nwOpenInvoices->where('status', 'overdue'));
+    // Not on the invoice pages themselves, where the invoice is already in front of the customer.
+    $nwShowInvoiceAlert = $nwUnpaid > 0 && !request()->routeIs('store.client.invoices*');
     $nwInvoicesUrl = \Illuminate\Support\Facades\Route::has('store.client.invoices')
         ? route('store.client.invoices', ['status' => 'unpaid'])
         : route('store.client.billing') . '#fakturaer';
@@ -45,6 +54,38 @@
         <a href="{{ route('store.client') }}">Kundeområde</a>
         @yield('client_crumbs')
     </nav>
+
+    @if($nwShowInvoiceAlert)
+        @php
+            $nwFirst = $nwOpenInvoices->first();
+            // One invoice to act on (the only one, or the only overdue one): go straight to it.
+            $nwTarget = $nwUnpaid === 1 || $nwOverdue === 1 ? $nwFirst : null;
+            $nwPayUrl = $nwTarget && \Illuminate\Support\Facades\Route::has('store.client.invoices.show') ? route('store.client.invoices.show', $nwTarget->id) : $nwInvoicesUrl;
+        @endphp
+        <a class="nw-invoice-alert {{ $nwOverdue ? 'is-overdue' : 'is-unpaid' }}" href="{{ $nwPayUrl }}" role="alert">
+            <span class="nw-invoice-alert-icon" aria-hidden="true">@include('store.client.dashboard.icon', ['icon' => $nwOverdue ? 'alert' : 'invoice'])</span>
+            <span class="nw-invoice-alert-text">
+                <strong>
+                    @if($nwOverdue)
+                        {{ $nwOverdue === 1 ? 'Du har en forfalden faktura' : 'Du har ' . $nwOverdue . ' forfaldne fakturaer' }} · {{ $nwOverdueDue }}
+                    @else
+                        {{ $nwUnpaid === 1 ? 'Du har en ubetalt faktura' : 'Du har ' . $nwUnpaid . ' ubetalte fakturaer' }}
+                        · {{ $nwDue }}
+                    @endif
+                </strong>
+                <small>
+                    @if($nwOverdue)
+                        Betal nu, så dine services ikke bliver suspenderet.@if($nwUnpaid > $nwOverdue) I alt {{ $nwUnpaid }} ubetalte fakturaer på {{ $nwDue }}@endif
+                    @elseif($nwFirst->due_at)
+                        Forfalder {{ \Illuminate\Support\Carbon::parse($nwFirst->due_at)->locale('da')->isoFormat('D. MMMM YYYY') }}. Betal med kort eller kredit.
+                    @else
+                        Betal med kort eller kredit.
+                    @endif
+                </small>
+            </span>
+            <span class="nw-invoice-alert-button">{{ $nwTarget ? 'Betal nu' : 'Se fakturaer' }} @include('store.client.dashboard.icon', ['icon' => 'arrow'])</span>
+        </a>
+    @endif
 
     <div class="nw-shell @hasSection('client_wide') nw-shell-wide @endif">
         @sectionMissing('client_wide')

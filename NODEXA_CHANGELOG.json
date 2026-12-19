@@ -1,6 +1,17 @@
 {
-  "latest": "1.39.1",
+  "latest": "1.39.2",
   "releases": [
+    {
+      "version": "1.39.2",
+      "date": "2026-12-19",
+      "type": "patch",
+      "title": "Tydelig besked om ubetalte fakturaer og ny server på tilbud",
+      "changes": [
+        "Kundeområdet viser nu et tydeligt banner øverst på alle sider, når kunden har en ubetalt faktura: rødt, når fakturaen er forfalden, og gult, når den bare er ubetalt. Knappen \"Betal nu\" går direkte til fakturaen.",
+        "Kortet \"Ubetalte fakturaer\" på forsiden er fremhævet, og forfaldne fakturaer står øverst med et rødt mærke.",
+        "Tilbud: \"Ny server\" (pakkerne fra webshoppen, fx Minecraft Dirt, Grass, Stone eller en VPS) står nu øverst ved siden af kunden. Kundens nuværende servere er flyttet ned under \"Er tilbuddet til en server, kunden allerede har?\"."
+      ]
+    },
     {
       "version": "1.39.1",
       "date": "2026-12-19",

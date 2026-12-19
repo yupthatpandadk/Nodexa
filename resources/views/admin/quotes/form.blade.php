@@ -58,21 +58,6 @@
                         <input id="qt-subject" name="subject" required maxlength="160" value="{{ old('subject', $q?->subject) }}" placeholder="Fx Dedikeret Minecraft-server med opsætning">
                     </div>
                     <div class="nx-st-field">
-                        <label for="qt-product">Produkt <span class="nx-st-opt">valgfrit</span></label>
-                        <select id="qt-product" name="product">
-                            <option value="">Intet bestemt produkt</option>
-                            @foreach($products as $group)
-                                <optgroup label="{{ $group['group'] }}">
-                                    @foreach($group['items'] as $p)
-                                        <option value="{{ $p['value'] }}" data-label="{{ $p['label'] }}" data-specs="{{ $p['specs'] }}" data-price="{{ number_format($p['price'], 2, '.', '') }}" @selected($selectedProduct === $p['value'])>{{ $p['name'] }}{{ $p['specs'] ? ' · ' . $p['specs'] : '' }} · {{ number_format($p['price'], 2, ',', '.') }} kr./md.</option>
-                                    @endforeach
-                                </optgroup>
-                            @endforeach
-                        </select>
-                        <p class="nx-st-hint">Vælg en pakke fra webshoppen, fx Minecraft Dirt eller en VPS. Den tilføjes som en månedlig linje, som du kan rette.</p>
-                        @error('product')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
-                    </div>
-                    <div class="nx-st-field">
                         <label>Linjer</label>
                         <div style="overflow-x:auto"><table class="nx-mg-table" id="qt-lines" style="min-width:760px;table-layout:fixed">
                             <colgroup><col><col style="width:80px"><col style="width:130px"><col style="width:150px"><col style="width:120px"><col style="width:52px"></colgroup>
@@ -107,7 +92,7 @@
             </section>
             <div style="display:grid;gap:16px;align-content:start;order:-1">
                 <section class="nx-st-card">
-                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-user"></i></span><div><h2>Kunde og gyldighed</h2></div></div>
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-user"></i></span><div><h2>Kunde og server</h2></div></div>
                     <div class="nx-st-card-body" style="display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start">
                         <div class="nx-st-field">
                             <label>Kunde</label>
@@ -116,17 +101,35 @@
                             @if($customer && isset($customer->username))<p class="nx-st-hint"><a href="{{ route('admin.users.view', $customer->id) }}">{{ trim(($customer->name_first ?? '') . ' ' . ($customer->name_last ?? '')) ?: $customer->username }}</a></p>@endif
                         </div>
                         <div class="nx-st-field">
-                            <label for="qt-service">Kundens server <span class="nx-st-opt">valgfrit</span></label>
+                            <label for="qt-product">Ny server <span class="nx-st-opt">det kunden får</span></label>
+                            <select id="qt-product" name="product">
+                                <option value="">Vælg en pakke</option>
+                                @foreach($products as $group)
+                                    <optgroup label="{{ $group['group'] }}">
+                                        @foreach($group['items'] as $p)
+                                            <option value="{{ $p['value'] }}" data-label="{{ $p['label'] }}" data-specs="{{ $p['specs'] }}" data-price="{{ number_format($p['price'], 2, '.', '') }}" @selected($selectedProduct === $p['value'])>{{ $p['name'] }}{{ $p['specs'] ? ' · ' . $p['specs'] : '' }} · {{ number_format($p['price'], 2, ',', '.') }} kr./md.</option>
+                                        @endforeach
+                                    </optgroup>
+                                @endforeach
+                            </select>
+                            <p class="nx-st-hint">Pakkerne fra webshoppen, fx Minecraft Dirt, Grass, Stone eller en VPS. Den tilføjes som en månedlig linje.</p>
+                            @error('product')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
+                        </div>
+                        <div class="nx-st-field">
+                            <label for="qt-valid">Gælder til</label>
+                            <input id="qt-valid" type="date" style="color-scheme:dark" name="valid_until" value="{{ old('valid_until', $q?->valid_until ? \Carbon\Carbon::parse($q->valid_until)->format('Y-m-d') : now()->addDays(14)->format('Y-m-d')) }}">
+                        </div>
+                        <details class="qt-existing" style="grid-column:1/-1" @if(old('service', $q?->service_type)) open @endif>
+                            <summary>Er tilbuddet til en server, kunden allerede har? <span class="nx-st-opt">fx en opgradering</span></summary>
+                        <div class="nx-st-field">
+                            <label for="qt-service">Kundens nuværende server</label>
                             <select id="qt-service" name="service" data-selected="{{ old('service', $q && $q->service_type ? $q->service_type . ':' . $q->service_id : '') }}">
                                 <option value="">Vælg først en kunde</option>
                             </select>
                             <p class="nx-st-hint" id="qt-service-hint">Til tilbud på en server, kunden allerede har, fx en opgradering.</p>
                             @error('service')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
                         </div>
-                        <div class="nx-st-field">
-                            <label for="qt-valid">Gælder til</label>
-                            <input id="qt-valid" type="date" style="color-scheme:dark" name="valid_until" value="{{ old('valid_until', $q?->valid_until ? \Carbon\Carbon::parse($q->valid_until)->format('Y-m-d') : now()->addDays(14)->format('Y-m-d')) }}">
-                        </div>
+                        </details>
                     </div>
                     @if($editable)
                         <div class="nx-st-card-foot" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
@@ -249,4 +252,5 @@
     recalc();
 })();
 </script>
+<style>.qt-existing{margin-top:4px;padding-top:12px;border-top:1px solid var(--st-line,#2a2d33)}.qt-existing summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--st-muted,#9aa0a6)}.qt-existing[open] summary{margin-bottom:12px}</style>
 @endsection
