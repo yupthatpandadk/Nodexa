@@ -1,10 +1,11 @@
-@extends('store.layout')
-@section('title','Mine VPS’er · Client Area')
-@section('content')
-<section style="padding:38px 0 80px">
-<div class="container">
+@extends('store.client.layout')
+@section('client_title', 'Mine VPS’er')
+@section('client_section', 'services')
+@section('client_crumbs')<a href="{{ route('store.client.services') }}">Mine services</a><span>VPS’er</span>@endsection
+@section('client_content')
+<div>
     <div class="clientHead">
-        <div><div class="eyebrow">CLIENT AREA / VPS</div><h1>Mine VPS’er</h1><p class="muted">Dine VPS-servere, samlet og administreret hos Nodexa.</p></div>
+        <div><h1>Mine VPS’er</h1><p class="muted">Dine VPS-servere, samlet og administreret hos Nodexa.</p></div>
         <a class="btn primary" href="{{ route('store.vps') }}">＋ Bestil VPS</a>
     </div>
 
@@ -64,7 +65,6 @@
         @endforelse
     </div>
 </div>
-</section>
 
 @push('styles')
 <style>

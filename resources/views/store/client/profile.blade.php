@@ -1,12 +1,11 @@
-@extends('store.layout')
+@extends('store.client.layout')
 
-@section('title', 'Profil og sikkerhed · Client Area')
+@section('client_title', 'Profil og sikkerhed')
+@section('client_section', 'account')
+@section('client_crumbs')<span>Profil og sikkerhed</span>@endsection
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
-@endpush
 
-@section('content')
+@section('client_content')
 @php
     $panelUrl = rtrim(config('app.url'), '/');
     $accountUrl = $panelUrl . '/account';
@@ -68,11 +67,7 @@
         ['activity', 'Aktivitetslog', 'Alle logins og ændringer', $accountUrl . '/activity'],
     ];
 @endphp
-<div class="container nd-dashboard nd-profile">
-    <a class="nd-skip" href="#client-main">Gå til din profil</a>
-    <div class="nd-shell">
-        @include('store.client.dashboard.sidebar', ['active' => 'store.client.profile'])
-        <main id="client-main" class="nd-main" tabindex="-1">
+<div class="nd-main nd-profile">
             <div class="nd-sv-head">
                 <div>
                     <h1 class="nd-sv-title">Profil og sikkerhed</h1>
@@ -82,13 +77,6 @@
                     @include('store.client.dashboard.icon', ['icon' => 'external']) Rediger konto
                 </a>
             </div>
-
-            @if(session('success'))
-                <p class="nd-feedback" role="status">{{ session('success') }}</p>
-            @endif
-            @if(session('error'))
-                <p class="nd-feedback" role="alert">{{ session('error') }}</p>
-            @endif
 
             {{-- Identity --}}
             <section class="nd-pf-hero" aria-label="Din profil">
@@ -220,8 +208,6 @@
                     <p class="nd-empty">Ingen registrerede kontohændelser endnu.</p>
                 @endif
             </section>
-        </main>
-    </div>
 </div>
 <script>
     (() => {

@@ -1,12 +1,11 @@
-@extends('store.layout')
+@extends('store.client.layout')
 
-@section('title', 'Client Area')
+@section('client_title', 'Oversigt')
+@section('client_section', 'home')
+@section('client_crumbs')<span>Oversigt</span>@endsection
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
-@endpush
 
-@section('content')
+@section('client_content')
 @php
     $name = $user->name_first ?: $user->username;
     $date = fn ($value) => \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMM YYYY');
@@ -46,11 +45,7 @@
     ];
     $hasServices = $servers->isNotEmpty() || $vpsServices->isNotEmpty() || $eupServices->isNotEmpty();
 @endphp
-<div class="container nd-dashboard">
-    <a class="nd-skip" href="#client-main">Gå til kundeoversigten</a>
-    <div class="nd-shell">
-        @include('store.client.dashboard.sidebar', ['active' => 'store.client', 'walletBalance' => $walletBalance])
-        <main id="client-main" class="nd-main" tabindex="-1">
+<div class="nd-main">
             <div class="nd-welcome">
                 <div>
                     <h1>Hej {{ $name }}</h1>
@@ -60,13 +55,6 @@
                     @include('store.client.dashboard.icon', ['icon' => 'plus']) Bestil ny service
                 </a>
             </div>
-
-            @if(session('success'))
-                <p class="nd-feedback" role="status">{{ session('success') }}</p>
-            @endif
-            @if(session('error'))
-                <p class="nd-feedback" role="alert">{{ session('error') }}</p>
-            @endif
 
             <div class="nd-metrics" aria-label="Kontooverblik">
                 @foreach($metrics as [$icon, $label, $value, $url])
@@ -103,7 +91,7 @@
                             @foreach($servers as $server)
                                 @include('store.client.dashboard.service', [
                                     'icon' => 'server',
-                                    'url' => rtrim(config('app.url'), '/') . '/server/' . $server->uuidShort,
+                                    'url' => route('store.client.services.show', ['server', $server->id]),
                                     'name' => $server->name,
                                     'type' => \Pterodactyl\Services\Nodexa\CustomerBranding::label($serverOrders->get($server->id)?->product?->name, 'Gameserver'),
                                     'detail' => $server->node?->name,
@@ -113,7 +101,7 @@
                             @foreach($vpsServices as $vps)
                                 @include('store.client.dashboard.service', [
                                     'icon' => 'cloud',
-                                    'url' => route('store.client.vps.show', $vps->id),
+                                    'url' => route('store.client.services.show', ['vps', $vps->id]),
                                     'name' => $vps->hostname,
                                     'type' => \Pterodactyl\Services\Nodexa\CustomerBranding::label($vps->product_name, 'Nodexa VPS'),
                                     'detail' => $vps->next_invoice_at ? 'Næste faktura ' . $date($vps->next_invoice_at) : null,
@@ -123,7 +111,7 @@
                             @foreach($eupServices as $eup)
                                 @include('store.client.dashboard.service', [
                                     'icon' => 'key',
-                                    'url' => route('store.client.eup-keys'),
+                                    'url' => route('store.client.services.show', ['eup', $eup->id]),
                                     'name' => $eup->description ?: 'CFX EUP Key',
                                     'type' => 'CFX EUP',
                                     'detail' => $eup->next_invoice_at ? 'Næste faktura ' . $date($eup->next_invoice_at) : null,
@@ -135,9 +123,7 @@
                         <p class="nd-empty">Du har endnu ingen services.</p>
                     @endif
                     <div class="nd-panel-footer">
-                        <a href="{{ route('store.client.servers') }}">Alle servere @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
-                        <a href="{{ route('store.client.vps') }}">Alle VPS’er @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
-                        <a href="{{ route('store.client.eup-keys') }}">CFX EUP Keys @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
+                        <a href="{{ route('store.client.services') }}">Alle services @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
                     </div>
                 </section>
 
@@ -239,8 +225,6 @@
                     @endif
                 </section>
             </div>
-        </main>
-    </div>
 </div>
 
 <script>

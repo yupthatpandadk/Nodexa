@@ -1,16 +1,18 @@
-@extends('store.layout')
-@section('title','CFX EUP Keys · Client Area')
+@extends('store.client.layout')
+@section('client_title', 'CFX EUP Keys')
+@section('client_section', 'services')
+@section('client_crumbs')<a href="{{ route('store.client.services') }}">Mine services</a><span>CFX EUP Keys</span>@endsection
 
 @push('styles')
 <style>
-.eupShell{padding:42px 0 80px}.eupHead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}.eupHead h1{font-size:36px;margin:5px 0}.eupHead p{margin:0;color:#8198b3}.eupGrid{display:grid;gap:14px}.eupCard{border:1px solid #17314b;border-radius:17px;background:#081522;padding:20px}.eupTop{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}.eupTop h2{font-size:19px;margin:0 0 5px}.eupMeta{font-size:11px;color:#7089a5}.eupBadge{display:inline-flex;padding:6px 9px;border-radius:999px;background:#102840;color:#8ecbff;font-size:9px;font-weight:900;text-transform:uppercase}.eupBadge.good{background:#0d3025;color:#87e8bf}.eupBadge.warn{background:#30250d;color:#ffd27d}.eupBadge.bad{background:#35171e;color:#ff9ead}.keyBox{margin-top:17px;padding:16px;border-radius:12px;border:1px solid #2b5277;background:#07131f}.keyLabel{display:block;color:#6f89a5;font-size:9px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}.keyValue{display:flex;align-items:center;gap:10px}.keyValue code{flex:1;color:#c8e9ff;background:transparent;border:0;padding:0;font:600 13px/1.6 Menlo,Monaco,Consolas,monospace;overflow-wrap:anywhere}.copyBtn{white-space:nowrap}.eupNotice{margin-top:14px;padding:12px;border-radius:10px;border:1px solid #294663;background:#0a1928;color:#8fa9c2;font-size:12px}.eupCancelLink{display:inline-flex;margin-top:15px;font-size:11px;color:#93bbef;text-decoration:underline;text-underline-offset:3px}.eupCancelLink:hover{color:#e8f5ff}.eupBilling{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;color:#718aa4;font-size:11px}.emptyEup{text-align:center;padding:50px 20px;border:1px dashed #2b4866;border-radius:16px;color:#8098b3;background:#07131f}@media(max-width:650px){.eupHead,.eupTop{align-items:flex-start;flex-direction:column}.keyValue{align-items:flex-start;flex-direction:column}.copyBtn{width:100%}}
+.eupShell{padding:0}.eupHead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:24px}.eupHead h1{font-size:36px;margin:5px 0}.eupHead p{margin:0;color:#8198b3}.eupGrid{display:grid;gap:14px}.eupCard{border:1px solid #17314b;border-radius:17px;background:#081522;padding:20px}.eupTop{display:flex;justify-content:space-between;align-items:flex-start;gap:18px}.eupTop h2{font-size:19px;margin:0 0 5px}.eupMeta{font-size:11px;color:#7089a5}.eupBadge{display:inline-flex;padding:6px 9px;border-radius:999px;background:#102840;color:#8ecbff;font-size:9px;font-weight:900;text-transform:uppercase}.eupBadge.good{background:#0d3025;color:#87e8bf}.eupBadge.warn{background:#30250d;color:#ffd27d}.eupBadge.bad{background:#35171e;color:#ff9ead}.keyBox{margin-top:17px;padding:16px;border-radius:12px;border:1px solid #2b5277;background:#07131f}.keyLabel{display:block;color:#6f89a5;font-size:9px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px}.keyValue{display:flex;align-items:center;gap:10px}.keyValue code{flex:1;color:#c8e9ff;background:transparent;border:0;padding:0;font:600 13px/1.6 Menlo,Monaco,Consolas,monospace;overflow-wrap:anywhere}.copyBtn{white-space:nowrap}.eupNotice{margin-top:14px;padding:12px;border-radius:10px;border:1px solid #294663;background:#0a1928;color:#8fa9c2;font-size:12px}.eupCancelLink{display:inline-flex;margin-top:15px;font-size:11px;color:#93bbef;text-decoration:underline;text-underline-offset:3px}.eupCancelLink:hover{color:#e8f5ff}.eupBilling{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;color:#718aa4;font-size:11px}.emptyEup{text-align:center;padding:50px 20px;border:1px dashed #2b4866;border-radius:16px;color:#8098b3;background:#07131f}@media(max-width:650px){.eupHead,.eupTop{align-items:flex-start;flex-direction:column}.keyValue{align-items:flex-start;flex-direction:column}.copyBtn{width:100%}}
 </style>
 @endpush
 
-@section('content')
-<section class="eupShell"><div class="container">
+@section('client_content')
+<section class="eupShell"><div>
     <div class="eupHead">
-        <div><div class="eyebrow">CLIENT AREA / CFX EUP</div><h1>Mine CFX EUP Keys</h1><p>Se dine tildelte EUP keys og status på månedlige abonnementer.</p></div>
+        <div><h1>Mine CFX EUP Keys</h1><p>Se dine tildelte EUP keys og status på månedlige abonnementer.</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="{{ route('store.client.billing') }}">Billing</a><a class="btn" href="{{ route('store.client') }}">← Dashboard</a></div>
     </div>
 

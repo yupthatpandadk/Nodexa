@@ -26,11 +26,11 @@ class SubscriptionController extends Controller
                 $data['reason'] ?? null
             );
         } catch (\Throwable $exception) {
-            return redirect()->route('store.client.billing')
+            return back()
                 ->withErrors(['subscription' => \Pterodactyl\Services\Nodexa\CustomerBranding::errorMessage($exception)]);
         }
 
-        return redirect()->route('store.client.billing')
+        return back()
             ->with('success', 'Opsigelsen er registreret til ' . $end->format('d.m.Y H:i') .
                 '. Der oprettes ikke nye fornyelsesfakturaer. Servicen fortsætter indtil denne dato.');
     }
@@ -40,11 +40,11 @@ class SubscriptionController extends Controller
         try {
             $this->cancellations->undoCancellation($subscription, (int) $request->user()->id);
         } catch (\Throwable $exception) {
-            return redirect()->route('store.client.billing')
+            return back()
                 ->withErrors(['subscription' => \Pterodactyl\Services\Nodexa\CustomerBranding::errorMessage($exception)]);
         }
 
-        return redirect()->route('store.client.billing')
+        return back()
             ->with('success', 'Opsigelsen er fortrudt. Abonnementet fornyes igen.');
     }
 }
