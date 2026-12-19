@@ -4,7 +4,16 @@ set -Eeuo pipefail
 REPO="yupthatpandadk/Nodexa"
 BRANCH="main"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
-PANEL_DIR="${NODEXA_PANEL_DIR:-/var/www/pterodactyl}"
+# Panel folder: env > /etc/nodexa/panel-dir > /var/www/nodexa > /var/www/pterodactyl (older installs).
+detect_panel_dir() {
+  if [[ -n "${NODEXA_PANEL_DIR:-}" ]]; then echo "$NODEXA_PANEL_DIR"; return; fi
+  if [[ -s /etc/nodexa/panel-dir ]]; then head -n1 /etc/nodexa/panel-dir; return; fi
+  if [[ -f /var/www/nodexa/artisan ]]; then echo /var/www/nodexa; return; fi
+  if [[ -f /var/www/pterodactyl/artisan ]]; then echo /var/www/pterodactyl; return; fi
+  echo /var/www/nodexa
+}
+PANEL_DIR="$(detect_panel_dir)"
+export NODEXA_PANEL_DIR="$PANEL_DIR"
 
 green='\033[0;32m'; red='\033[0;31m'; yellow='\033[1;33m'; cyan='\033[0;36m'; nc='\033[0m'
 info(){ echo -e "${green}[Nodexa]${nc} $*"; }
@@ -15,7 +24,7 @@ pause(){ echo; read -r -p "Tryk Enter for at fortsætte..." _; }
 [[ ${EUID} -eq 0 ]] || fail "Kør installeren som root."
 
 run_remote() {
-  local script="$1"
+  local script="$1"; shift || true
   local url="$RAW/installers/$script"
   info "Henter $script..."
   local tmp
@@ -24,8 +33,10 @@ run_remote() {
     rm -f "$tmp"
     fail "Kunne ikke hente $url. Installer-modulet er muligvis ikke lagt på GitHub endnu."
   fi
-  bash "$tmp"
+  local rc=0
+  bash "$tmp" "$@" || rc=$?
   rm -f "$tmp"
+  return "$rc"
 }
 
 update_panel() {
@@ -173,9 +184,10 @@ menu() {
     echo " 11) Fix www/Storefront domain"
     echo " 12) Use nordicnode.org only"
     echo " 13) Install push server (app notifications)"
+    echo " 14) Migrate from Pterodactyl"
     echo "  0) Exit"
     echo
-    read -r -p "Vælg [0-13]: " choice
+    read -r -p "Vælg [0-14]: " choice
     echo
     case "$choice" in
       1) run_remote panel.sh; pause ;;
@@ -190,7 +202,8 @@ menu() {
       10) run_remote remove_panel.sh; pause ;;
       11) run_remote fix_storefront_domain.sh; pause ;;
       12) run_remote single_domain.sh; pause ;;
-      13) NODEXA_PANEL_DIR="$PANEL_DIR" run_remote ntfy.sh; pause ;;
+      13) run_remote ntfy.sh; pause ;;
+      14) run_remote migrate.sh; pause ;;
       0) exit 0 ;;
       *) warn "Ugyldigt valg."; sleep 1 ;;
     esac
@@ -209,7 +222,8 @@ case "${1:-}" in
   remove-wings) run_remote remove_wings.sh ;;
   remove-phpmyadmin) run_remote remove_phpmyadmin.sh ;;
   single-domain) run_remote single_domain.sh ;;
-  push) NODEXA_PANEL_DIR="$PANEL_DIR" run_remote ntfy.sh ;;
+  push) run_remote ntfy.sh ;;
+  migrate) shift; run_remote migrate.sh "$@" ;;
   "") menu ;;
   *) fail "Ukendt kommando: $1" ;;
 esac

@@ -5,7 +5,7 @@
       "version": "1.30.0",
       "date": "2026-12-19",
       "type": "feature",
-      "title": "Nodexa står på egne ben: ingen telemetri, egne versioner og udgivelser",
+      "title": "Nodexa står på egne ben: ingen telemetri, egne udgivelser og egen installer",
       "changes": [
         "Telemetri er fjernet helt. Panelet sender ikke længere anonyme data til Pterodactyl, og det gemte installations-id slettes.",
         "Panelet viser nu sit eget Nodexa-versionsnummer overalt (fra NODEXA_VERSION) i stedet for Pterodactyls.",
@@ -16,7 +16,12 @@
         "Navnet Pterodactyl er fjernet de steder, brugere og admins ser det: konsollen viser nu container@nodexa~, testmails og standardnavne siger Nodexa, og tekster i shop, kurv og Wallet nævner ikke længere Pterodactyl.",
         "Kommandoerne hedder nu nodexa:… (fx php artisan nodexa:user:make). De gamle p:-navne virker stadig.",
         "Eggs eksporteres som \"genereret af Nodexa\" i samme format som før, så de stadig kan importeres overalt.",
-        "Interne navne (PHP-namespace, stier på noderne og Egg-formatet) er bevaret med vilje, så tilføjelser, Eggs og eksisterende noder fortsat virker."
+        "Interne navne (PHP-namespace, stier på noderne og Egg-formatet) er bevaret med vilje, så tilføjelser, Eggs og eksisterende noder fortsat virker.",
+        "Ny installer: install.sh kan nu installere Nodexa fra bunden på en tom Ubuntu 22.04/24.04 eller Debian 12 server (PHP, database, Redis, Nginx, SSL, kø og cron) uden noget fra Pterodactyl.",
+        "Ny flytning fra Pterodactyl: vælg \"Migrate from Pterodactyl\" i install.sh. Den tjekker serveren først (kan køres alene med --check), tager fuld backup af database og panel, flytter .env og filer over og kan rulles tilbage med --rollback.",
+        "Kunder, servere og noder bevares ved flytningen, og noderne kører videre uden ændringer.",
+        "Nye menupunkter, der før manglede: skift domæne, fjern phpMyAdmin og fjern panelet (tager altid backup først).",
+        "install.sh finder selv panelet, både i /var/www/nodexa og i ældre installationer i /var/www/pterodactyl."
       ]
     },
     {

@@ -88,9 +88,12 @@ class IndependenceTest extends TestCase
         $found = 0;
         foreach ($this->phpFiles('app/Console/Commands') as $file) {
             $src = (string) file_get_contents($file);
-            $this->assertDoesNotMatchRegularExpression("/protected \\$signature = 'p:/", $src, $file);
-            if (preg_match("/protected \\$signature = 'nodexa:([a-z:-]+)/", $src, $m) && $m[1] !== 'upgrade') {
-                $this->assertStringContainsString("protected $aliases = ['p:" . $m[1] . "'];", $src, $file);
+            if (str_contains($file, '/Commands/Nodexa/')) {
+                continue; // Nodexa's own commands never had a p: name.
+            }
+            $this->assertDoesNotMatchRegularExpression('/protected \\$signature = \'p:/', $src, $file);
+            if (preg_match('/protected \\$signature = \'nodexa:([a-z:-]+)/', $src, $m) && $m[1] !== 'upgrade') {
+                $this->assertStringContainsString('protected $aliases = [\'p:' . $m[1] . '\'];', $src, $file);
                 ++$found;
             }
         }
@@ -102,5 +105,30 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString('container@nodexa~', $this->source('resources/scripts/components/server/console/Console.tsx'));
         $this->assertStringContainsString("env('APP_NAME', 'Nodexa')", $this->source('config/app.php'));
         $this->assertStringContainsString("env('MAIL_FROM_NAME', 'Nodexa')", $this->source('config/mail.php'));
+    }
+
+    public function testInstallerMenuOnlyOffersScriptsThatExist(): void
+    {
+        preg_match_all('/run_remote ([a-z_]+\.sh)/', $this->source('install.sh'), $m);
+        $this->assertNotEmpty($m[1]);
+        foreach (array_unique($m[1]) as $script) {
+            if (str_contains($script, 'wings')) {
+                continue; // Engine installers arrive with Nodexa Engine.
+            }
+            $this->assertFileExists($this->root('installers/' . $script), "install.sh offers missing installers/$script");
+        }
+        $this->assertStringContainsString('migrate.sh', $this->source('install.sh'));
+    }
+
+    public function testFreshInstallNeedsNothingFromPterodactyl(): void
+    {
+        $panel = $this->source('installers/panel.sh');
+        $this->assertStringContainsString('yupthatpandadk/Nodexa', $panel);
+        $this->assertDoesNotMatchRegularExpression('#github\.com/pterodactyl/|pterodactyl\.io#', $panel);
+        $this->assertStringContainsString('nodexa:user:make', $panel);
+
+        $migrate = $this->source('installers/migrate.sh');
+        $this->assertStringContainsString('mysqldump', $migrate, 'Migration must back up the database first.');
+        $this->assertStringContainsString('--rollback', $migrate);
     }
 }
