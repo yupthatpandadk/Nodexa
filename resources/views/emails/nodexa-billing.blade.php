@@ -79,11 +79,11 @@
                 <td style="padding:11px 14px;border-bottom:1px solid #293b53;font-size:14px;line-height:21px;color:#e2e8f0;word-wrap:break-word;overflow-wrap:anywhere;">
                     {{ $item->description }}@if((float) $item->quantity != 1)<span style="color:#a4b7d3;"> &times; {{ $qty($item->quantity) }}</span>@endif
                 </td>
-                <td align="right" style="padding:11px 14px;border-bottom:1px solid #293b53;font-size:14px;line-height:21px;color:#f8fafc;white-space:nowrap;vertical-align:top;">{{ $money($item->total) }}</td>
+                <td align="right" style="padding:11px 14px;border-bottom:1px solid #293b53;font-size:14px;line-height:21px;color:#f8fafc;white-space:nowrap;vertical-align:top;">{{ $money($item->total) }}@if(!empty($cycles) && ($item->billing_cycle ?? 'one_time') !== 'one_time')<br><span style="color:#a4b7d3;font-size:12px;">{{ $cycles[$item->billing_cycle][0] ?? '' }}</span>@endif</td>
             </tr>
             @endforeach
             <tr>
-                <td style="padding:12px 14px;font-size:15px;line-height:22px;color:#f8fafc;font-weight:700;">Total</td>
+                <td style="padding:12px 14px;font-size:15px;line-height:22px;color:#f8fafc;font-weight:700;">{{ $totalLabel ?? 'Total' }}</td>
                 <td align="right" style="padding:12px 14px;font-size:17px;line-height:22px;color:#f8fafc;font-weight:700;white-space:nowrap;">{{ $total }}</td>
             </tr>
         </table>

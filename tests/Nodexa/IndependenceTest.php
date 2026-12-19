@@ -266,4 +266,14 @@ class IndependenceTest extends TestCase
         // Long attachment names must not widen the ticket page on phones.
         $this->assertStringContainsString('.ticketAttachment', $this->source('resources/views/store/client/tickets/styles.blade.php'));
     }
+
+    public function testQuoteLinesHaveBillingCyclesAndProducts(): void
+    {
+        $service = $this->source('app/Services/Nodexa/QuoteService.php');
+        foreach (['one_time', 'monthly', 'quarterly', 'semiannually', 'annually', 'biennially'] as $cycle) {
+            $this->assertStringContainsString("'" . $cycle . "' =>", $service);
+        }
+        $this->assertStringContainsString("nodexa_store_products", $service);
+        $this->assertStringContainsString("nodexa_flax_products", $service);
+    }
 }

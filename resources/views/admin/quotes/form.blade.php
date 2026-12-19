@@ -11,8 +11,10 @@
     $q = $quote;
     $labels = \Pterodactyl\Services\Nodexa\QuoteService::STATUSES;
     $editable = !$q || in_array($q->status, ['draft', 'sent', 'expired'], true);
-    $rows = old('items', $items->map(fn ($i) => ['description' => $i->description, 'quantity' => rtrim(rtrim(number_format((float) $i->quantity, 2, '.', ''), '0'), '.'), 'unit_price' => number_format((float) $i->unit_price, 2, '.', '')])->all());
-    if (count($rows) === 0) { $rows = [['description' => '', 'quantity' => '1', 'unit_price' => '']]; }
+    $rows = old('items', $items->map(fn ($i) => ['description' => $i->description, 'quantity' => rtrim(rtrim(number_format((float) $i->quantity, 2, '.', ''), '0'), '.'), 'unit_price' => number_format((float) $i->unit_price, 2, '.', ''), 'billing_cycle' => $i->billing_cycle ?? 'one_time'])->all());
+    if (count($rows) === 0) { $rows = [['description' => '', 'quantity' => '1', 'unit_price' => '', 'billing_cycle' => 'one_time']]; }
+    $cycles = \Pterodactyl\Services\Nodexa\QuoteService::CYCLES;
+    $selectedProduct = old('product', $q && $q->product_type ? $q->product_type . ':' . $q->product_id : '');
     $customerValue = (string) old('customer', $customer->id ?? '');
 @endphp
 <div class="nx-st nx-db nx-mg">
@@ -48,7 +50,7 @@
         @csrf
         @if($q) @method('PATCH') @endif
         <fieldset @disabled(!$editable) style="border:0;padding:0;margin:0;min-width:0">
-        <div class="nx-st-cols">
+        <div style="display:grid;gap:16px">
             <section class="nx-st-card">
                 <div class="nx-st-card-body" style="display:grid;gap:14px">
                     <div class="nx-st-field">
@@ -56,22 +58,43 @@
                         <input id="qt-subject" name="subject" required maxlength="160" value="{{ old('subject', $q?->subject) }}" placeholder="Fx Dedikeret Minecraft-server med opsætning">
                     </div>
                     <div class="nx-st-field">
+                        <label for="qt-product">Produkt <span class="nx-st-opt">valgfrit</span></label>
+                        <select id="qt-product" name="product">
+                            <option value="">Intet bestemt produkt</option>
+                            @foreach($products as $group)
+                                <optgroup label="{{ $group['group'] }}">
+                                    @foreach($group['items'] as $p)
+                                        <option value="{{ $p['value'] }}" data-label="{{ $p['label'] }}" data-specs="{{ $p['specs'] }}" data-price="{{ number_format($p['price'], 2, '.', '') }}" @selected($selectedProduct === $p['value'])>{{ $p['name'] }}{{ $p['specs'] ? ' · ' . $p['specs'] : '' }} · {{ number_format($p['price'], 2, ',', '.') }} kr./md.</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                        <p class="nx-st-hint">Vælg en pakke fra webshoppen, fx Minecraft Dirt eller en VPS. Den tilføjes som en månedlig linje, som du kan rette.</p>
+                        @error('product')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
+                    </div>
+                    <div class="nx-st-field">
                         <label>Linjer</label>
-                        <div style="overflow-x:auto"><table class="nx-mg-table" id="qt-lines" style="min-width:640px;table-layout:fixed">
-                            <colgroup><col><col style="width:96px"><col style="width:150px"><col style="width:120px"><col style="width:52px"></colgroup>
-                            <thead><tr><th>Beskrivelse</th><th>Antal</th><th>Pris (DKK)</th><th style="text-align:right">I alt</th><th></th></tr></thead>
+                        <div style="overflow-x:auto"><table class="nx-mg-table" id="qt-lines" style="min-width:760px;table-layout:fixed">
+                            <colgroup><col><col style="width:80px"><col style="width:130px"><col style="width:150px"><col style="width:120px"><col style="width:52px"></colgroup>
+                            <thead><tr><th>Beskrivelse</th><th>Antal</th><th>Pris (DKK)</th><th>Periode</th><th style="text-align:right">I alt</th><th></th></tr></thead>
                             <tbody>
                             @foreach($rows as $i => $row)
                                 <tr>
                                     <td><input name="items[{{ $i }}][description]" maxlength="255" value="{{ $row['description'] ?? '' }}" placeholder="Fx 16 GB RAM, 1 måned" style="width:100%"></td>
                                     <td><input name="items[{{ $i }}][quantity]" type="number" step="0.01" min="0.01" value="{{ $row['quantity'] ?? 1 }}" style="width:100%;min-width:0;padding-left:8px;padding-right:8px" data-qty></td>
                                     <td><input name="items[{{ $i }}][unit_price]" type="number" step="0.01" min="0" value="{{ $row['unit_price'] ?? '' }}" style="width:100%;min-width:0;padding-left:8px;padding-right:8px" data-price></td>
+                                    <td><select name="items[{{ $i }}][billing_cycle]" data-cycle style="width:100%;min-width:0;padding-left:8px;padding-right:4px">
+                                        @foreach($cycles as $key => [$label])<option value="{{ $key }}" @selected(($row['billing_cycle'] ?? 'one_time') === $key)>{{ $label }}</option>@endforeach
+                                    </select></td>
                                     <td style="text-align:right" data-line>0,00</td>
                                     <td><button type="button" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost" data-remove aria-label="Fjern linje"><i class="fa fa-times"></i></button></td>
                                 </tr>
                             @endforeach
                             </tbody>
-                            <tfoot><tr><td colspan="3" style="text-align:right"><strong>Total</strong></td><td style="text-align:right"><strong id="qt-total">0,00</strong></td><td></td></tr></tfoot>
+                            <tfoot>
+                                <tr><td colspan="4" style="text-align:right"><strong>Første betaling</strong></td><td style="text-align:right"><strong id="qt-total">0,00</strong></td><td></td></tr>
+                                <tr id="qt-recurring-row" hidden><td colspan="4" style="text-align:right;color:var(--st-muted)">Derefter</td><td style="text-align:right;color:var(--st-muted)" id="qt-recurring" colspan="2"></td></tr>
+                            </tfoot>
                         </table></div>
                         <button type="button" class="nx-st-btn nx-st-btn--sm" id="qt-add" style="justify-self:start;margin-top:8px"><i class="fa fa-plus"></i> Tilføj linje</button>
                         @error('items')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
@@ -82,10 +105,10 @@
                     </div>
                 </div>
             </section>
-            <div style="display:grid;gap:16px;align-content:start">
+            <div style="display:grid;gap:16px;align-content:start;order:-1">
                 <section class="nx-st-card">
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-user"></i></span><div><h2>Kunde og gyldighed</h2></div></div>
-                    <div class="nx-st-card-body" style="display:grid;gap:12px">
+                    <div class="nx-st-card-body" style="display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start">
                         <div class="nx-st-field">
                             <label>Kunde</label>
                             @include('admin.quotes.partials.customer-picker', ['pickerId' => 'qt-customer', 'mode' => 'select', 'field' => 'customer', 'selected' => ctype_digit((string) $customerValue) ? $customerValue : ($customer->id ?? null)])
@@ -93,11 +116,11 @@
                             @if($customer && isset($customer->username))<p class="nx-st-hint"><a href="{{ route('admin.users.view', $customer->id) }}">{{ trim(($customer->name_first ?? '') . ' ' . ($customer->name_last ?? '')) ?: $customer->username }}</a></p>@endif
                         </div>
                         <div class="nx-st-field">
-                            <label for="qt-service">Server <span class="nx-st-opt">valgfrit</span></label>
+                            <label for="qt-service">Kundens server <span class="nx-st-opt">valgfrit</span></label>
                             <select id="qt-service" name="service" data-selected="{{ old('service', $q && $q->service_type ? $q->service_type . ':' . $q->service_id : '') }}">
                                 <option value="">Vælg først en kunde</option>
                             </select>
-                            <p class="nx-st-hint" id="qt-service-hint">Knyt tilbuddet til en af kundens servere, fx til en opgradering.</p>
+                            <p class="nx-st-hint" id="qt-service-hint">Til tilbud på en server, kunden allerede har, fx en opgradering.</p>
                             @error('service')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
                         </div>
                         <div class="nx-st-field">
@@ -106,7 +129,7 @@
                         </div>
                     </div>
                     @if($editable)
-                        <div class="nx-st-card-foot" style="display:flex;gap:8px;flex-wrap:wrap">
+                        <div class="nx-st-card-foot" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
                             <button class="nx-st-btn" type="submit" name="send" value="0"><i class="fa fa-save"></i> Gem</button>
                             <button class="nx-st-btn nx-st-btn--primary" type="submit" name="send" value="1"><i class="fa fa-paper-plane"></i> {{ $q && $q->status === 'sent' ? 'Gem og send igen' : 'Gem og send' }}</button>
                         </div>
@@ -167,21 +190,29 @@
     if (!table) return;
     var body = table.tBodies[0];
     var fmt = function (n) { return n.toLocaleString('da-DK', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+    var suffix = @json(collect($cycles)->map(fn ($c) => $c[1]));
+    var order = Object.keys(suffix);
     function recalc() {
-        var total = 0;
+        var total = 0, recurring = {};
         Array.prototype.forEach.call(body.rows, function (row) {
             var line = (parseFloat(row.querySelector('[data-qty]').value) || 0) * (parseFloat(row.querySelector('[data-price]').value) || 0);
-            row.querySelector('[data-line]').textContent = fmt(line);
+            var cycle = row.querySelector('[data-cycle]').value;
+            row.querySelector('[data-line]').textContent = fmt(line) + (suffix[cycle] || '');
             total += line;
+            if (cycle !== 'one_time') recurring[cycle] = (recurring[cycle] || 0) + line;
         });
         document.getElementById('qt-total').textContent = fmt(total) + ' DKK';
+        var parts = order.filter(function (c) { return recurring[c]; }).map(function (c) { return fmt(recurring[c]) + ' DKK' + suffix[c]; });
+        document.getElementById('qt-recurring-row').hidden = !parts.length;
+        document.getElementById('qt-recurring').textContent = parts.join(' + ');
     }
     function renumber() {
         Array.prototype.forEach.call(body.rows, function (row, i) {
-            row.querySelectorAll('input').forEach(function (input) { input.name = input.name.replace(/items\[\d+\]/, 'items[' + i + ']'); });
+            row.querySelectorAll('input, select').forEach(function (input) { input.name = input.name.replace(/items\[\d+\]/, 'items[' + i + ']'); });
         });
     }
     table.addEventListener('input', recalc);
+    table.addEventListener('change', recalc);
     table.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-remove]');
         if (!btn || body.rows.length === 1) return;
@@ -193,10 +224,30 @@
     if (add) add.addEventListener('click', function () {
         var row = body.rows[body.rows.length - 1].cloneNode(true);
         row.querySelectorAll('input').forEach(function (input) { input.value = input.hasAttribute('data-qty') ? '1' : ''; });
+        row.querySelector('[data-cycle]').value = 'one_time';
         body.appendChild(row);
         renumber();
         recalc();
         row.querySelector('input').focus();
+        return row;
+    });
+    // Picking a package adds it as a monthly line (or fills the first empty line).
+    var product = document.getElementById('qt-product');
+    if (product) product.addEventListener('change', function () {
+        var o = product.selectedOptions[0];
+        if (!o || !o.value) return;
+        var text = o.dataset.label + (o.dataset.specs ? ' (' + o.dataset.specs + ')' : '');
+        var exists = Array.prototype.some.call(body.rows, function (r) { return r.querySelector('input').value === text; });
+        if (exists) return;
+        var target = Array.prototype.find.call(body.rows, function (r) { return !r.querySelector('input').value && !r.querySelector('[data-price]').value; });
+        if (!target) { add.click(); target = body.rows[body.rows.length - 1]; }
+        target.querySelector('input').value = text;
+        target.querySelector('[data-qty]').value = '1';
+        target.querySelector('[data-price]').value = o.dataset.price;
+        target.querySelector('[data-cycle]').value = 'monthly';
+        var subject = document.getElementById('qt-subject');
+        if (subject && !subject.value) subject.value = 'Tilbud på ' + o.dataset.label;
+        recalc();
     });
     recalc();
 })();

@@ -71,7 +71,7 @@
                         <tr>
                             <td class="nx-st-mono" style="white-space:nowrap">{{ $q->number }}</td>
                             <td><a href="{{ route('admin.quotes', ['user' => $q->user_id]) }}" title="Vis alle tilbud til kunden">{{ trim($q->name_first . ' ' . $q->name_last) ?: $q->username }}</a><br><small style="color:var(--st-dim)">{{ $q->email }}</small></td>
-                            <td>{{ $q->subject }}@if($q->service_type)<br><small style="color:var(--st-dim)"><i class="fa {{ $q->service_type === 'vps' ? 'fa-cloud' : 'fa-server' }}"></i> {{ $serviceNames[$q->service_type . ':' . $q->service_id] ?? ($q->service_type === 'vps' ? 'VPS #' : 'Server #') . $q->service_id }}</small>@endif</td>
+                            <td>{{ $q->subject }}@if($q->product_type)<br><small style="color:var(--st-dim)"><i class="fa fa-cube"></i> {{ $productNames[$q->product_type . ':' . $q->product_id] ?? 'Produkt' }}</small>@endif @if($q->service_type)<br><small style="color:var(--st-dim)"><i class="fa {{ $q->service_type === 'vps' ? 'fa-cloud' : 'fa-server' }}"></i> {{ $serviceNames[$q->service_type . ':' . $q->service_id] ?? ($q->service_type === 'vps' ? 'VPS #' : 'Server #') . $q->service_id }}</small>@endif</td>
                             <td style="white-space:nowrap">{{ number_format((float) $q->total, 2, ',', '.') }} {{ $q->currency }}</td>
                             <td>{{ $q->valid_until ? \Carbon\Carbon::parse($q->valid_until)->format('d.m.Y') : '–' }}</td>
                             <td><span class="nx-st-badge {{ $badge[$q->status] ?? '' }}">{{ $labels[$q->status] ?? $q->status }}</span></td>
