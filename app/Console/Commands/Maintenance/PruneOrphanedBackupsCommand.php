@@ -8,7 +8,10 @@ use Pterodactyl\Repositories\Eloquent\BackupRepository;
 
 class PruneOrphanedBackupsCommand extends Command
 {
-    protected $signature = 'p:maintenance:prune-backups {--prune-age=}';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:maintenance:prune-backups'];
+
+    protected $signature = 'nodexa:maintenance:prune-backups {--prune-age=}';
 
     protected $description = 'Marks all backups older than "n" minutes that have not yet completed as being failed.';
 

@@ -13,7 +13,10 @@ class DatabaseSettingsCommand extends Command
 
     protected $description = 'Configure database settings for the Panel.';
 
-    protected $signature = 'p:environment:database
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:environment:database'];
+
+    protected $signature = 'nodexa:environment:database
                             {--host= : The connection address for the MySQL server.}
                             {--port= : The connection port for the MySQL server.}
                             {--database= : The database to use.}

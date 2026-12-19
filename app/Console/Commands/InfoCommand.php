@@ -10,7 +10,10 @@ class InfoCommand extends Command
 {
     protected $description = 'Displays the application, database, and email configurations along with the panel version.';
 
-    protected $signature = 'p:info';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:info'];
+
+    protected $signature = 'nodexa:info';
 
     /**
      * VersionCommand constructor.

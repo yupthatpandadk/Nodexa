@@ -12,7 +12,10 @@ use Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException;
 
 class BulkPowerActionCommand extends Command
 {
-    protected $signature = 'p:server:bulk-power
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:server:bulk-power'];
+
+    protected $signature = 'nodexa:server:bulk-power
                             {action : The action to perform (start, stop, restart, kill)}
                             {--servers= : A comma separated list of servers.}
                             {--nodes= : A comma separated list of nodes.}';

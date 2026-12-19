@@ -172,7 +172,7 @@ export default () => {
                 {installationMode === 'clean' ? (
                     <p className={'mt-3 font-semibold text-red-300'}>
                         REN INSTALLATION: ALLE filer og mapper i denne Minecraft-servers rodmappe slettes permanent,
-                        herunder worlds, plugins, mods og konfigurationer. Pterodactyl-backups slettes ikke.
+                        herunder worlds, plugins, mods og konfigurationer. Serverens backups slettes ikke.
                         Geninstallationen starter bagefter.
                     </p>
                 ) : (
@@ -240,7 +240,7 @@ export default () => {
                         <span className={'block text-xs text-neutral-400 mt-1'}>
                             Rydder hele denne Minecraft-servers filmappe før installation af det nye Egg.
                             Verdener, mods, plugins og konfigurationer går tabt. Eksisterende
-                            Pterodactyl-backups gemmes separat.
+                            Serverens backups gemmes separat.
                         </span>
                     </span>
                 </label>

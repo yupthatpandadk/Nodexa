@@ -9,7 +9,10 @@ class DisableTwoFactorCommand extends Command
 {
     protected $description = 'Disable two-factor authentication for a specific user in the Panel.';
 
-    protected $signature = 'p:user:disable2fa {--email= : The email of the user to disable 2-Factor for.}';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:user:disable'];
+
+    protected $signature = 'nodexa:user:disable2fa {--email= : The email of the user to disable 2-Factor for.}';
 
     /**
      * DisableTwoFactorCommand constructor.

@@ -1,6 +1,24 @@
 {
-  "latest": "1.29.2",
+  "latest": "1.30.0",
   "releases": [
+    {
+      "version": "1.30.0",
+      "date": "2026-12-19",
+      "type": "feature",
+      "title": "Nodexa står på egne ben: ingen telemetri, egne versioner og udgivelser",
+      "changes": [
+        "Telemetri er fjernet helt. Panelet sender ikke længere anonyme data til Pterodactyl, og det gemte installations-id slettes.",
+        "Panelet viser nu sit eget Nodexa-versionsnummer overalt (fra NODEXA_VERSION) i stedet for Pterodactyls.",
+        "Versionstjek bruger Nodexas egen udgivelsesfil (release.json) i stedet for Pterodactyls server. Noder med Wings vises ikke som forældede.",
+        "Hver version udgives nu som et GitHub Release med tag (v1.30.0 osv.) og ændringsnoter.",
+        "php artisan p:upgrade (nu også nodexa:upgrade) bruger Nodexas egen opdatering og kan ikke længere komme til at hente Pterodactyl over Nodexa.",
+        "Licens: MIT-licensen og Pterodactyls copyright er bevaret, og en ny NOTICE.md beskriver, hvad Nodexa bygger på.",
+        "Navnet Pterodactyl er fjernet de steder, brugere og admins ser det: konsollen viser nu container@nodexa~, testmails og standardnavne siger Nodexa, og tekster i shop, kurv og Wallet nævner ikke længere Pterodactyl.",
+        "Kommandoerne hedder nu nodexa:… (fx php artisan nodexa:user:make). De gamle p:-navne virker stadig.",
+        "Eggs eksporteres som \"genereret af Nodexa\" i samme format som før, så de stadig kan importeres overalt.",
+        "Interne navne (PHP-namespace, stier på noderne og Egg-formatet) er bevaret med vilje, så tilføjelser, Eggs og eksisterende noder fortsat virker."
+      ]
+    },
     {
       "version": "1.29.2",
       "date": "2026-12-10",

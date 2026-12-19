@@ -10,7 +10,17 @@ return [
     | change this value if you are not maintaining your own internal versions.
     */
 
-    'version' => '1.15.1',
+    // Nodexa has its own version line, independent of upstream Pterodactyl.
+    // NODEXA_VERSION in the project root is the single source of truth.
+    'version' => (static function (): string {
+        $version = trim((string) @file_get_contents(dirname(__DIR__) . '/NODEXA_VERSION'));
+
+        return preg_match('/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/', $version) ? $version : 'canary';
+    })(),
+
+    // The upstream Pterodactyl Panel release this codebase was forked from.
+    // Informational only (shown in About); never used for update checks.
+    'upstream_version' => '1.11.x',
 
     /*
     |--------------------------------------------------------------------------
@@ -23,7 +33,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Pterodactyl'),
+    'name' => env('APP_NAME', 'Nodexa'),
 
     /*
     |--------------------------------------------------------------------------

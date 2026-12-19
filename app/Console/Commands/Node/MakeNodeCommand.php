@@ -7,7 +7,10 @@ use Pterodactyl\Services\Nodes\NodeCreationService;
 
 class MakeNodeCommand extends Command
 {
-    protected $signature = 'p:node:make
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:node:make'];
+
+    protected $signature = 'nodexa:node:make
                             {--name= : A name to identify the node.}
                             {--description= : A description to identify the node.}
                             {--locationId= : A valid locationId.}

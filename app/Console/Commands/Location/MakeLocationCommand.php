@@ -7,7 +7,10 @@ use Pterodactyl\Services\Locations\LocationCreationService;
 
 class MakeLocationCommand extends Command
 {
-    protected $signature = 'p:location:make
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:location:make'];
+
+    protected $signature = 'nodexa:location:make
                             {--short= : The shortcode name of this location (ex. us1).}
                             {--long= : A longer description of this location.}';
 

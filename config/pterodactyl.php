@@ -92,7 +92,8 @@ return [
 
     'cdn' => [
         'cache_time' => 60,
-        'url' => 'https://cdn.pterodactyl.io/releases/latest.json',
+        // Nodexa's own release manifest (see config/nodexa.php).
+        'url' => env('NODEXA_RELEASE_MANIFEST', 'https://raw.githubusercontent.com/yupthatpandadk/Nodexa/main/release.json'),
     ],
 
     /*
@@ -178,17 +179,6 @@ return [
         'send_reinstall_notification' => env('PTERODACTYL_SEND_REINSTALL_NOTIFICATION', true),
     ],
 
-    /*
-    |--------------------------------------------------------------------------
-    | Telemetry Settings
-    |--------------------------------------------------------------------------
-    |
-    | This section controls the telemetry sent by Pterodactyl.
-    */
-
-    'telemetry' => [
-        'enabled' => env('PTERODACTYL_TELEMETRY_ENABLED', true),
-    ],
 
     'features' => [
         'new_server_identifiers' => (bool) env('PTERODACTYL_USE_SERVER_IDENTIFIERS', false),

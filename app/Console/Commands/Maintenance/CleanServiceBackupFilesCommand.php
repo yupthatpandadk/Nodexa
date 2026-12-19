@@ -13,7 +13,10 @@ class CleanServiceBackupFilesCommand extends Command
 
     protected $description = 'Clean orphaned .bak files created when modifying services.';
 
-    protected $signature = 'p:maintenance:clean-service-backups';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:maintenance:clean-service-backups'];
+
+    protected $signature = 'nodexa:maintenance:clean-service-backups';
 
     protected Filesystem $disk;
 

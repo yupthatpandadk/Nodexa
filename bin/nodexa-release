@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Nodexa release tool.
+#
+#   bin/nodexa-release            Check the release and refresh release.json.
+#   bin/nodexa-release --publish  Also tag vX.Y.Z and create the GitHub Release.
+#
+# NODEXA_VERSION is the single source of truth for the panel version,
+# engine/VERSION for Nodexa Engine. NODEXA_CHANGELOG.json must have a matching
+# entry. Publishing needs the GitHub CLI (gh) and a clean, pushed main branch,
+# but no GitHub Actions.
+set -Eeuo pipefail
+
+cd "$(dirname "$0")/.."
+
+REPO="${NODEXA_RELEASE_REPOSITORY:-yupthatpandadk/Nodexa}"
+publish=0
+[[ "${1:-}" == "--publish" ]] && publish=1
+
+fail() { echo "nodexa-release: $*" >&2; exit 1; }
+semver='^[0-9]+\.[0-9]+\.[0-9]+$'
+
+version="$(tr -d '[:space:]' < NODEXA_VERSION)"
+[[ "$version" =~ $semver ]] || fail "NODEXA_VERSION ($version) is not X.Y.Z."
+
+engine=""
+if [[ -f engine/VERSION ]]; then
+  engine="$(tr -d '[:space:]' < engine/VERSION)"
+  [[ "$engine" =~ $semver ]] || fail "engine/VERSION ($engine) is not X.Y.Z."
+fi
+
+# Changelog must describe this exact version.
+php -r '
+  $log = json_decode(file_get_contents("NODEXA_CHANGELOG.json"), true);
+  $v = $argv[1];
+  if (!is_array($log) || ($log["latest"] ?? null) !== $v) { fwrite(STDERR, "NODEXA_CHANGELOG.json latest is not $v\n"); exit(1); }
+  foreach ($log["releases"] ?? [] as $r) { if (($r["version"] ?? null) === $v && !empty($r["changes"])) exit(0); }
+  fwrite(STDERR, "NODEXA_CHANGELOG.json has no entry with changes for $v\n"); exit(1);
+' "$version" || fail "fix the changelog first."
+
+# New versions must move forward from the last published tag.
+last_tag="$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n1)"
+if [[ -n "$last_tag" && "$last_tag" != "v$version" ]]; then
+  php -r 'exit(version_compare($argv[1], $argv[2], ">") ? 0 : 1);' "$version" "${last_tag#v}" \
+    || fail "$version is not newer than $last_tag."
+fi
+
+# release.json is what panels read to know the latest version.
+php -r '
+  [$_, $panel, $engine, $repo] = $argv;
+  $manifest = [
+    "name" => "Nodexa",
+    "panel" => $panel,
+    "engine" => $engine !== "" ? $engine : null,
+    "released_at" => gmdate("Y-m-d"),
+    "release_url" => "https://github.com/$repo/releases/tag/v$panel",
+    "support" => "https://github.com/$repo/issues",
+    "upstream" => ["panel" => "Pterodactyl Panel 1.11.x", "daemon" => "Pterodactyl Wings 1.11.x", "license" => "MIT"],
+  ];
+  $old = @json_decode((string) @file_get_contents("release.json"), true);
+  if (is_array($old) && ($old["panel"] ?? null) === $panel && ($old["engine"] ?? null) === $manifest["engine"]) {
+    $manifest["released_at"] = $old["released_at"] ?? $manifest["released_at"];
+  }
+  file_put_contents("release.json", json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
+' "$version" "$engine" "$REPO"
+
+echo "Nodexa $version${engine:+ (Engine $engine)} is ready to release."
+
+(( publish )) || exit 0
+
+command -v gh >/dev/null || fail "gh (GitHub CLI) is required to publish."
+[[ "$(git rev-parse --abbrev-ref HEAD)" == "main" ]] || fail "publish from main."
+git diff --quiet && git diff --cached --quiet || fail "commit release.json and other changes first."
+git fetch -q origin main
+[[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || fail "push main before publishing."
+
+if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+  echo "Tag v$version already exists."
+else
+  git tag -a "v$version" -m "Nodexa $version"
+  git push -q origin "v$version"
+fi
+
+notes="$(php -r '
+  $log = json_decode(file_get_contents("NODEXA_CHANGELOG.json"), true);
+  foreach ($log["releases"] as $r) {
+    if ($r["version"] !== $argv[1]) continue;
+    echo "## " . ($r["title"] ?? "Nodexa " . $argv[1]) . "\n\n";
+    foreach ($r["changes"] as $c) echo "- $c\n";
+    echo "\nInstall it from the Update Center in the admin panel.\n";
+    echo "\nNodexa is based on Pterodactyl Panel (MIT). See LICENSE.md and NOTICE.md.\n";
+  }
+' "$version")"
+
+if gh api "repos/$REPO/releases/tags/v$version" >/dev/null 2>&1; then
+  echo "GitHub Release v$version already exists."
+else
+  gh api "repos/$REPO/releases" -f tag_name="v$version" -f name="Nodexa $version" -f body="$notes" >/dev/null
+  echo "Published GitHub Release v$version."
+fi

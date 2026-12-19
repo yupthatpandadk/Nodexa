@@ -1,6 +1,9 @@
 # The MIT License (MIT)
 
 ```
+Nodexa
+Copyright © 2026 Nodexa contributors
+
 Pterodactyl®
 Copyright © Dane Everitt <dane@daneeveritt.com> and contributors
 
