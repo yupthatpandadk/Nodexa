@@ -151,4 +151,17 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString('labels["Service"] = "Pterodactyl"', $this->source('engine/environment/docker/container.go'));
         $this->assertStringContainsString('Requires=docker.service', $this->source('installers/wings.sh'));
     }
+
+    public function testFrontendRunsOnReact18(): void
+    {
+        $package = json_decode($this->source('package.json'), true);
+        $this->assertMatchesRegularExpression('/^\^18\./', $package['dependencies']['react']);
+        $this->assertMatchesRegularExpression('/^\^18\./', $package['dependencies']['react-dom']);
+        $this->assertArrayNotHasKey('react-hot-loader', $package['dependencies']);
+
+        $entry = $this->source('resources/scripts/index.tsx');
+        $this->assertStringContainsString("from 'react-dom/client'", $entry);
+        $this->assertStringContainsString('createRoot(', $entry);
+        $this->assertStringNotContainsString('ReactDOM.render', $entry);
+    }
 }
