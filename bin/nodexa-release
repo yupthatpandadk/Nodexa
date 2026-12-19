@@ -2,7 +2,7 @@
 # Nodexa release tool.
 #
 #   bin/nodexa-release            Check the release and refresh release.json.
-#   bin/nodexa-release --publish  Also tag vX.Y.Z and create the GitHub Release.
+#   bin/nodexa-release --publish  Also create the GitHub Release (and its vX.Y.Z tag).
 #
 # NODEXA_VERSION is the single source of truth for the panel version,
 # engine/VERSION for Nodexa Engine. NODEXA_CHANGELOG.json must have a matching
@@ -73,12 +73,8 @@ git diff --quiet && git diff --cached --quiet || fail "commit release.json and o
 git fetch -q origin main
 [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || fail "push main before publishing."
 
-if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-  echo "Tag v$version already exists."
-else
-  git tag -a "v$version" -m "Nodexa $version"
-  git push -q origin "v$version"
-fi
+# The Releases API creates the tag on this exact commit, so no tag push is needed.
+commit="$(git rev-parse HEAD)"
 
 notes="$(php -r '
   $log = json_decode(file_get_contents("NODEXA_CHANGELOG.json"), true);
@@ -94,6 +90,7 @@ notes="$(php -r '
 if gh api "repos/$REPO/releases/tags/v$version" >/dev/null 2>&1; then
   echo "GitHub Release v$version already exists."
 else
-  gh api "repos/$REPO/releases" -f tag_name="v$version" -f name="Nodexa $version" -f body="$notes" >/dev/null
+  gh api "repos/$REPO/releases" -f tag_name="v$version" -f target_commitish="$commit" \
+    -f name="Nodexa $version" -f body="$notes" -f make_latest=true >/dev/null
   echo "Published GitHub Release v$version."
 fi
