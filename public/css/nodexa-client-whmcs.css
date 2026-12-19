@@ -392,3 +392,24 @@
 .nw-form label > span .nw-dim { font-weight: 500; margin-left: 4px; }
 .nd-main > .nw-flash-link { margin-bottom: 16px; }
 .nw-form input:not([type=checkbox]):not([type=hidden]) { height: 42px; }
+
+/* ------------------------------------------------- unpaid invoice banner */
+.nw-invoice-alert { display: flex; align-items: center; gap: 14px; margin: 0 0 18px; padding: 14px 16px; border: 1px solid; border-radius: 14px; text-decoration: none; color: var(--text); }
+.nw-invoice-alert.is-overdue { border-color: #8b3443; background: linear-gradient(90deg, color-mix(in srgb, #ef4444 22%, var(--card)), color-mix(in srgb, #ef4444 8%, var(--card))); }
+.nw-invoice-alert.is-unpaid { border-color: #7a5a22; background: linear-gradient(90deg, color-mix(in srgb, #f59e0b 20%, var(--card)), color-mix(in srgb, #f59e0b 6%, var(--card))); }
+.nw-invoice-alert-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; }
+.is-overdue .nw-invoice-alert-icon { background: color-mix(in srgb, #ef4444 30%, transparent); color: #fecaca; }
+.is-unpaid .nw-invoice-alert-icon { background: color-mix(in srgb, #f59e0b 28%, transparent); color: #fde68a; }
+.nw-invoice-alert-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.nw-invoice-alert-text strong { font-size: 15px; line-height: 1.35; }
+.nw-invoice-alert-text small { color: var(--muted); font-size: 13px; }
+.nw-invoice-alert-button { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+.is-overdue .nw-invoice-alert-button { background: #ef4444; color: #fff; }
+.is-unpaid .nw-invoice-alert-button { background: #f59e0b; color: #1a1205; }
+.nw-invoice-alert:hover .nw-invoice-alert-button { filter: brightness(1.08); }
+.nd-metric.nd-metric-alert { border-color: color-mix(in srgb, #ef4444 55%, var(--line)) !important; background: linear-gradient(160deg, color-mix(in srgb, #ef4444 16%, var(--card)), var(--card)) !important; }
+.nd-metric.nd-metric-alert strong { color: #fca5a5; }
+@media (max-width: 560px) {
+    .nw-invoice-alert { flex-wrap: wrap; }
+    .nw-invoice-alert-button { width: 100%; justify-content: center; }
+}

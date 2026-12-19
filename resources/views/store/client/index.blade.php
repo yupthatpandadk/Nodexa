@@ -66,7 +66,7 @@
 
             <div class="nd-metrics" aria-label="Kontooverblik">
                 @foreach($metrics as [$icon, $label, $value, $url])
-                    <a class="nd-metric" href="{{ $url }}">
+                    <a @class(["nd-metric", "nd-metric-alert" => $icon === "invoice" && $unpaidInvoiceCount > 0]) href="{{ $url }}">
                         <span class="nd-metric-label">{{ $label }}</span>
                         <span class="nd-metric-icon">@include('store.client.dashboard.icon', ['icon' => $icon])</span>
                         <strong>{{ $value }}</strong>
@@ -151,7 +151,7 @@
                                         </span>
                                         <span class="nd-invoice-total">
                                             <strong>{{ $money($invoice->total, $invoice->currency) }}</strong>
-                                            <span class="nd-badge nd-badge-warn">{{ $invoice->status === 'overdue' ? 'Forfalden' : 'Ubetalt' }}</span>
+                                            <span class="nd-badge {{ $invoice->status === 'overdue' ? 'nd-badge-bad' : 'nd-badge-warn' }}">{{ $invoice->status === 'overdue' ? 'Forfalden' : 'Ubetalt' }}</span>
                                         </span>
                                     </a>
                                 </li>

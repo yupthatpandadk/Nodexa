@@ -113,7 +113,7 @@ class StorefrontController extends Controller
             'eupServices' => $eupServices->take(3),
             'vpsServices' => $flaxServices->take(3),
             'activeServiceCount' => $activeServiceCount,
-            'unpaidInvoices' => $unpaidInvoices->orderByDesc('id')->limit(4)->get(['id', 'number', 'status', 'total', 'currency', 'due_at']),
+            'unpaidInvoices' => $unpaidInvoices->orderByRaw("CASE WHEN status = 'overdue' THEN 0 ELSE 1 END")->orderByDesc('id')->limit(4)->get(['id', 'number', 'status', 'total', 'currency', 'due_at']),
             'unpaidInvoiceCount' => $invoiceTotals->sum('invoice_count'),
             'invoiceTotals' => $invoiceTotals,
             'openTicketCount' => (clone $tickets)->where('status', '!=', 'closed')->count(),
