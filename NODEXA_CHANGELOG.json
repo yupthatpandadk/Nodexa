@@ -1,6 +1,19 @@
 {
-  "latest": "1.31.0",
+  "latest": "1.32.0",
   "releases": [
+    {
+      "version": "1.32.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Panelet kører nu på React 18",
+      "changes": [
+        "Kundepanelet og kontrolpanelet er opdateret fra React 16 til React 18, der renderer hurtigere og samler opdateringer bedre.",
+        "Det gamle hot-reload-værktøj (react-hot-loader), som ikke virker med React 18, er fjernet.",
+        "Tilstandshåndteringen (easy-peasy 5) bruger nu React 18's egen måde at lytte på ændringer, så skærmene ikke viser forældede data.",
+        "Opdaterede biblioteker med React 18-understøttelse: React Router 5.3, Headless UI 1.7, ikonerne, reCAPTCHA og QR-koden til 2-trinsbekræftelse.",
+        "Intet ændrer sig for kunderne: alle sider ser ud og virker som før."
+      ]
+    },
     {
       "version": "1.31.0",
       "date": "2026-12-19",

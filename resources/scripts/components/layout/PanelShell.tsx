@@ -335,7 +335,7 @@ interface Props {
     crumb?: React.ReactNode;
 }
 
-const PanelShell: React.FC<Props> = ({ sidebar, crumb, children }) => {
+const PanelShell: React.FC<React.PropsWithChildren<Props>> = ({ sidebar, crumb, children }) => {
     const user = useStoreState((state: ApplicationStore) => state.user.data!);
     const logoUrl = document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content;
     const location = useLocation();

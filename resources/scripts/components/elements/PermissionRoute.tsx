@@ -4,8 +4,9 @@ import { RouteProps } from 'react-router';
 import Can from '@/components/elements/Can';
 import { ServerError } from '@/components/elements/ScreenBlock';
 
-interface Props extends Omit<RouteProps, 'path'> {
+interface Props extends Omit<RouteProps, 'path' | 'children'> {
     path: string;
+    children?: React.ReactNode;
     permission: string | string[] | null;
 }
 

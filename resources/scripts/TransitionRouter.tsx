@@ -13,7 +13,7 @@ const StyledSwitchTransition = styled(SwitchTransition)`
     }
 `;
 
-const TransitionRouter: React.FC = ({ children }) => {
+const TransitionRouter: React.FC<React.PropsWithChildren> = ({ children }) => {
     return (
         <Route
             render={({ location }) => (

@@ -4,10 +4,21 @@ import { CSSTransition } from 'react-transition-group';
 import tw from 'twin.macro';
 import FlashMessageRender from '@/components/FlashMessageRender';
 
-export interface PageContentBlockProps { title?: string; className?: string; showFlashKey?: string; }
+export interface PageContentBlockProps {
+    title?: string;
+    className?: string;
+    showFlashKey?: string;
+}
 
-const PageContentBlock: React.FC<PageContentBlockProps> = ({ title, showFlashKey, className, children }) => {
-    useEffect(() => { document.title = title ? `${title} · Nodexa` : 'Nodexa'; }, [title]);
+const PageContentBlock: React.FC<React.PropsWithChildren<PageContentBlockProps>> = ({
+    title,
+    showFlashKey,
+    className,
+    children,
+}) => {
+    useEffect(() => {
+        document.title = title ? `${title} · Nodexa` : 'Nodexa';
+    }, [title]);
     return (
         <CSSTransition timeout={150} classNames={'fade'} appear in>
             <>
@@ -16,7 +27,9 @@ const PageContentBlock: React.FC<PageContentBlockProps> = ({ title, showFlashKey
                     {children}
                 </ContentContainer>
                 <ContentContainer css={tw`mb-8`}>
-                    <p css={tw`text-center text-neutral-600 text-xs tracking-wide`}>Nodexa Control Panel &copy; {new Date().getFullYear()}</p>
+                    <p css={tw`text-center text-neutral-600 text-xs tracking-wide`}>
+                        Nodexa Control Panel &copy; {new Date().getFullYear()}
+                    </p>
                 </ContentContainer>
             </>
         </CSSTransition>
