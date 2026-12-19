@@ -16,6 +16,10 @@
     $cycles = \Pterodactyl\Services\Nodexa\QuoteService::CYCLES;
     $totals = \Pterodactyl\Services\Nodexa\QuoteService::totals($items);
     $recurring = \Pterodactyl\Services\Nodexa\QuoteService::recurringText($totals['recurring'], $quote->currency ?: 'DKK');
+    $plan = \Pterodactyl\Services\Nodexa\QuoteService::billingPlan($quote, $items);
+    $upgradeText = \Pterodactyl\Services\Nodexa\QuoteService::upgradeText($quote);
+    $sub = $plan['subscription'];
+    $subNew = $sub && $plan['increase'] > 0 ? $money((float) $sub->amount + $plan['increase']) . \Pterodactyl\Services\Nodexa\QuoteService::intervalSuffix($plan['interval']) : null;
 @endphp
 
 @section('client_sidebar')
@@ -23,9 +27,16 @@
         <section class="nw-card nw-pay" id="svar">
             <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'check']) Dit svar</h2>
             <div class="nw-pay-total">
-                <span>Pris</span>
-                <strong>{{ $money($quote->total) }}</strong>
-                @if($recurring)<small>Derefter {{ $recurring }}</small>@endif
+                <span>{{ $plan['prorated'] ? 'Du betaler nu' : 'Pris' }}</span>
+                <strong>{{ $money($plan['now']) }}</strong>
+                @if($plan['prorated'])
+                    <small>Kun for de {{ $plan['remaining_days'] }} dage, der er tilbage af din betalte periode (til {{ $date($plan['period_end']) }}).</small>
+                @endif
+                @if($subNew)
+                    <small>Derefter {{ $subNew }} i alt for {{ $service['name'] ?? 'serveren' }} (i dag {{ $money($sub->amount) }}).</small>
+                @elseif($recurring)
+                    <small>Derefter {{ $recurring }}</small>
+                @endif
                 @if($quote->valid_until)<small>Gælder til {{ $date($quote->valid_until) }}</small>@endif
             </div>
             <div class="nw-pay-options">
@@ -92,6 +103,9 @@
             @if($product)
                 <div><span>Produkt</span><strong>{{ $product }}</strong></div>
             @endif
+            @if($upgradeText)
+                <div><span>Opgradering</span><strong>{{ $upgradeText }}</strong></div>
+            @endif
             @if($service)
                 <div><span>{{ $service['type'] }}</span><strong><a href="{{ $service['url'] }}">{{ $service['name'] }}</a></strong></div>
             @endif
@@ -122,12 +136,33 @@
 
         <dl class="nw-totals">
             <div><dt>Subtotal</dt><dd>{{ $money($quote->subtotal) }}</dd></div>
-            <div class="nw-total"><dt>{{ $recurring ? 'Første betaling' : 'Total' }}</dt><dd>{{ $money($quote->total) }}</dd></div>
-            @if($recurring)
-                <div><dt>Derefter</dt><dd>{{ $recurring }}</dd></div>
+            @if($subNew)
+                {{-- Upgrade of a server the customer already pays for: see "Sådan betaler du" for what is charged now. --}}
+                <div class="nw-total"><dt>Fuld pris</dt><dd>{{ $recurring ?? $money($quote->total) }}</dd></div>
+            @else
+                <div class="nw-total"><dt>{{ $recurring ? 'Første betaling' : 'Total' }}</dt><dd>{{ $money($quote->total) }}</dd></div>
+                @if($recurring)
+                    <div><dt>Derefter</dt><dd>{{ $recurring }}</dd></div>
+                @endif
             @endif
         </dl>
 
+        @if($quote->status === 'sent' && ($plan['prorated'] || $subNew))
+            <section class="nw-transactions">
+                <h2>Sådan betaler du</h2>
+                <table class="nw-table">
+                    <tbody>
+                        @foreach($plan['lines'] as $line)
+                            <tr><td>{{ $line['description'] }}</td><td class="nw-num" data-label="Beløb">{{ $money($line['total']) }}</td></tr>
+                        @endforeach
+                        <tr><td><strong>Betales nu</strong></td><td class="nw-num"><strong>{{ $money($plan['now']) }}</strong></td></tr>
+                        @if($subNew)
+                            <tr><td>Dit abonnement derefter</td><td class="nw-num">{{ $subNew }}</td></tr>
+                        @endif
+                    </tbody>
+                </table>
+            </section>
+        @endif
         @if($quote->notes)
             <section class="nw-transactions">
                 <h2>Bemærkninger</h2>

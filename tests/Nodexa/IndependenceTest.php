@@ -276,4 +276,12 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString("nodexa_store_products", $service);
         $this->assertStringContainsString("nodexa_flax_products", $service);
     }
+
+    public function testPaidUpgradeQuotesUpdateTheSubscriptionOnce(): void
+    {
+        $this->assertStringContainsString('applyPaidInvoice($invoiceId)', $this->source('app/Services/Nodexa/InvoicePaymentService.php'));
+        $service = $this->source('app/Services/Nodexa/QuoteService.php');
+        $this->assertStringContainsString("whereNull('applied_at')->lockForUpdate()", $service);
+        $this->assertStringContainsString('$remaining / $periodDays', $service);
+    }
 }

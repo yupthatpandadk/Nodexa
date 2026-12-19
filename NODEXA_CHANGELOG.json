@@ -1,6 +1,19 @@
 {
-  "latest": "1.39.2",
+  "latest": "1.40.0",
   "releases": [
+    {
+      "version": "1.40.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Opgraderinger via tilbud: ny pris på abonnementet, flere ressourcer og forholdsmæssig betaling",
+      "changes": [
+        "Tilbud på en server, kunden allerede har: angiv + RAM, + CPU og + disk. Når fakturaen er betalt, får serveren automatisk de ekstra ressourcer.",
+        "Månedlige (og kvartalsvise, årlige osv.) linjer lægges oven i serverens abonnement, så næste fornyelse har den nye pris.",
+        "Forholdsmæssig betaling: har kunden betalt 1. april og accepterer 13. april, betaler de kun for de 18 resterende dage af perioden. Derefter betales den nye fulde pris.",
+        "Kunden ser på tilbuddet, hvad de betaler nu, og hvad abonnementet bliver derefter. Det står også i mailen.",
+        "Admin ser på tilbuddet, hvad kunden betaler, hvis de accepterer i dag, og om opgraderingen er aktiveret. Hvis serveren ikke kan opgraderes automatisk, vises en advarsel."
+      ]
+    },
     {
       "version": "1.39.2",
       "date": "2026-12-19",

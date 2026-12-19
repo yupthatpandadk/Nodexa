@@ -46,6 +46,24 @@
         <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check"></i><p><strong>Kunden har accepteret.</strong> Fakturaen er sendt til kunden. Lever ydelsen, når den er betalt.</p></div>
     @endif
 
+    @if($q && $q->service_type)
+        @php $plan = \Pterodactyl\Services\Nodexa\QuoteService::billingPlan($q, $items); $upgradeText = \Pterodactyl\Services\Nodexa\QuoteService::upgradeText($q); @endphp
+        @if($q->apply_error)
+            <div class="nx-st-alert nx-st-alert--bad"><i class="fa fa-exclamation-triangle"></i><p><strong>Opgraderingen kunne ikke gennemføres automatisk.</strong> {{ $q->apply_error }} Ret serveren under Servers. Prisen på abonnementet er opdateret.</p></div>
+        @elseif($q->applied_at)
+            <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check"></i><p><strong>Aktiveret {{ \Carbon\Carbon::parse($q->applied_at)->format('d.m.Y H:i') }}.</strong> {{ $upgradeText ? $upgradeText . ' er tilføjet serveren.' : '' }} Abonnementet er opdateret.</p></div>
+        @elseif(in_array($q->status, ['draft', 'sent'], true) && ($plan['subscription'] || $upgradeText))
+            <div class="nx-st-alert nx-st-alert--info"><i class="fa fa-calculator"></i><p>
+                <strong>Accepterer kunden i dag:</strong>
+                betaler {{ number_format($plan['now'], 2, ',', '.') }} DKK nu{{ $plan['prorated'] ? ' (' . $plan['remaining_days'] . ' af ' . $plan['period_days'] . ' dage frem til ' . $plan['period_end']->format('d.m.Y') . ')' : '' }}.
+                @if($plan['subscription'] && $plan['increase'] > 0)
+                    Abonnementet går fra {{ number_format((float) $plan['subscription']->amount, 2, ',', '.') }} til {{ number_format((float) $plan['subscription']->amount + $plan['increase'], 2, ',', '.') }} DKK{{ \Pterodactyl\Services\Nodexa\QuoteService::intervalSuffix($plan['interval']) }}
+                @endif
+                @if($upgradeText) Serveren får {{ $upgradeText }}, når fakturaen er betalt.@endif
+            </p></div>
+        @endif
+    @endif
+
     <form method="POST" action="{{ $q ? route('admin.quotes.update', $q->id) : route('admin.quotes.store') }}">
         @csrf
         @if($q) @method('PATCH') @endif
@@ -129,6 +147,15 @@
                             <p class="nx-st-hint" id="qt-service-hint">Til tilbud på en server, kunden allerede har, fx en opgradering.</p>
                             @error('service')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
                         </div>
+                            <div class="qt-upgrade" id="qt-upgrade">
+                                <p class="nx-st-hint" style="margin:10px 0 6px"><strong>Opgradering af gameserveren</strong> · tilføjes automatisk, når fakturaen er betalt.</p>
+                                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+                                    <div class="nx-st-field"><label for="qt-up-mem">+ RAM (GB)</label><input id="qt-up-mem" type="number" name="upgrade_memory_gb" min="0" max="1024" step="0.5" value="{{ old('upgrade_memory_gb', $q && $q->upgrade_memory ? rtrim(rtrim(number_format($q->upgrade_memory / 1024, 2, '.', ''), '0'), '.') : '') }}" placeholder="0"></div>
+                                    <div class="nx-st-field"><label for="qt-up-cpu">+ CPU (%)</label><input id="qt-up-cpu" type="number" name="upgrade_cpu" min="0" max="10000" step="25" value="{{ old('upgrade_cpu', $q && $q->upgrade_cpu ? $q->upgrade_cpu : '') }}" placeholder="0"></div>
+                                    <div class="nx-st-field"><label for="qt-up-disk">+ Disk (GB)</label><input id="qt-up-disk" type="number" name="upgrade_disk_gb" min="0" max="10240" step="1" value="{{ old('upgrade_disk_gb', $q && $q->upgrade_disk ? rtrim(rtrim(number_format($q->upgrade_disk / 1024, 2, '.', ''), '0'), '.') : '') }}" placeholder="0"></div>
+                                </div>
+                                <p class="nx-st-hint" style="margin-top:6px">Månedlige linjer lægges oven i serverens abonnement. Kunden betaler kun forholdsmæssigt for resten af den periode, der allerede er betalt.</p>
+                            </div>
                         </details>
                     </div>
                     @if($editable)
@@ -182,8 +209,12 @@
             ? list.length + (list.length === 1 ? ' server' : ' servere') + ' fundet. Knyt tilbuddet til en af dem, fx til en opgradering.'
             : 'Knyt tilbuddet til en af kundens servere, fx til en opgradering.';
     }
-    if (picker) picker.addEventListener('customer-change', function (e) { select.dataset.selected = ''; select.value = ''; fill(e.detail.id); });
+    var upgrade = document.getElementById('qt-upgrade');
+    function toggleUpgrade() { if (upgrade) upgrade.hidden = !/^server:/.test(select.value); }
+    select.addEventListener('change', toggleUpgrade);
+    if (picker) picker.addEventListener('customer-change', function (e) { select.dataset.selected = ''; select.value = ''; fill(e.detail.id); toggleUpgrade(); });
     fill(hidden && hidden.value ? hidden.value : null);
+    toggleUpgrade();
 })();
 (function () {
     var table = document.getElementById('qt-lines');

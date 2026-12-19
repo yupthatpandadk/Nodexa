@@ -71,6 +71,11 @@ class InvoicePaymentService
 
         $this->activateAddons($invoiceId);
         $warning = $this->reactivateSubscription($row, $invoiceId);
+        try {
+            $warning = app(QuoteService::class)->applyPaidInvoice($invoiceId) ?? $warning;
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         $this->events->notify($row->user_id, 'Faktura betalt', 'Faktura ' . $row->number . ' er registreret som betalt.', 'billing', '/client/invoices/' . $invoiceId);
         $this->events->emit('invoice.paid', ['invoice_id' => $invoiceId, 'number' => $row->number, 'method' => $method], $row->user_id);
