@@ -2,6 +2,7 @@
 
 namespace Pterodactyl\Services\Nodexa;
 
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -15,22 +16,58 @@ class InvoiceMailService
 {
     public function created(int $invoiceId): void
     {
-        $this->invoiceMail($invoiceId, 'Ny faktura {number}', "Der er oprettet en ny faktura til dig.\n\nFaktura: {number}\nBeløb: {total}\nForfalder: {due}\n\nSe og betal fakturaen her:\n{url}");
+        $this->invoiceMail($invoiceId, fn ($i, $v) => [
+            'subject' => 'Ny faktura ' . $i->number,
+            'preheader' => 'Faktura på ' . $v['total'] . ', forfalder ' . $v['due'] . '.',
+            'badge' => ['text' => 'NY FAKTURA', 'tone' => 'info'],
+            'heading' => 'Ny faktura ' . $i->number,
+            'intro' => 'Der er oprettet en ny faktura til dig. Du kan betale den med kort eller kredit i kundeområdet.',
+            'details' => ['Fakturanummer' => $i->number, 'Beløb' => $v['total'], 'Forfaldsdato' => $v['due']],
+            'button' => ['label' => 'Se og betal fakturaen', 'url' => $v['url']],
+            'outro' => 'Betal inden forfaldsdatoen, så dine services kører videre uden afbrydelse.',
+        ]);
     }
 
     public function reminder(int $invoiceId): void
     {
-        $this->invoiceMail($invoiceId, 'Påmindelse: faktura {number} forfalder snart', "Dette er en venlig påmindelse om, at faktura {number} på {total} forfalder {due}.\n\nBetal den her, så dine services kører videre uden afbrydelse:\n{url}\n\nHar du allerede betalt, kan du se bort fra denne mail.");
+        $this->invoiceMail($invoiceId, fn ($i, $v) => [
+            'subject' => 'Påmindelse: faktura ' . $i->number . ' forfalder snart',
+            'preheader' => 'Faktura ' . $i->number . ' på ' . $v['total'] . ' forfalder ' . $v['due'] . '.',
+            'badge' => ['text' => 'FORFALDER SNART', 'tone' => 'warn'],
+            'heading' => 'Din faktura forfalder snart',
+            'intro' => 'Dette er en venlig påmindelse om, at faktura ' . $i->number . ' forfalder ' . $v['due'] . '.',
+            'details' => ['Fakturanummer' => $i->number, 'Beløb' => $v['total'], 'Forfaldsdato' => $v['due']],
+            'button' => ['label' => 'Betal fakturaen', 'url' => $v['url']],
+            'outro' => 'Har du allerede betalt, kan du se bort fra denne mail.',
+        ]);
     }
 
     public function overdue(int $invoiceId): void
     {
-        $this->invoiceMail($invoiceId, 'Faktura {number} er forfalden', "Faktura {number} på {total} forfaldt {due} og er endnu ikke betalt.\n\nTilknyttede services kan blive suspenderet, indtil betalingen er registreret. Betal fakturaen her:\n{url}\n\nKontakt os, hvis du har spørgsmål til fakturaen.");
+        $this->invoiceMail($invoiceId, fn ($i, $v) => [
+            'subject' => 'Faktura ' . $i->number . ' er forfalden',
+            'preheader' => 'Betal ' . $v['total'] . ' for at undgå, at dine services bliver suspenderet.',
+            'badge' => ['text' => 'FORFALDEN', 'tone' => 'bad'],
+            'heading' => 'Din faktura er forfalden',
+            'intro' => 'Faktura ' . $i->number . ' forfaldt ' . $v['due'] . ' og er endnu ikke betalt. Tilknyttede services kan blive suspenderet, indtil betalingen er registreret.',
+            'details' => ['Fakturanummer' => $i->number, 'Beløb' => $v['total'], 'Forfaldt' => $v['due']],
+            'button' => ['label' => 'Betal nu', 'url' => $v['url']],
+            'outro' => 'Kontakt os, hvis du har spørgsmål til fakturaen.',
+        ]);
     }
 
     public function paid(int $invoiceId): void
     {
-        $this->invoiceMail($invoiceId, 'Kvittering for faktura {number}', "Tak for din betaling.\n\nFaktura: {number}\nBeløb: {total}\nBetalt: {paid}\n\nDu kan se og downloade fakturaen her:\n{url}");
+        $this->invoiceMail($invoiceId, fn ($i, $v) => [
+            'subject' => 'Kvittering for faktura ' . $i->number,
+            'preheader' => 'Tak for din betaling på ' . $v['total'] . '.',
+            'badge' => ['text' => '✓ BETALT', 'tone' => 'good'],
+            'heading' => 'Tak for din betaling',
+            'intro' => 'Vi har modtaget din betaling. Her er din kvittering.',
+            'details' => ['Fakturanummer' => $i->number, 'Beløb' => $v['total'], 'Betalt' => $v['paid']] + ($v['method'] ? ['Betalingsmetode' => $v['method']] : []),
+            'button' => ['label' => 'Se og download fakturaen', 'url' => $v['url']],
+            'outro' => 'Fakturaen kan altid hentes som PDF i kundeområdet.',
+        ]);
     }
 
     public function quote(int $quoteId): void
@@ -42,17 +79,35 @@ class InvoiceMailService
         if (!$quote) {
             return;
         }
-        $vars = [
-            '{number}' => $quote->number,
-            '{subject}' => $quote->subject,
-            '{total}' => $this->money($quote->total, $quote->currency),
-            '{valid}' => $quote->valid_until ? \Carbon\Carbon::parse($quote->valid_until)->format('d.m.Y') : 'indtil videre',
-            '{url}' => url('/client/quotes/' . $quote->id),
-        ];
-        $this->send((int) $quote->user_id, 'Tilbud {number}: {subject}', "Vi har lavet et tilbud til dig.\n\nTilbud: {number}\nEmne: {subject}\nPris: {total}\nGælder til: {valid}\n\nSe tilbuddet, og accepter eller afvis det her:\n{url}", $vars);
+        $money = fn ($v) => $this->money($v, $quote->currency);
+        $valid = $quote->valid_until ? Carbon::parse($quote->valid_until)->locale('da')->isoFormat('D. MMMM YYYY') : null;
+        $service = QuoteService::serviceFor($quote);
+        $details = ['Tilbudsnummer' => $quote->number];
+        if ($service) {
+            $details[$service['type']] = $service['name'];
+        }
+        $details['Pris i alt'] = $money($quote->total);
+        if ($valid) {
+            $details['Gælder til'] = $valid;
+        }
+
+        $this->send((int) $quote->user_id, [
+            'subject' => 'Tilbud ' . $quote->number . ': ' . $quote->subject,
+            'preheader' => 'Vi har lavet et tilbud til dig på ' . $money($quote->total) . ($valid ? '. Gælder til ' . $valid . '.' : '.'),
+            'badge' => ['text' => 'NYT TILBUD', 'tone' => 'info'],
+            'heading' => $quote->subject,
+            'intro' => 'Vi har lavet et tilbud til dig' . ($service ? ' på ' . $service['name'] : '') . '. Se det igennem, og accepter eller afvis det i kundeområdet.',
+            'details' => $details,
+            'items' => DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->orderBy('id')->get(),
+            'total' => $money($quote->total),
+            'notes' => $quote->notes,
+            'money' => $money,
+            'button' => ['label' => 'Se tilbuddet', 'url' => url('/client/quotes/' . $quote->id)],
+            'outro' => 'Accepterer du tilbuddet, får du en faktura med det samme.' . ($valid ? ' Tilbuddet gælder til ' . $valid . '.' : ''),
+        ]);
     }
 
-    private function invoiceMail(int $invoiceId, string $subject, string $body): void
+    private function invoiceMail(int $invoiceId, callable $build): void
     {
         if (!$this->enabled()) {
             return;
@@ -61,31 +116,52 @@ class InvoiceMailService
         if (!$invoice || !empty($invoice->hidden_from_client)) {
             return;
         }
+        $date = fn ($v) => $v ? Carbon::parse($v)->locale('da')->isoFormat('D. MMMM YYYY') : null;
+        $methods = ['stripe' => 'Kort', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel betaling', 'discount' => 'Rabat'];
         $vars = [
-            '{number}' => $invoice->number,
-            '{total}' => $this->money($invoice->total, $invoice->currency),
-            '{due}' => $invoice->due_at ? \Carbon\Carbon::parse($invoice->due_at)->format('d.m.Y') : 'snarest',
-            '{paid}' => $invoice->paid_at ? \Carbon\Carbon::parse($invoice->paid_at)->format('d.m.Y') : now()->format('d.m.Y'),
-            '{url}' => url('/client/invoices/' . $invoice->id),
+            'total' => $this->money($invoice->total, $invoice->currency),
+            'due' => $date($invoice->due_at) ?? 'snarest',
+            'paid' => $date($invoice->paid_at) ?? $date(now()),
+            'method' => $methods[$invoice->payment_method] ?? null,
+            'url' => url('/client/invoices/' . $invoice->id),
         ];
-        $this->send((int) $invoice->user_id, $subject, $body, $vars);
+        $mail = $build($invoice, $vars);
+        $mail['items'] = DB::table('nodexa_invoice_items')->where('invoice_id', $invoice->id)->orderBy('id')->get();
+        $mail['total'] = $vars['total'];
+        $mail['money'] = fn ($v) => $this->money($v, $invoice->currency);
+        $this->send((int) $invoice->user_id, $mail);
     }
 
-    private function send(int $userId, string $subject, string $body, array $vars): void
+    private function send(int $userId, array $mail): void
     {
         $user = DB::table('users')->where('id', $userId)->first(['email', 'username', 'name_first', 'name_last']);
         if (!$user || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
             return;
         }
-        $name = trim($user->name_first . ' ' . $user->name_last) ?: $user->username;
-        $company = (string) config('nodexa.invoice.company', config('app.name', 'Nodexa'));
-        $subject = strtr($subject, $vars);
-        $text = 'Hej ' . $name . ",\n\n" . strtr($body, $vars) . "\n\nVenlig hilsen\n" . $company;
+        $brand = (string) config('nodexa.invoice.company', config('app.name', 'Nodexa'));
+        try {
+            $logo = app(LogoService::class)->url();
+        } catch (\Throwable) {
+            $logo = null;
+        }
+        $footer = (string) config('nodexa.invoice.footer', '');
+        $data = $mail + [
+            'brand' => $brand,
+            'logoUrl' => $logo ? (str_starts_with($logo, 'http') ? $logo : rtrim((string) config('app.url'), '/') . $logo) : null,
+            'name' => trim($user->name_first . ' ' . $user->name_last) ?: $user->username,
+            'details' => [],
+            'items' => collect(),
+            'notes' => null,
+            'button' => null,
+            'outro' => null,
+            'footer' => $footer !== '' ? $footer : $brand . ' · Du får denne mail, fordi du har en konto hos os.',
+        ];
+        $subject = $mail['subject'];
 
         try {
-            Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $text], function ($mail) use ($user, $subject) {
-                $mail->to($user->email)->subject($subject);
-                CustomerMail::tag($mail, 'billing');
+            Mail::send('emails.nodexa-billing', $data, function ($message) use ($user, $subject) {
+                $message->to($user->email)->subject($subject);
+                CustomerMail::tag($message, 'billing');
             });
         } catch (\Throwable $e) {
             Log::warning('Billing email failed', ['user_id' => $userId, 'exception' => get_class($e)]);

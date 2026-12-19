@@ -257,4 +257,13 @@ class IndependenceTest extends TestCase
         // The mail body is shown sandboxed, without scripts.
         $this->assertStringContainsString("default-src 'none'", $this->source('app/Http/Controllers/ClientExtrasController.php'));
     }
+
+    public function testQuotesCanTargetAServerTheCustomerOwns(): void
+    {
+        $service = $this->source('app/Services/Nodexa/QuoteService.php');
+        $this->assertStringContainsString("Serveren tilhører ikke den valgte kunde.", $service);
+        $this->assertStringContainsString("'emails.nodexa-billing'", $this->source('app/Services/Nodexa/InvoiceMailService.php'));
+        // Long attachment names must not widen the ticket page on phones.
+        $this->assertStringContainsString('.ticketAttachment', $this->source('resources/views/store/client/tickets/styles.blade.php'));
+    }
 }

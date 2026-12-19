@@ -85,6 +85,9 @@
                 <em>{{ $customer->email }}</em>
             </div>
             <div><span>Emne</span><strong>{{ $quote->subject }}</strong></div>
+            @if($service)
+                <div><span>{{ $service['type'] }}</span><strong><a href="{{ $service['url'] }}">{{ $service['name'] }}</a></strong></div>
+            @endif
             <div><span>Dato</span><strong>{{ $date($quote->sent_at ?? $quote->created_at) }}</strong></div>
             <div><span>Gælder til</span><strong>{{ $date($quote->valid_until) }}</strong></div>
         </div>
