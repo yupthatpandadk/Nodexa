@@ -140,11 +140,8 @@
         </fieldset>
     </form>
 
-    @if($q && in_array($q->status, ['draft', 'declined', 'expired'], true))
-        <form method="POST" action="{{ route('admin.quotes.delete', $q->id) }}" onsubmit="return confirm('Slet tilbuddet?')" style="margin-top:16px">
-            @csrf @method('DELETE')
-            <button class="nx-st-btn nx-st-btn--danger" type="submit"><i class="fa fa-trash"></i> Slet tilbud</button>
-        </form>
+    @if($q)
+        @include('admin.quotes.partials.delete', ['quote' => $q, 'full' => true])
     @endif
 </div>
 <script type="application/json" id="qt-services-data">@json((object) $services)</script>

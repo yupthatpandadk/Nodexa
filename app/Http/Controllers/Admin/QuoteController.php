@@ -117,18 +117,37 @@ class QuoteController extends Controller
         return redirect()->route('admin.quotes.edit', $quote);
     }
 
-    public function destroy(int $quote): RedirectResponse
+    /**
+     * Deletes a quote in any status. The customer no longer sees it. An invoice
+     * already created from an accepted quote is kept, because it may be paid.
+     */
+    public function destroy(Request $request, int $quote): RedirectResponse
     {
-        $deleted = DB::table('nodexa_quotes')->where('id', $quote)->whereIn('status', ['draft', 'declined', 'expired'])->delete();
-        if ($deleted) {
-            DB::table('nodexa_quote_items')->where('quote_id', $quote)->delete();
-            $this->alert->success('Tilbuddet er slettet.')->flash();
+        $row = DB::table('nodexa_quotes')->where('id', $quote)->first();
+        if (!$row) {
+            $this->alert->warning('Tilbuddet findes ikke længere.')->flash();
 
             return redirect()->route('admin.quotes');
         }
-        $this->alert->danger('Kun kladder, afviste og udløbne tilbud kan slettes.')->flash();
+        DB::transaction(function () use ($quote) {
+            DB::table('nodexa_quote_items')->where('quote_id', $quote)->delete();
+            DB::table('nodexa_quotes')->where('id', $quote)->delete();
+        });
+        app(\Pterodactyl\Services\Nodexa\NodexaEventService::class)->audit(
+            $request->user()->id, 'billing', 'quote.deleted',
+            'Tilbud ' . $row->number . ' (' . (QuoteService::STATUSES[$row->status] ?? $row->status) . ') er slettet',
+            'quote', $quote, ['user_id' => $row->user_id, 'invoice_id' => $row->invoice_id], $request
+        );
+        $this->alert->success('Tilbud ' . $row->number . ' er slettet.' . ($row->invoice_id ? ' Fakturaen, der blev oprettet fra det, findes stadig.' : ''))->flash();
 
-        return redirect()->route('admin.quotes.edit', $quote);
+        // Back to the list the admin came from (keeps search and filters).
+        $back = (string) $request->input('back', '');
+        $list = route('admin.quotes');
+        if ($back !== '' && ($back === $list || str_starts_with($back, $list . '?'))) {
+            return redirect()->to($back);
+        }
+
+        return redirect()->route('admin.quotes');
     }
 
     private function save(Request $request, ?int $quoteId): RedirectResponse

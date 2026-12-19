@@ -75,7 +75,7 @@
                             <td style="white-space:nowrap">{{ number_format((float) $q->total, 2, ',', '.') }} {{ $q->currency }}</td>
                             <td>{{ $q->valid_until ? \Carbon\Carbon::parse($q->valid_until)->format('d.m.Y') : '–' }}</td>
                             <td><span class="nx-st-badge {{ $badge[$q->status] ?? '' }}">{{ $labels[$q->status] ?? $q->status }}</span></td>
-                            <td><a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.quotes.edit', $q->id) }}">Åbn</a></td>
+                            <td style="white-space:nowrap"><a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.quotes.edit', $q->id) }}">Åbn</a> @include('admin.quotes.partials.delete', ['quote' => $q, 'full' => false])</td>
                         </tr>
                     @endforeach
                     </tbody>
