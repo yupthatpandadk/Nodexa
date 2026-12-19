@@ -13,7 +13,7 @@
     $editable = !$q || in_array($q->status, ['draft', 'sent', 'expired'], true);
     $rows = old('items', $items->map(fn ($i) => ['description' => $i->description, 'quantity' => rtrim(rtrim(number_format((float) $i->quantity, 2, '.', ''), '0'), '.'), 'unit_price' => number_format((float) $i->unit_price, 2, '.', '')])->all());
     if (count($rows) === 0) { $rows = [['description' => '', 'quantity' => '1', 'unit_price' => '']]; }
-    $customerValue = old('customer', $customer->email ?? '');
+    $customerValue = (string) old('customer', $customer->id ?? '');
 @endphp
 <div class="nx-st nx-db nx-mg">
     <div class="nx-st-head">
@@ -87,10 +87,18 @@
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-user"></i></span><div><h2>Kunde og gyldighed</h2></div></div>
                     <div class="nx-st-card-body" style="display:grid;gap:12px">
                         <div class="nx-st-field">
-                            <label for="qt-customer">Kunde</label>
-                            <input id="qt-customer" name="customer" required value="{{ $customerValue }}" placeholder="E-mail, brugernavn eller ID">
+                            <label>Kunde</label>
+                            @include('admin.quotes.partials.customer-picker', ['pickerId' => 'qt-customer', 'mode' => 'select', 'field' => 'customer', 'selected' => ctype_digit((string) $customerValue) ? $customerValue : ($customer->id ?? null)])
                             @error('customer')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
                             @if($customer && isset($customer->username))<p class="nx-st-hint"><a href="{{ route('admin.users.view', $customer->id) }}">{{ trim(($customer->name_first ?? '') . ' ' . ($customer->name_last ?? '')) ?: $customer->username }}</a></p>@endif
+                        </div>
+                        <div class="nx-st-field">
+                            <label for="qt-service">Server <span class="nx-st-opt">valgfrit</span></label>
+                            <select id="qt-service" name="service" data-selected="{{ old('service', $q && $q->service_type ? $q->service_type . ':' . $q->service_id : '') }}">
+                                <option value="">Vælg først en kunde</option>
+                            </select>
+                            <p class="nx-st-hint" id="qt-service-hint">Knyt tilbuddet til en af kundens servere, fx til en opgradering.</p>
+                            @error('service')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
                         </div>
                         <div class="nx-st-field">
                             <label for="qt-valid">Gælder til</label>
@@ -116,7 +124,44 @@
         </form>
     @endif
 </div>
+<script type="application/json" id="qt-services-data">@json((object) $services)</script>
 <script>
+(function () {
+    var services = JSON.parse(document.getElementById('qt-services-data').textContent || '{}');
+    var select = document.getElementById('qt-service');
+    var hint = document.getElementById('qt-service-hint');
+    var picker = document.getElementById('qt-customer');
+    var hidden = picker && picker.querySelector('[data-picker-value]');
+    function fill(userId) {
+        var list = (userId && services[userId]) || [];
+        var keep = select.value || select.dataset.selected || '';
+        select.innerHTML = '';
+        var none = document.createElement('option');
+        none.value = '';
+        none.textContent = !userId ? 'Vælg først en kunde' : (list.length ? 'Ingen bestemt server' : 'Kunden har ingen servere');
+        select.appendChild(none);
+        ['Gameserver', 'VPS'].forEach(function (type) {
+            var items = list.filter(function (s) { return s.type === type; });
+            if (!items.length) return;
+            var group = document.createElement('optgroup');
+            group.label = type === 'VPS' ? 'VPS' : 'Gameservere';
+            items.forEach(function (s) {
+                var o = document.createElement('option');
+                o.value = s.value; o.textContent = s.label;
+                if (s.value === keep) o.selected = true;
+                group.appendChild(o);
+            });
+            select.appendChild(group);
+        });
+        select.disabled = !userId || !list.length || select.closest('fieldset[disabled]') !== null;
+        select.dataset.selected = '';
+        hint.textContent = userId && list.length
+            ? list.length + (list.length === 1 ? ' server' : ' servere') + ' fundet. Knyt tilbuddet til en af dem, fx til en opgradering.'
+            : 'Knyt tilbuddet til en af kundens servere, fx til en opgradering.';
+    }
+    if (picker) picker.addEventListener('customer-change', function (e) { select.dataset.selected = ''; select.value = ''; fill(e.detail.id); });
+    fill(hidden && hidden.value ? hidden.value : null);
+})();
 (function () {
     var table = document.getElementById('qt-lines');
     if (!table) return;

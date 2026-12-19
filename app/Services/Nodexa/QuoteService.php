@@ -21,8 +21,9 @@ class QuoteService
     /**
      * @param array<int, array{description: string, quantity: float|int|string, unit_price: float|int|string}> $items
      */
-    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId): int
+    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null): int
     {
+        [$serviceType, $serviceId] = $this->parseService($userId, $service);
         $lines = [];
         foreach ($items as $item) {
             $description = trim((string) ($item['description'] ?? ''));
@@ -41,9 +42,11 @@ class QuoteService
             throw new RuntimeException('Tilbuddets total skal være over 0.');
         }
 
-        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId) {
+        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId) {
             $values = [
                 'user_id' => $userId,
+                'service_type' => $serviceType,
+                'service_id' => $serviceId,
                 'subject' => mb_substr($subject, 0, 160),
                 'notes' => $notes,
                 'valid_until' => $validUntil,
@@ -76,6 +79,65 @@ class QuoteService
 
             return $quoteId;
         });
+    }
+
+    /**
+     * The game servers and VPS each customer owns, for the server picker.
+     *
+     * @return array<int, list<array{value: string, label: string, type: string}>> keyed by user id
+     */
+    public static function servicesByUser(): array
+    {
+        $out = [];
+        foreach (DB::table('servers')->orderBy('name')->get(['id', 'owner_id', 'name']) as $s) {
+            $out[$s->owner_id][] = ['value' => 'server:' . $s->id, 'label' => $s->name, 'type' => 'Gameserver'];
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('nodexa_flax_services')) {
+            $vps = DB::table('nodexa_flax_services')->whereNull('terminated_at')->whereNotIn('status', ['terminated', 'cancelled'])
+                ->orderBy('hostname')->get(['id', 'user_id', 'hostname']);
+            foreach ($vps as $v) {
+                $out[$v->user_id][] = ['value' => 'vps:' . $v->id, 'label' => $v->hostname ?: 'VPS #' . $v->id, 'type' => 'VPS'];
+            }
+        }
+
+        return $out;
+    }
+
+    /** Name and Client Area link of the server a quote is for, or null. */
+    public static function serviceFor(object $quote): ?array
+    {
+        if (empty($quote->service_type) || empty($quote->service_id)) {
+            return null;
+        }
+        $name = $quote->service_type === 'vps'
+            ? DB::table('nodexa_flax_services')->where('id', $quote->service_id)->value('hostname')
+            : DB::table('servers')->where('id', $quote->service_id)->value('name');
+
+        return [
+            'type' => $quote->service_type === 'vps' ? 'VPS' : 'Gameserver',
+            'name' => $name ?: ($quote->service_type === 'vps' ? 'VPS #' : 'Server #') . $quote->service_id,
+            'url' => url('/client/services/' . $quote->service_type . '/' . $quote->service_id),
+            'admin_url' => $quote->service_type === 'server' ? url('/admin/servers/view/' . $quote->service_id) : null,
+        ];
+    }
+
+    /** @return array{0: ?string, 1: ?int} */
+    private function parseService(int $userId, ?string $service): array
+    {
+        if (!$service) {
+            return [null, null];
+        }
+        if (!preg_match('/^(server|vps):(\d+)$/', $service, $m)) {
+            throw new RuntimeException('Ugyldig server.');
+        }
+        $owned = $m[1] === 'vps'
+            ? DB::table('nodexa_flax_services')->where('id', (int) $m[2])->where('user_id', $userId)->exists()
+            : DB::table('servers')->where('id', (int) $m[2])->where('owner_id', $userId)->exists();
+        if (!$owned) {
+            throw new RuntimeException('Serveren tilhører ikke den valgte kunde.');
+        }
+
+        return [$m[1], (int) $m[2]];
     }
 
     public function send(int $quoteId): void

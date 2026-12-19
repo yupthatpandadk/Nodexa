@@ -1,6 +1,20 @@
 {
-  "latest": "1.37.0",
+  "latest": "1.38.0",
   "releases": [
+    {
+      "version": "1.38.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Tilbud: kundesøgning, valg af server og nye fakturamails",
+      "changes": [
+        "Tilbud: vælg kunden fra en liste med alle kunder, og søg på navn, e-mail eller brugernavn.",
+        "Tilbud: knyt et tilbud til en af kundens servere (gameserver eller VPS). Serveren vises på tilbuddet, i mailen og i oversigten.",
+        "Tilbudsoversigten har nu søgning på nummer, emne og kunde, og en kundeliste med genveje til kundens tilbud og et nyt tilbud.",
+        "Nyt design til mails om tilbud, nye fakturaer, påmindelser, forfaldne fakturaer og kvitteringer, med linjer, total og en tydelig knap.",
+        "Supporttickets i appen og på mobil: lange filnavne på vedhæftninger skubber ikke længere siden ud over skærmen.",
+        "Status og prioritet på tickets vises nu på dansk."
+      ]
+    },
     {
       "version": "1.37.0",
       "date": "2026-12-19",

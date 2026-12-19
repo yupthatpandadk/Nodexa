@@ -211,6 +211,7 @@ class ClientExtrasController extends Controller
             'items' => DB::table('nodexa_quote_items')->where('quote_id', $row->id)->orderBy('id')->get(),
             'company' => $this->company(),
             'customer' => $request->user(),
+            'service' => QuoteService::serviceFor($row),
         ]);
     }
 
