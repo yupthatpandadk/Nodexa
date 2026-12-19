@@ -33,6 +33,9 @@ class NodexaAutomationService
             ? $this->cancellations->processDue() : 0;
         $billing = $this->runBilling();
         $flax = Schema::hasTable('nodexa_flax_services') ? $this->flaxReseller->syncStaleServices() : 0;
+        if (Schema::hasColumn('nodexa_quotes', 'product_type')) {
+            app(QuoteService::class)->retryPaidEupQuotes();
+        }
         $quotes = Schema::hasTable('nodexa_quotes') ? app(QuoteService::class)->expire() : 0;
         $this->pruneEmailLog();
 
