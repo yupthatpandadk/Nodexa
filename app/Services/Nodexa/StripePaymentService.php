@@ -13,7 +13,12 @@ class StripePaymentService
     private const API_BASE = 'https://api.stripe.com/v1';
     private const WEBHOOK_TOLERANCE = 300;
 
-    public function __construct(private NodexaCartService $cart, private WalletService $wallet, private WalletUsagePolicy $walletPolicy)
+    public function __construct(
+        private NodexaCartService $cart,
+        private WalletService $wallet,
+        private WalletUsagePolicy $walletPolicy,
+        private InvoicePaymentService $invoicePayments,
+    )
     {
     }
 
@@ -365,7 +370,10 @@ class StripePaymentService
         );
 
         try {
-            if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
+            $invoiceId = (int) ($object['metadata']['invoice_id'] ?? 0);
+            if ($invoiceId > 0 && $checkoutId < 1) {
+                $this->handleInvoiceWebhook($type, $object, $invoiceId);
+            } elseif (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
                 if (($object['payment_status'] ?? null) === 'paid') {
                     $this->fulfillPaidSession($object);
                 } elseif ($checkoutId > 0) {
@@ -400,6 +408,197 @@ class StripePaymentService
 
             throw $exception;
         }
+    }
+
+    /**
+     * Stripe Checkout for a single invoice (renewals, add-ons). The whole
+     * invoice is paid by card; Wallet credit is used separately.
+     *
+     * @return array{url: string, paid: bool}
+     */
+    public function createInvoiceSession(int $invoiceId, int $userId): array
+    {
+        if (!$this->isEnabled()) {
+            throw new RuntimeException('Kortbetaling er ikke slået til. Kontakt support.');
+        }
+
+        $invoice = DB::table('nodexa_invoices')->where('id', $invoiceId)->where('user_id', $userId)->first();
+        if (!$invoice || (bool) ($invoice->hidden_from_client ?? false)) {
+            throw new RuntimeException('Fakturaen blev ikke fundet.');
+        }
+
+        if ($invoice->status === 'paid') {
+            return ['url' => $this->invoiceUrl($invoiceId), 'paid' => true];
+        }
+
+        if (!in_array($invoice->status, ['unpaid', 'overdue'], true)) {
+            throw new RuntimeException('Fakturaen kan ikke betales, fordi den er annulleret.');
+        }
+
+        $cents = $this->moneyToCents($invoice->total);
+        if ($cents < 250) {
+            throw new RuntimeException('Beløbet er for lille til kortbetaling. Brug Wallet-kredit eller kontakt support.');
+        }
+
+        if ($invoice->stripe_session_id) {
+            $existing = $this->retrieveSession((string) $invoice->stripe_session_id);
+
+            if (($existing['payment_status'] ?? null) === 'paid') {
+                $this->fulfillInvoiceSession($existing);
+
+                return ['url' => $this->invoiceUrl($invoiceId), 'paid' => true];
+            }
+
+            if (($existing['status'] ?? null) === 'open' && !empty($existing['url'])
+                && (int) ($existing['amount_total'] ?? 0) === $cents) {
+                return ['url' => $existing['url'], 'paid' => false];
+            }
+
+            if (($existing['status'] ?? null) === 'open') {
+                // The total changed since the session was made. Close it first.
+                $this->expireUnpaidCheckoutSession((string) $invoice->stripe_session_id);
+            }
+        }
+
+        $user = DB::table('users')->where('id', $userId)->first();
+        if (!$user) {
+            throw new RuntimeException('Kunden blev ikke fundet.');
+        }
+
+        $description = DB::table('nodexa_invoice_items')->where('invoice_id', $invoiceId)
+            ->orderBy('id')->pluck('description')->take(3)->implode(', ');
+
+        // A retry after a network error reuses the same key (and gets the same
+        // session); a new session after an expired one gets a new key.
+        $idempotencyKey = 'nodexa-invoice-' . $invoiceId . '-' . $cents . '-after-' . ($invoice->stripe_session_id ?: 'none');
+
+        $response = $this->request('POST', '/checkout/sessions', [
+            'mode' => 'payment',
+            'success_url' => $this->invoiceUrl($invoiceId) . '/stripe/success?session_id={CHECKOUT_SESSION_ID}',
+            'cancel_url' => $this->invoiceUrl($invoiceId) . '?stripe=cancelled',
+            'client_reference_id' => $invoice->number,
+            'customer_email' => $user->email,
+            'line_items[0][price_data][currency]' => strtolower($invoice->currency ?: 'DKK'),
+            'line_items[0][price_data][unit_amount]' => $cents,
+            'line_items[0][price_data][product_data][name]' => 'Faktura ' . $invoice->number,
+            'line_items[0][price_data][product_data][description]' => mb_substr($description ?: 'Nodexa hosting', 0, 500),
+            'line_items[0][quantity]' => 1,
+            'metadata[invoice_id]' => (string) $invoiceId,
+            'metadata[invoice_number]' => (string) $invoice->number,
+            'payment_intent_data[metadata][invoice_id]' => (string) $invoiceId,
+            'payment_intent_data[metadata][invoice_number]' => (string) $invoice->number,
+        ], $idempotencyKey);
+
+        if (!$response->successful()) {
+            throw new RuntimeException($this->stripeError($response));
+        }
+
+        $session = $response->json();
+        if (!is_array($session) || empty($session['id']) || empty($session['url'])) {
+            throw new RuntimeException('Stripe returnerede ikke en gyldig betalingsside. Prøv igen.');
+        }
+
+        if ((int) ($session['amount_total'] ?? 0) !== $cents) {
+            $this->expireUnpaidCheckoutSession((string) $session['id']);
+            throw new RuntimeException('Stripe-beløbet matcher ikke fakturaen. Prøv igen.');
+        }
+
+        DB::table('nodexa_invoices')->where('id', $invoiceId)->update([
+            'stripe_session_id' => $session['id'],
+            'updated_at' => now(),
+        ]);
+
+        return ['url' => $session['url'], 'paid' => false];
+    }
+
+    /** Called when the customer comes back from Stripe. */
+    public function confirmInvoiceSession(int $invoiceId, int $userId, string $sessionId): array
+    {
+        $invoice = DB::table('nodexa_invoices')->where('id', $invoiceId)->where('user_id', $userId)->first();
+        if (!$invoice || !$invoice->stripe_session_id || !hash_equals((string) $invoice->stripe_session_id, $sessionId)) {
+            throw new RuntimeException('Betalingen matcher ikke denne faktura.');
+        }
+
+        $session = $this->retrieveSession($sessionId);
+        if (($session['payment_status'] ?? null) !== 'paid') {
+            return ['paid' => false, 'message' => 'Stripe har endnu ikke bekræftet betalingen. Den registreres automatisk, når den er gennemført.'];
+        }
+
+        $result = $this->fulfillInvoiceSession($session);
+
+        return ['paid' => true, 'message' => 'Tak! Fakturaen er betalt.', 'warning' => $result['warning'] ?? null];
+    }
+
+    private function handleInvoiceWebhook(string $type, array $object, int $invoiceId): void
+    {
+        if (in_array($type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)) {
+            if (($object['payment_status'] ?? null) === 'paid') {
+                $this->fulfillInvoiceSession($object);
+            }
+
+            return;
+        }
+
+        if (in_array($type, ['checkout.session.expired', 'checkout.session.async_payment_failed'], true)) {
+            $sessionId = (string) ($object['id'] ?? '');
+            DB::table('nodexa_invoices')->where('id', $invoiceId)
+                ->where('stripe_session_id', $sessionId)
+                ->whereIn('status', ['unpaid', 'overdue'])
+                ->update(['stripe_session_id' => null, 'updated_at' => now()]);
+        }
+    }
+
+    private function fulfillInvoiceSession(array $session): array
+    {
+        $invoiceId = (int) ($session['metadata']['invoice_id'] ?? 0);
+        $invoice = $invoiceId > 0 ? DB::table('nodexa_invoices')->where('id', $invoiceId)->first() : null;
+        if (!$invoice) {
+            throw new RuntimeException('Stripe-betalingens faktura findes ikke.');
+        }
+
+        if (($session['payment_status'] ?? null) !== 'paid') {
+            throw new RuntimeException('Stripe-betalingen er ikke gennemført.');
+        }
+
+        $paidCents = (int) ($session['amount_total'] ?? 0);
+        $currency = strtoupper((string) ($session['currency'] ?? ''));
+        if ($paidCents !== $this->moneyToCents($invoice->total) || $currency !== strtoupper((string) $invoice->currency)) {
+            throw new RuntimeException('Stripe-beløbet matcher ikke faktura ' . $invoice->number . '.');
+        }
+
+        $reference = (string) ($session['payment_intent'] ?? $session['id'] ?? '');
+
+        if ($invoice->status === 'paid') {
+            if ($invoice->payment_method !== 'stripe' || ($invoice->payment_reference && $invoice->payment_reference !== $reference)) {
+                // Paid twice (for example Wallet and card at the same time).
+                // Never lose the payment: tell an admin to refund the card.
+                report(new RuntimeException('Faktura ' . $invoice->number . ' er betalt to gange. Stripe-betaling ' . $reference . ' skal refunderes.'));
+                DB::table('nodexa_audit_logs')->insert([
+                    'user_id' => null,
+                    'area' => 'billing',
+                    'action' => 'invoice.double_payment',
+                    'target_type' => 'invoice',
+                    'target_id' => (string) $invoice->id,
+                    'description' => 'Faktura ' . $invoice->number . ' blev også betalt med kort (' . $reference . '). Refundér kortbetalingen i Stripe.',
+                    'created_at' => now(),
+                ]);
+            }
+
+            return ['paid' => true, 'warning' => null];
+        }
+
+        DB::table('nodexa_invoices')->where('id', $invoiceId)->update([
+            'stripe_session_id' => $session['id'] ?? $invoice->stripe_session_id,
+            'stripe_payment_intent_id' => $session['payment_intent'] ?? null,
+            'updated_at' => now(),
+        ]);
+
+        return $this->invoicePayments->markPaid($invoiceId, 'stripe', $reference !== '' ? $reference : null);
+    }
+
+    private function invoiceUrl(int $invoiceId): string
+    {
+        return rtrim((string) config('app.url'), '/') . '/client/invoices/' . $invoiceId;
     }
 
     private function fulfillPaidSession(array $session): array

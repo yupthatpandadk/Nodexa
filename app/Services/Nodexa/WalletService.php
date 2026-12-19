@@ -280,6 +280,81 @@ class WalletService
         }, 3);
     }
 
+    /**
+     * Debit the full invoice total from the customer's Wallet. Locks the
+     * invoice so it can't be paid twice at the same time, and is idempotent:
+     * a retry after a failure never debits a second time.
+     *
+     * Returns the Wallet reference to store as the invoice payment reference.
+     * The caller marks the invoice paid (InvoicePaymentService).
+     */
+    public function debitInvoice(int $invoiceId, int $userId): string
+    {
+        $reference = 'wallet-invoice-' . $invoiceId;
+
+        DB::transaction(function () use ($invoiceId, $userId, $reference) {
+            $invoice = DB::table('nodexa_invoices')
+                ->where('id', $invoiceId)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$invoice || (bool) ($invoice->hidden_from_client ?? false)) {
+                throw new RuntimeException('Fakturaen blev ikke fundet.');
+            }
+
+            $amount = (int) round((float) $invoice->total * 100);
+            $previous = DB::table('nodexa_wallet_transactions')->where('idempotency_key', $reference)->first();
+            if ($previous) {
+                if ((int) $previous->user_id !== $userId || (int) $previous->amount_cents !== -$amount) {
+                    throw new RuntimeException('Wallet-transaktionen kan ikke matches med fakturaen.');
+                }
+
+                return; // Already debited; the caller finishes marking it paid.
+            }
+
+            if (!in_array($invoice->status, ['unpaid', 'overdue'], true)) {
+                throw new RuntimeException('Fakturaen er allerede betalt eller annulleret.');
+            }
+
+            if ($amount <= 0 || strtoupper((string) $invoice->currency) !== 'DKK') {
+                throw new RuntimeException('Wallet kan kun betale positive beløb i DKK.');
+            }
+
+            $serviceType = $invoice->subscription_id
+                ? DB::table('nodexa_subscriptions')->where('id', $invoice->subscription_id)->value('service_type')
+                : null;
+            if ($serviceType === 'flax_vps' && !$this->policy->allowsVps()) {
+                throw new RuntimeException('Wallet-kredit kan ikke bruges til VPS. Betal fakturaen med kort.');
+            }
+
+            $wallet = $this->walletForUpdate($userId);
+            if ((int) $wallet->balance_cents < $amount) {
+                throw new RuntimeException('Der er ikke nok kredit på din Wallet til at betale fakturaen.');
+            }
+
+            $this->post($wallet, -$amount, 'wallet_payment', $reference,
+                'Betaling af faktura ' . $invoice->number, $userId, 'invoice', $invoiceId);
+        }, 3);
+
+        return $reference;
+    }
+
+    /**
+     * Give back a Wallet debit for an invoice that turned out to be paid
+     * another way at the same moment (for example by card).
+     */
+    public function refundInvoiceDebit(int $invoiceId, int $userId): void
+    {
+        $debit = DB::table('nodexa_wallet_transactions')->where('idempotency_key', 'wallet-invoice-' . $invoiceId)->first();
+        if (!$debit || (int) $debit->user_id !== $userId) {
+            return;
+        }
+
+        $this->credit($userId, -(int) $debit->amount_cents, 'refund_credit', 'wallet-invoice-refund-' . $invoiceId,
+            'Tilbageført: fakturaen var allerede betalt', null, 'invoice', $invoiceId);
+    }
+
     private function walletForUpdate(int $userId): object
     {
         if ($userId < 1 || !DB::table('users')->where('id', $userId)->exists()) {

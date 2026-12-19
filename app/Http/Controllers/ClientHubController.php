@@ -266,7 +266,7 @@ class ClientHubController extends Controller
             'Add-on afventer betaling',
             $addon->name . ' er klar på faktura ' . $number . '.',
             'billing',
-            '/client/billing'
+            '/client/invoices/' . $invoiceId
         );
         $this->events->emit('addon.ordered', [
             'addon_id' => $addon->id,

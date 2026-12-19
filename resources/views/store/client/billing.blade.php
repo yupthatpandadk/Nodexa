@@ -43,12 +43,17 @@
 
     <div class="clientSection" id="fakturaer">
         <div class="sectionTitleRow"><div><div class="miniLabel">INVOICES</div><h2>Fakturaer</h2></div></div>
-        @forelse($invoices as $invoice)
-        <div class="clientRow" id="faktura-{{ $invoice->id }}">
-            <div><div class="miniLabel">{{$invoice->number}}</div><h3>{{number_format($invoice->total,2,',','.')}} {{$invoice->currency}}</h3><p>Oprettet {{\Carbon\Carbon::parse($invoice->created_at)->format('d.m.Y')}} · Forfalder {{$invoice->due_at ? \Carbon\Carbon::parse($invoice->due_at)->format('d.m.Y') : '—'}}@if((float)($invoice->discount ?? 0)>0) · <span class="discountInline">Rabat -{{number_format($invoice->discount,2,',','.')}} {{$invoice->currency}}</span>@endif</p></div>
-            <div style="display:flex;gap:8px;align-items:center"><span class="statusBadge {{$invoice->status==='paid'?'good':($invoice->status==='overdue'?'bad':'warn')}}">{{strtoupper($invoice->status)}}</span></div>
+        <div class="notice" style="display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap">
+            <span>
+                @php($openInvoices = $invoices->whereIn('status', ['unpaid', 'overdue']))
+                @if($openInvoices->isNotEmpty())
+                    Du har {{ $openInvoices->count() }} {{ $openInvoices->count() === 1 ? 'ubetalt faktura' : 'ubetalte fakturaer' }}. Se og betal dem med kort eller kredit.
+                @else
+                    Alle dine fakturaer er betalt. Se dem, og download dem som PDF.
+                @endif
+            </span>
+            <a class="btn primary" href="{{ route('store.client.invoices', $openInvoices->isNotEmpty() ? ['status' => 'unpaid'] : []) }}">Gå til fakturaer →</a>
         </div>
-        @empty<div class="notice">Ingen fakturaer endnu.</div>@endforelse
     </div>
 
     <div class="clientSection" id="abonnementer">

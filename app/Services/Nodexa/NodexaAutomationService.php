@@ -374,7 +374,7 @@ class NodexaAutomationService
             }
 
             $this->events->notify($issued['user_id'], 'Ny faktura ' . $issued['number'],
-                $issued['notification'], 'billing', '/client/billing');
+                $issued['notification'], 'billing', '/client/invoices/' . $issued['event']['invoice_id']);
             $this->events->emit('invoice.created', $issued['event'], $issued['user_id']);
             $created++;
         }
@@ -392,7 +392,7 @@ class NodexaAutomationService
                 'Betalingspåmindelse ' . $invoice->number,
                 'Fakturaen på ' . number_format((float) $invoice->total, 2, ',', '.') . ' ' . $invoice->currency . ' forfalder snart.',
                 'billing',
-                '/client/billing'
+                '/client/invoices/' . $invoice->id
             );
 
             DB::table('nodexa_invoices')->where('id', $invoice->id)->update([
@@ -424,7 +424,7 @@ class NodexaAutomationService
                 'Faktura forfalden ' . $invoice->number,
                 'Fakturaen er forfalden. Tilknyttede services kan blive suspenderet, indtil betalingen er registreret.',
                 'warning',
-                '/client/billing'
+                '/client/invoices/' . $invoice->id
             );
 
             $subscription = $invoice->subscription_id

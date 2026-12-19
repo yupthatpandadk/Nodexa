@@ -8,26 +8,18 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Pterodactyl\Http\Controllers\Controller;
-use Pterodactyl\Models\Server;
 use Pterodactyl\Models\StoreOrder;
-use Pterodactyl\Services\Nodexa\CfxEupService;
-use Pterodactyl\Services\Nodexa\FlaxResellerService;
+use Pterodactyl\Services\Nodexa\InvoicePaymentService;
 use Pterodactyl\Services\Nodexa\NodexaAutomationService;
 use Pterodactyl\Services\Nodexa\NodexaCartService;
 use Pterodactyl\Services\Nodexa\OrderRemovalService;
 use Pterodactyl\Services\Nodexa\NodexaEventService;
-use Pterodactyl\Services\Servers\BuildModificationService;
-use Pterodactyl\Services\Servers\SuspensionService;
 
 class OperationsController extends Controller
 {
     public function __construct(
         private NodexaEventService $events,
         private NodexaAutomationService $automation,
-        private BuildModificationService $builds,
-        private SuspensionService $suspension,
-        private CfxEupService $cfxEup,
-        private FlaxResellerService $flaxReseller,
         private NodexaCartService $cart,
         private OrderRemovalService $removal,
     ) {
@@ -383,7 +375,7 @@ class OperationsController extends Controller
         return back()->with('success', 'Den samlede ordre er markeret som betalt, og alle varer er behandlet.');
     }
 
-    public function markInvoicePaid(Request $request, int $invoice): RedirectResponse
+    public function markInvoicePaid(Request $request, int $invoice, InvoicePaymentService $payments): RedirectResponse
     {
         $row = DB::table('nodexa_invoices')->where('id', $invoice)->first();
         abort_unless($row, 404);
@@ -392,119 +384,21 @@ class OperationsController extends Controller
             return back()->with('success', 'Fakturaen er allerede betalt.');
         }
 
-        if (!in_array($row->status, ['unpaid', 'overdue'], true)) {
-            return back()->withErrors([
-                'billing' => 'Kun ubetalte eller forfaldne fakturaer kan markeres betalt.',
-            ]);
+        try {
+            $result = $payments->markPaid(
+                $invoice,
+                (string) $request->input('payment_method', 'manual'),
+                (string) $request->input('payment_reference', '')
+            );
+        } catch (\RuntimeException $exception) {
+            return back()->withErrors(['billing' => $exception->getMessage()]);
         }
 
-        $updated = DB::table('nodexa_invoices')->where('id', $invoice)
-            ->whereIn('status', ['unpaid', 'overdue'])
-            ->update([
-                'status' => 'paid',
-                'paid_at' => now(),
-                'payment_method' => $request->input('payment_method', 'manual'),
-                'payment_reference' => trim((string) $request->input('payment_reference')) ?: null,
-                'updated_at' => now(),
-            ]);
-
-        if ($updated === 0) {
-            return back()->withErrors(['billing' => 'Fakturaens status er ændret. Genindlæs siden og kontrollér fakturaen.']);
-        }
-
-        $pendingAddons = DB::table('nodexa_service_addons')->where('invoice_id', $invoice)->where('status', 'pending')->get();
-        foreach ($pendingAddons as $serviceAddon) {
-            $addon = DB::table('nodexa_store_addons')->where('id', $serviceAddon->addon_id)->first();
-            $server = Server::query()->find($serviceAddon->server_id);
-
-            if ($addon && $server) {
-                $this->builds->handle($server, [
-                    'memory' => $server->memory + (int) $addon->memory_delta,
-                    'swap' => $server->swap,
-                    'io' => $server->io,
-                    'cpu' => $server->cpu + (int) $addon->cpu_delta,
-                    'threads' => $server->threads,
-                    'disk' => $server->disk + (int) $addon->disk_delta,
-                    'allocation_id' => $server->allocation_id,
-                    'database_limit' => $server->database_limit,
-                    'allocation_limit' => $server->allocation_limit,
-                    'backup_limit' => $server->backup_limit + (int) $addon->backup_delta,
-                    'oom_disabled' => $server->oom_disabled,
-                ]);
-
-                DB::table('nodexa_service_addons')->where('id', $serviceAddon->id)->update([
-                    'status' => 'active',
-                    'started_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                $subscription = DB::table('nodexa_subscriptions')
-                    ->where('server_id', $server->id)
-                    ->where('status', 'active')
-                    ->orderByDesc('id')
-                    ->first();
-
-                if ($subscription) {
-                    DB::table('nodexa_subscriptions')->where('id', $subscription->id)->update([
-                        'amount' => (float) $subscription->amount + (float) $addon->price_monthly,
-                        'updated_at' => now(),
-                    ]);
-                }
-            }
-        }
-
-        if ($row->subscription_id) {
-            $subscription = DB::table('nodexa_subscriptions')->where('id', $row->subscription_id)->first();
-            $hasOverdue = $subscription
-                ? DB::table('nodexa_invoices')
-                    ->where('subscription_id', $subscription->id)
-                    ->where('status', 'overdue')
-                    ->where('id', '!=', $invoice)
-                    ->exists()
-                : false;
-
-            if ($subscription?->server_id) {
-                $server = Server::query()->find($subscription->server_id);
-
-                $canReactivate = $subscription && in_array($subscription->status, ['active', 'cancel_pending'], true)
-                    && ($subscription->status !== 'cancel_pending'
-                        || ($subscription->cancel_at && \Carbon\Carbon::parse($subscription->cancel_at)->isFuture()));
-
-                if ($server && $server->isSuspended() && !$hasOverdue && $canReactivate) {
-                    try {
-                        $this->suspension->toggle($server, SuspensionService::ACTION_UNSUSPEND);
-                    } catch (\Throwable $exception) {
-                        report($exception);
-                    }
-                }
-            }
-
-            if (($subscription->service_type ?? null) === 'cfx_eup' && !$hasOverdue) {
-                try {
-                    $this->cfxEup->activateInvoice($invoice);
-                } catch (\Throwable $exception) {
-                    report($exception);
-                }
-            }
-
-            if (($subscription->service_type ?? null) === 'flax_vps') {
-                try {
-                    // FlaxResellerService is idempotent per invoice. The first
-                    // paid invoice provisions the VPS; recurring invoices call
-                    // the upstream extend action.
-                    $this->flaxReseller->activateInvoice($invoice);
-                } catch (\Throwable $exception) {
-                    report($exception);
-                    return back()->withErrors([
-                        'billing' => 'Fakturaen er registreret som betalt, men Flax VPS-handlingen fejlede: ' . $exception->getMessage(),
-                    ]);
-                }
-            }
-        }
-
-        $this->events->notify($row->user_id, 'Faktura betalt', 'Faktura ' . $row->number . ' er registreret som betalt.', 'billing', '/client/billing');
-        $this->events->emit('invoice.paid', ['invoice_id' => $invoice, 'number' => $row->number], $row->user_id);
         $this->events->audit($request->user()->id, 'billing', 'invoice.paid', $row->number, 'invoice', $invoice, [], $request);
+
+        if ($result['warning']) {
+            return back()->withErrors(['billing' => $result['warning']]);
+        }
 
         return back()->with('success', 'Fakturaen er markeret som betalt.');
     }

@@ -222,4 +222,18 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString("name('store.client.services')", $routes);
         $this->assertStringContainsString("name('store.client.services.show')", $routes);
     }
+
+    public function testCustomersCanPayInvoicesOnlineAndAllPathsShareOnePaymentService(): void
+    {
+        $routes = $this->source('routes/storefront.php');
+        foreach (['store.client.invoices', 'store.client.invoices.show', 'store.client.invoices.pdf', 'store.client.invoices.pay.wallet', 'store.client.invoices.pay.card', 'store.client.invoices.stripe.success'] as $name) {
+            $this->assertStringContainsString("name('" . $name . "')", $routes, $name);
+        }
+        // Admin, Wallet and Stripe all mark invoices paid the same way.
+        $this->assertStringContainsString('InvoicePaymentService $payments', $this->source('app/Http/Controllers/Admin/OperationsController.php'));
+        $this->assertStringContainsString('$this->invoicePayments->markPaid(', $this->source('app/Services/Nodexa/StripePaymentService.php'));
+        $this->assertStringContainsString('$this->payments->markPaid(', $this->source('app/Services/Nodexa/InvoiceCheckoutService.php'));
+        // Cart-checkout invoices are paid from the order page.
+        $this->assertStringContainsString('Betal den fra ordresiden', $this->source('app/Services/Nodexa/InvoiceCheckoutService.php'));
+    }
 }

@@ -33,7 +33,7 @@
     ];
     $shortcuts = [
         ['cloud', 'Bestil VPS', route('store.vps')],
-        ['invoice', 'Se fakturaer', route('store.client.billing') . '#fakturaer'],
+        ['invoice', 'Se fakturaer', route('store.client.invoices')],
         ['support', 'Opret ticket', route('store.client.tickets.create')],
         ['profile', 'Min profil', route('store.client.profile')],
     ];
@@ -130,13 +130,13 @@
                 <section class="nd-panel nd-invoices" id="client-invoices" aria-labelledby="client-invoices-title">
                     <div class="nd-panel-heading">
                         <h2 id="client-invoices-title">Ubetalte fakturaer</h2>
-                        <a href="{{ route('store.client.billing') }}#fakturaer">Se alle</a>
+                        <a href="{{ route('store.client.invoices', ['status' => 'unpaid']) }}">Se alle</a>
                     </div>
                     @if($unpaidInvoices->isNotEmpty())
                         <ul class="nd-rows">
                             @foreach($unpaidInvoices as $invoice)
                                 <li>
-                                    <a class="nd-row nd-invoice-row" href="{{ route('store.client.billing') }}#faktura-{{ $invoice->id }}">
+                                    <a class="nd-row nd-invoice-row" href="{{ route('store.client.invoices.show', $invoice->id) }}">
                                         <span class="nd-row-copy">
                                             <strong>{{ $invoice->number }}</strong>
                                             @if($invoice->due_at)<small>{{ $invoice->status === 'overdue' ? 'Forfaldt' : 'Forfalder' }} {{ $date($invoice->due_at) }}</small>@endif
