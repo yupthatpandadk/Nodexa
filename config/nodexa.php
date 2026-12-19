@@ -23,7 +23,11 @@ return [
      * Invoices in the Client Area and as PDF. Use \n for line breaks, e.g.
      * NODEXA_INVOICE_PAY_TO="Nodexa ApS\nGade 1, 1000 København\nCVR 12345678"
      */
+    // Days the Client Area email history is kept. 0 keeps it forever.
+    'email_log_days' => (int) env('NODEXA_EMAIL_LOG_DAYS', 365),
+
     'invoice' => [
+        'emails' => (bool) env('NODEXA_INVOICE_EMAILS', true),
         'company' => env('NODEXA_INVOICE_COMPANY', env('APP_NAME', 'Nodexa')),
         'pay_to' => str_replace('\\n', "\n", (string) env('NODEXA_INVOICE_PAY_TO', '')),
         'footer' => str_replace('\\n', "\n", (string) env('NODEXA_INVOICE_FOOTER', '')),

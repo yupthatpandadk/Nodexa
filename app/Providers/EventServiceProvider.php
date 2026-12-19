@@ -13,6 +13,7 @@ use Pterodactyl\Listeners\TwoFactorListener;
 use Pterodactyl\Listeners\RevocationListener;
 use Pterodactyl\Observers\EggVariableObserver;
 use Pterodactyl\Listeners\AuthenticationListener;
+use Pterodactyl\Listeners\CustomerMailListener;
 use Pterodactyl\Events\Server\Installed as ServerInstalledEvent;
 use Pterodactyl\Notifications\ServerInstalled as ServerInstalledNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -30,6 +31,7 @@ class EventServiceProvider extends ServiceProvider
         AuthenticationListener::class,
         RevocationListener::class,
         TwoFactorListener::class,
+        CustomerMailListener::class,
     ];
 
     protected static $shouldDiscoverEvents = false;

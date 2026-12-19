@@ -34,6 +34,7 @@ class TicketNotificationService
         try {
             Mail::send('emails.nodexa-message', ['recipient' => $user->name ?: $user->username, 'body' => $body], function ($mail) use ($user, $subject, $replyTo) {
                 $mail->to($user->email)->subject($subject);
+                \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'support');
                 if ($replyTo) {
                     $mail->replyTo($replyTo, 'Nodexa Support');
                 }

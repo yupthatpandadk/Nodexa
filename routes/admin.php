@@ -378,3 +378,23 @@ Route::group(['prefix' => 'nests'], function () {
     Route::delete('/egg/{egg:id}', [Admin\Nests\EggController::class, 'destroy']);
     Route::delete('/egg/{egg:id}/variables/{variable:id}', [Admin\Nests\EggVariableController::class, 'destroy']);
 });
+
+/*
+|--------------------------------------------------------------------------
+| Client Area: announcements and quotes
+|--------------------------------------------------------------------------
+*/
+Route::get('/announcements', [Admin\AnnouncementController::class, 'index'])->name('admin.announcements');
+Route::get('/announcements/new', [Admin\AnnouncementController::class, 'create'])->name('admin.announcements.create');
+Route::post('/announcements', [Admin\AnnouncementController::class, 'store'])->name('admin.announcements.store');
+Route::get('/announcements/{announcement}', [Admin\AnnouncementController::class, 'edit'])->whereNumber('announcement')->name('admin.announcements.edit');
+Route::patch('/announcements/{announcement}', [Admin\AnnouncementController::class, 'update'])->whereNumber('announcement')->name('admin.announcements.update');
+Route::delete('/announcements/{announcement}', [Admin\AnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('admin.announcements.delete');
+
+Route::get('/quotes', [Admin\QuoteController::class, 'index'])->name('admin.quotes');
+Route::get('/quotes/new', [Admin\QuoteController::class, 'create'])->name('admin.quotes.create');
+Route::post('/quotes', [Admin\QuoteController::class, 'store'])->name('admin.quotes.store');
+Route::get('/quotes/{quote}', [Admin\QuoteController::class, 'edit'])->whereNumber('quote')->name('admin.quotes.edit');
+Route::patch('/quotes/{quote}', [Admin\QuoteController::class, 'update'])->whereNumber('quote')->name('admin.quotes.update');
+Route::post('/quotes/{quote}/send', [Admin\QuoteController::class, 'send'])->whereNumber('quote')->name('admin.quotes.send');
+Route::delete('/quotes/{quote}', [Admin\QuoteController::class, 'destroy'])->whereNumber('quote')->name('admin.quotes.delete');

@@ -75,6 +75,7 @@ class MailCenterController extends Controller
 
         Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user) {
             $mail->to($user->email)->subject('Welcome to Nodexa');
+            \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'general');
         });
 
         return redirect()->to(self::page('resend'))->with('success', 'Welcome email resent to ' . $user->email . '.');
@@ -91,6 +92,7 @@ class MailCenterController extends Controller
 
         Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user, $server) {
             $mail->to($user->email)->subject('Your Nodexa server is ready: ' . $server->name);
+            \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'services');
         });
 
         return redirect()->to(self::page('resend'))->with('success', 'Server assignment email resent to ' . $user->email . '.');
@@ -145,6 +147,7 @@ class MailCenterController extends Controller
 
             Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user, $data) {
                 $mail->to($user->email)->subject($data['subject']);
+                \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'general');
             });
             $sent++;
         }

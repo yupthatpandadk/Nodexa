@@ -268,6 +268,7 @@ class ClientHubController extends Controller
             'billing',
             '/client/invoices/' . $invoiceId
         );
+        app(\Pterodactyl\Services\Nodexa\InvoiceMailService::class)->created((int) $invoiceId);
         $this->events->emit('addon.ordered', [
             'addon_id' => $addon->id,
             'server_id' => $server->id,

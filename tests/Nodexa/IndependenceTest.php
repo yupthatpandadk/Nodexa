@@ -236,4 +236,25 @@ class IndependenceTest extends TestCase
         // Cart-checkout invoices are paid from the order page.
         $this->assertStringContainsString('Betal den fra ordresiden', $this->source('app/Services/Nodexa/InvoiceCheckoutService.php'));
     }
+
+    public function testClientAreaExtrasAreWiredUp(): void
+    {
+        $routes = $this->source('routes/storefront.php');
+        foreach (['store.client.announcements', 'store.client.emails', 'store.client.emails.body', 'store.client.contacts', 'store.client.quotes', 'store.client.quotes.accept', 'store.client.quotes.decline', 'store.client.quotes.pdf'] as $name) {
+            $this->assertStringContainsString("name('" . $name . "')", $routes, $name);
+        }
+        $admin = $this->source('routes/admin.php');
+        $this->assertStringContainsString("name('admin.announcements')", $admin);
+        $this->assertStringContainsString("name('admin.quotes')", $admin);
+        // Delegated admins are checked against a permission for both areas.
+        $permissions = $this->source('app/Http/Middleware/AdminPermission.php');
+        $this->assertStringContainsString("'announcements' => 'announcements'", $permissions);
+        $this->assertStringContainsString("'quotes' => 'store'", $permissions);
+        // Email history and contact copies hook into every outgoing mail.
+        $this->assertStringContainsString('CustomerMailListener::class', $this->source('app/Providers/EventServiceProvider.php'));
+        // Mails with passwords are tagged sensitive: hidden and never copied.
+        $this->assertStringContainsString('CustomerMail::tag($message, \'services\', true)', $this->source('app/Services/Nodexa/VpsDeliveryMailService.php'));
+        // The mail body is shown sandboxed, without scripts.
+        $this->assertStringContainsString("default-src 'none'", $this->source('app/Http/Controllers/ClientExtrasController.php'));
+    }
 }

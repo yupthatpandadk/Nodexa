@@ -74,6 +74,7 @@ class InvoicePaymentService
 
         $this->events->notify($row->user_id, 'Faktura betalt', 'Faktura ' . $row->number . ' er registreret som betalt.', 'billing', '/client/invoices/' . $invoiceId);
         $this->events->emit('invoice.paid', ['invoice_id' => $invoiceId, 'number' => $row->number, 'method' => $method], $row->user_id);
+        app(InvoiceMailService::class)->paid($invoiceId);
 
         return ['paid' => true, 'already_paid' => false, 'warning' => $warning];
     }

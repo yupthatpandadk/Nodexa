@@ -33,8 +33,19 @@ class NodexaAutomationService
             ? $this->cancellations->processDue() : 0;
         $billing = $this->runBilling();
         $flax = Schema::hasTable('nodexa_flax_services') ? $this->flaxReseller->syncStaleServices() : 0;
+        $quotes = Schema::hasTable('nodexa_quotes') ? app(QuoteService::class)->expire() : 0;
+        $this->pruneEmailLog();
 
-        return compact('health', 'backups', 'billing', 'flax', 'cancelled');
+        return compact('health', 'backups', 'billing', 'flax', 'cancelled', 'quotes');
+    }
+
+    /** Email history is kept for NODEXA_EMAIL_LOG_DAYS days (default 365). */
+    private function pruneEmailLog(): void
+    {
+        $days = (int) config('nodexa.email_log_days', 365);
+        if ($days > 0 && Schema::hasTable('nodexa_email_logs')) {
+            DB::table('nodexa_email_logs')->where('sent_at', '<', now()->subDays($days))->limit(1000)->delete();
+        }
     }
 
     public function runHealthChecks(): int
@@ -376,6 +387,7 @@ class NodexaAutomationService
             $this->events->notify($issued['user_id'], 'Ny faktura ' . $issued['number'],
                 $issued['notification'], 'billing', '/client/invoices/' . $issued['event']['invoice_id']);
             $this->events->emit('invoice.created', $issued['event'], $issued['user_id']);
+            app(InvoiceMailService::class)->created((int) $issued['event']['invoice_id']);
             $created++;
         }
         $reminders = DB::table('nodexa_invoices')
@@ -399,6 +411,7 @@ class NodexaAutomationService
                 'reminder_sent_at' => now(),
                 'updated_at' => now(),
             ]);
+            app(InvoiceMailService::class)->reminder((int) $invoice->id);
         }
 
         $overdue = DB::table('nodexa_invoices')
@@ -426,6 +439,7 @@ class NodexaAutomationService
                 'warning',
                 '/client/invoices/' . $invoice->id
             );
+            app(InvoiceMailService::class)->overdue((int) $invoice->id);
 
             $subscription = $invoice->subscription_id
                 ? DB::table('nodexa_subscriptions')->where('id', $invoice->subscription_id)->first()

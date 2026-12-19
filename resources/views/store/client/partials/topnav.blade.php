@@ -27,7 +27,7 @@
             ['chat', 'Mine tickets', route('store.client.tickets')],
             ['plus', 'Opret ticket', route('store.client.tickets.create')],
             null,
-            $nwHas('store.client.announcements') ? ['megaphone', 'Nyheder', route('store.client.announcements')] : false,
+            $nwHas('store.client.announcements') ? ['megaphone', 'Meddelelser', route('store.client.announcements')] : false,
             ['globe', 'Vidensbase', route('knowledgebase.index')],
             ['activity', 'Driftsstatus', route('store.status')],
         ], fn ($item) => $item !== false))],

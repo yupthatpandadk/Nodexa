@@ -120,6 +120,9 @@ class StorefrontController extends Controller
             'recentTickets' => $tickets->orderByDesc('last_reply_at')->orderByDesc('id')->limit(4)->get(['id', 'ticket_number', 'subject', 'status', 'last_reply_at']),
             'walletBalanceCents' => $wallet->balanceCents($user->id),
             'incidents' => $incidents,
+            'announcements' => \Pterodactyl\Http\Controllers\ClientExtrasController::publishedAnnouncements()
+                ->orderByDesc('pinned')->orderByDesc('published_at')->limit(3)->get(['id', 'title', 'pinned', 'published_at']),
+            'pendingQuoteCount' => DB::table('nodexa_quotes')->where('user_id', $user->id)->where('status', 'sent')->count(),
             'user' => $user,
         ]);
     }

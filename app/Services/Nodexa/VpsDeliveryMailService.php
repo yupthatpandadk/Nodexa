@@ -120,6 +120,7 @@ final class VpsDeliveryMailService
                 'logoUrl' => $logoUrl,
             ], function ($message) use ($owner, $subject) {
                 $message->to($owner->email)->subject($subject);
+                CustomerMail::tag($message, 'services', true);
             });
 
             Log::info('VPS delivery mail submitted to SMTP', ['service_id' => $serviceId]);
@@ -166,6 +167,7 @@ final class VpsDeliveryMailService
 
             Mail::mailer('smtp')->send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($message) use ($owner, $subject) {
                 $message->to($owner->email)->subject($subject);
+                CustomerMail::tag($message, 'services', true);
             });
         } catch (\Throwable) {
             // Do not change the reset result or log SMTP exception contents.

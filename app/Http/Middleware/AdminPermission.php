@@ -27,6 +27,8 @@ class AdminPermission
         'roles' => 'roles',
         'site-access' => 'site_access',
         'knowledgebase' => 'knowledgebase',
+        'announcements' => 'announcements',
+        'quotes' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',
