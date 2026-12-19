@@ -10,7 +10,10 @@ use Illuminate\Support\Facades\Process;
 
 class RunHooksCommand extends Command
 {
-    protected $signature = 'p:environment:addons:run-hooks
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:environment:addons:run-hooks'];
+
+    protected $signature = 'nodexa:environment:addons:run-hooks
                             {event : The lifecycle event to run hooks for (e.g. post-install).}';
 
     protected $description = 'Execute addon lifecycle hook scripts for the given event.';

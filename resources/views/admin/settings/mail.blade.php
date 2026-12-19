@@ -257,7 +257,7 @@
             @if($disabled)
                 <div class="nx-st-alert nx-st-alert--warn">
                     <i class="fa fa-exclamation-triangle"></i>
-                    <p><strong>Panelet bruger ikke SMTP.</strong> Kør <code>php artisan p:environment:mail</code> eller sæt <code>MAIL_MAILER=smtp</code> i <code>.env</code> for at styre mailserveren her.</p>
+                    <p><strong>Panelet bruger ikke SMTP.</strong> Kør <code>php artisan nodexa:environment:mail</code> eller sæt <code>MAIL_MAILER=smtp</code> i <code>.env</code> for at styre mailserveren her.</p>
                 </div>
             @else
                 <form id="nx-smtp-form" class="nx-st-stack" onsubmit="return false">

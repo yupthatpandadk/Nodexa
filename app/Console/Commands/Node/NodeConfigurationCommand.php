@@ -7,7 +7,10 @@ use Illuminate\Console\Command;
 
 class NodeConfigurationCommand extends Command
 {
-    protected $signature = 'p:node:configuration
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:node:configuration'];
+
+    protected $signature = 'nodexa:node:configuration
                             {node : The ID or UUID of the node to return the configuration for.}
                             {--format=yaml : The output format. Options are "yaml" and "json".}';
 

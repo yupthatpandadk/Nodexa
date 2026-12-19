@@ -85,7 +85,7 @@
             @else
                 <div class="micro" style="margin:12px 0 4px">Wallet-saldo: {{ number_format($walletBalanceCents/100,2,',','.') }} DKK. <a href="{{route('store.client.wallet')}}" style="color:#a1cfff">Se Wallet</a></div>
                 @if(!$walletAllowsVps && $walletEligibleCents < $orderCents)
-                    <div class="notice" style="margin:10px 0 0">Wallet-kredit kan kun anvendes på Pterodactyl-produkter. VPS-delen af ordren skal betales med Stripe.</div>
+                    <div class="notice" style="margin:10px 0 0">Wallet-kredit kan kun anvendes på gameservere. VPS-delen af ordren skal betales med Stripe.</div>
                 @endif
             @endif
             @if($stripeEnabled)

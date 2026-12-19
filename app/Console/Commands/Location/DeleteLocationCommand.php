@@ -11,7 +11,10 @@ class DeleteLocationCommand extends Command
 {
     protected $description = 'Deletes a location from the Panel.';
 
-    protected $signature = 'p:location:delete {--short= : The short code of the location to delete.}';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:location:delete'];
+
+    protected $signature = 'nodexa:location:delete {--short= : The short code of the location to delete.}';
 
     protected Collection $locations;
 

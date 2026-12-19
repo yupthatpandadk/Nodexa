@@ -32,7 +32,10 @@ class AppSettingsCommand extends Command
 
     protected $description = 'Configure basic environment settings for the Panel.';
 
-    protected $signature = 'p:environment:setup
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:environment:setup'];
+
+    protected $signature = 'nodexa:environment:setup
                             {--new-salt : Whether or not to generate a new salt for Hashids.}
                             {--author= : The email that services created on this instance should be linked to.}
                             {--url= : The URL that this Panel is running on.}
@@ -43,8 +46,7 @@ class AppSettingsCommand extends Command
                             {--redis-host= : Redis host to use for connections.}
                             {--redis-pass= : Password used to connect to redis.}
                             {--redis-port= : Port to connect to redis over.}
-                            {--settings-ui= : Enable or disable the settings UI.}
-                            {--telemetry= : Enable or disable anonymous telemetry.}';
+                            {--settings-ui= : Enable or disable the settings UI.}';
 
     protected array $variables = [];
 
@@ -119,11 +121,8 @@ class AppSettingsCommand extends Command
             $this->variables['APP_ENVIRONMENT_ONLY'] = $this->confirm('Enable UI based settings editor?', true) ? 'false' : 'true';
         }
 
-        $this->output->comment('Please reference https://pterodactyl.io/panel/1.0/additional_configuration.html#telemetry for more detailed information regarding telemetry data and collection.');
-        $this->variables['PTERODACTYL_TELEMETRY_ENABLED'] = $this->option('telemetry') ?? $this->confirm(
-            'Enable sending anonymous telemetry data?',
-            config('pterodactyl.telemetry.enabled', true)
-        ) ? 'true' : 'false';
+        // Nodexa never sends telemetry. Drop the old upstream switch if present.
+        $this->variables['PTERODACTYL_TELEMETRY_ENABLED'] = 'false';
 
         // Make sure session cookies are set as "secure" when using HTTPS
         if (str_starts_with($this->variables['APP_URL'], 'https://')) {

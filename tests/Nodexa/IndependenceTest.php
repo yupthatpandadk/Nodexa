@@ -1,0 +1,134 @@
+<?php
+
+namespace Pterodactyl\Tests\Nodexa;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Nodexa runs independently of upstream Pterodactyl services: no telemetry,
+ * its own version line and release manifest, and the MIT notices kept.
+ */
+class IndependenceTest extends TestCase
+{
+    private function root(string $path = ''): string
+    {
+        return dirname(__DIR__, 2) . ($path !== '' ? '/' . $path : '');
+    }
+
+    private function source(string $path): string
+    {
+        return (string) file_get_contents($this->root($path));
+    }
+
+    /** @return iterable<string> */
+    private function phpFiles(string $dir): iterable
+    {
+        $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->root($dir), \FilesystemIterator::SKIP_DOTS));
+        foreach ($it as $file) {
+            if ($file->getExtension() === 'php') {
+                yield $file->getPathname();
+            }
+        }
+    }
+
+    public function testNoTelemetryOrUpstreamServicesAreContacted(): void
+    {
+        foreach (['app', 'config', 'routes'] as $dir) {
+            foreach ($this->phpFiles($dir) as $file) {
+                $src = (string) file_get_contents($file);
+                $this->assertStringNotContainsString('telemetry.pterodactyl.io', $src, $file);
+                $this->assertStringNotContainsString('cdn.pterodactyl.io', $src, $file);
+                $this->assertStringNotContainsString('github.com/pterodactyl/panel/releases', $src, $file);
+                $this->assertStringNotContainsString('TelemetryCollectionService', $src, $file);
+            }
+        }
+        $this->assertFileDoesNotExist($this->root('app/Services/Telemetry/TelemetryCollectionService.php'));
+    }
+
+    public function testVersionComesFromNodexaVersionFile(): void
+    {
+        $version = trim($this->source('NODEXA_VERSION'));
+        $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
+        $this->assertStringContainsString("/NODEXA_VERSION'", $this->source('config/app.php'));
+        $this->assertStringNotContainsString("'version' => '1.15.1'", $this->source('config/app.php'));
+    }
+
+    public function testReleaseManifestAndChangelogMatchTheVersion(): void
+    {
+        $version = trim($this->source('NODEXA_VERSION'));
+        $manifest = json_decode($this->source('release.json'), true);
+        $changelog = json_decode($this->source('NODEXA_CHANGELOG.json'), true);
+
+        $this->assertSame($version, $manifest['panel'] ?? null, 'Run bin/nodexa-release to refresh release.json.');
+        $this->assertSame($version, $changelog['latest'] ?? null);
+        $this->assertSame($version, $changelog['releases'][0]['version'] ?? null);
+        $this->assertNotEmpty($changelog['releases'][0]['changes'] ?? []);
+
+        $engine = is_file($this->root('engine/VERSION')) ? trim($this->source('engine/VERSION')) : null;
+        $this->assertSame($engine, $manifest['engine'] ?? null);
+    }
+
+    public function testUpgradeCommandUsesTheNodexaUpdater(): void
+    {
+        $src = $this->source('app/Console/Commands/UpgradeCommand.php');
+        $this->assertStringContainsString("base_path('bin/nodexa-update')", $src);
+        $this->assertStringNotContainsString('panel.tar.gz', $src);
+    }
+
+    public function testMitNoticesArePreserved(): void
+    {
+        $license = $this->source('LICENSE.md');
+        $this->assertStringContainsString('Copyright © Dane Everitt <dane@daneeveritt.com> and contributors', $license);
+        $this->assertStringContainsString('The above copyright notice and this permission notice shall be included in all', $license);
+        $this->assertStringContainsString('Pterodactyl Panel', $this->source('NOTICE.md'));
+    }
+
+    public function testCommandsAreNodexaWithUpstreamAliases(): void
+    {
+        $found = 0;
+        foreach ($this->phpFiles('app/Console/Commands') as $file) {
+            $src = (string) file_get_contents($file);
+            if (str_contains($file, '/Commands/Nodexa/')) {
+                continue; // Nodexa's own commands never had a p: name.
+            }
+            $this->assertDoesNotMatchRegularExpression('/protected \\$signature = \'p:/', $src, $file);
+            if (preg_match('/protected \\$signature = \'nodexa:([a-z:-]+)/', $src, $m) && $m[1] !== 'upgrade') {
+                $this->assertStringContainsString('protected $aliases = [\'p:' . $m[1] . '\'];', $src, $file);
+                ++$found;
+            }
+        }
+        $this->assertGreaterThanOrEqual(17, $found);
+    }
+
+    public function testCustomersSeeNodexaNotPterodactyl(): void
+    {
+        $this->assertStringContainsString('container@nodexa~', $this->source('resources/scripts/components/server/console/Console.tsx'));
+        $this->assertStringContainsString("env('APP_NAME', 'Nodexa')", $this->source('config/app.php'));
+        $this->assertStringContainsString("env('MAIL_FROM_NAME', 'Nodexa')", $this->source('config/mail.php'));
+    }
+
+    public function testInstallerMenuOnlyOffersScriptsThatExist(): void
+    {
+        preg_match_all('/run_remote ([a-z_]+\.sh)/', $this->source('install.sh'), $m);
+        $this->assertNotEmpty($m[1]);
+        foreach (array_unique($m[1]) as $script) {
+            if (str_contains($script, 'wings')) {
+                continue; // Engine installers arrive with Nodexa Engine.
+            }
+            $this->assertFileExists($this->root('installers/' . $script), "install.sh offers missing installers/$script");
+        }
+        $this->assertStringContainsString('migrate.sh', $this->source('install.sh'));
+    }
+
+    public function testFreshInstallNeedsNothingFromPterodactyl(): void
+    {
+        $panel = $this->source('installers/panel.sh');
+        $this->assertStringContainsString('yupthatpandadk/Nodexa', $panel);
+        $this->assertDoesNotMatchRegularExpression('#github\.com/pterodactyl/|pterodactyl\.io#', $panel);
+        $this->assertStringContainsString('nodexa:user:make', $panel);
+
+        $migrate = $this->source('installers/migrate.sh');
+        $this->assertStringContainsString('mysqldump', $migrate, 'Migration must back up the database first.');
+        $this->assertStringContainsString('--rollback', $migrate);
+    }
+}

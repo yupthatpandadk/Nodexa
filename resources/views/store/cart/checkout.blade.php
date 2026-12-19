@@ -237,7 +237,7 @@
                 <div class="walletAutoBreakdown">
                     <div><span>Samlet ordre</span><strong>{{ number_format($totalWalletCents/100,2,',','.') }} DKK</strong></div>
                     @if(!$walletAllowsVps)
-                    <p style="margin:0 0 7px;color:#a9c8e3;font-size:12px">Wallet-kredit kan kun bruges til Pterodactyl-gameservere. VPS-produkter betales med Stripe.</p>
+                    <p style="margin:0 0 7px;color:#a9c8e3;font-size:12px">Wallet-kredit kan kun bruges til gameservere. VPS-produkter betales med Stripe.</p>
                     @endif
                     <div><span>Betales automatisk med Wallet</span><strong class="walletAppliedAmount">−{{ number_format($autoWalletCents/100,2,',','.') }} DKK</strong></div>
                     <div><span>Resterende {{ $canPayFullyWallet ? 'betaling' : 'via Stripe' }}</span>

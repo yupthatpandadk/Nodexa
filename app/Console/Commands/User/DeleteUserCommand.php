@@ -11,7 +11,10 @@ class DeleteUserCommand extends Command
 {
     protected $description = 'Deletes a user from the Panel if no servers are attached to their account.';
 
-    protected $signature = 'p:user:delete {--user=}';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:user:delete'];
+
+    protected $signature = 'nodexa:user:delete {--user=}';
 
     /**
      * DeleteUserCommand constructor.

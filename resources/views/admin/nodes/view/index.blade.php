@@ -45,7 +45,7 @@
                 </div>
                 <div class="nx-st-card-body">
                     <dl class="nx-nv-facts">
-                        <div><dt>Wings-version</dt><dd><span data-attr="info-version"><i class="fa fa-refresh fa-spin"></i></span> <span class="nx-st-opt">(nyeste {{ $version->getDaemon() }})</span></dd></div>
+                        <div><dt>Daemon-version</dt><dd><span data-attr="info-version"><i class="fa fa-refresh fa-spin"></i></span>@if($version->getDaemon() !== 'error') <span class="nx-st-opt">(nyeste Nodexa Engine {{ $version->getDaemon() }})</span>@endif</dd></div>
                         <div><dt>Styresystem</dt><dd data-attr="info-system"><i class="fa fa-refresh fa-spin"></i></dd></div>
                         <div><dt>CPU-tråde</dt><dd data-attr="info-cpus"><i class="fa fa-refresh fa-spin"></i></dd></div>
                         <div><dt>Forbindelse</dt><dd>{{ strtoupper($node->scheme) }}{{ $node->behind_proxy ? ' · bag proxy' : '' }}</dd></div>

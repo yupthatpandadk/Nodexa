@@ -196,7 +196,7 @@
                                             <form method="POST" action="{{ route('admin.wallet.refund-checkout', $cartCheckout->id) }}" class="nx-op-refund" onsubmit="return confirm('Kreditér hele beløbet til kundens Wallet? Dette sender IKKE penge tilbage til kortet.');">
                                                 @csrf
                                                 <strong>Refundér til Wallet</strong>
-                                                <label><input name="confirmed_no_service" type="checkbox" value="1" required> Ingen service er leveret (tjekket hos Flax/Pterodactyl).</label>
+                                                <label><input name="confirmed_no_service" type="checkbox" value="1" required> Ingen service er leveret (tjekket hos Flax og i panelet).</label>
                                                 <label><input name="confirmed_customer_consent" type="checkbox" value="1" required> Kunden har sagt ja til Wallet-kredit i stedet for tilbagebetaling.</label>
                                                 <button class="nx-st-btn nx-st-btn--sm" type="submit">Overfør beløbet til Wallet</button>
                                             </form>
@@ -204,7 +204,7 @@
                                         <form method="POST" action="{{ route('admin.operations.cart-checkouts.archive-refunded', $cartCheckout->id) }}" class="nx-op-refund" onsubmit="return confirm('Arkivér kun, hvis hele betalingen er refunderet, og ingen service blev oprettet. Nodexa tjekker refusionen i Stripe.');">
                                             @csrf
                                             <strong>Eller: refundér i Stripe, og arkivér her</strong>
-                                            <label><input type="checkbox" name="confirmed_no_service" value="1" required> Jeg har tjekket Flax/Pterodactyl: ingen service blev leveret.</label>
+                                            <label><input type="checkbox" name="confirmed_no_service" value="1" required> Jeg har tjekket Flax og panelet: ingen service blev leveret.</label>
                                             <button class="nx-st-btn nx-st-btn--sm" type="submit">Arkivér refunderet ordre</button>
                                         </form>
                                     @endif

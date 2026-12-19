@@ -7,7 +7,10 @@ use Illuminate\Console\Command;
 
 class NodeListCommand extends Command
 {
-    protected $signature = 'p:node:list {--format=text : The output format: "text" or "json". }';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:node:list'];
+
+    protected $signature = 'nodexa:node:list {--format=text : The output format: "text" or "json". }';
 
     public function handle(): int
     {

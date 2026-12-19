@@ -10,7 +10,10 @@ use Pterodactyl\Services\Schedules\ProcessScheduleService;
 
 class ProcessRunnableCommand extends Command
 {
-    protected $signature = 'p:schedule:process';
+    /** The upstream Pterodactyl name keeps working. */
+    protected $aliases = ['p:schedule:process'];
+
+    protected $signature = 'nodexa:schedule:process';
 
     protected $description = 'Process schedules in the database and determine which are ready to run.';
 

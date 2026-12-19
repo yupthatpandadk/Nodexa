@@ -10,7 +10,7 @@ use Pterodactyl\Exceptions\Service\Helper\CdnVersionFetchingException;
 
 class SoftwareVersionService
 {
-    public const VERSION_CACHE_KEY = 'pterodactyl:versioning_data';
+    public const VERSION_CACHE_KEY = 'nodexa:release_manifest';
 
     private static array $result;
 
@@ -25,7 +25,7 @@ class SoftwareVersionService
     }
 
     /**
-     * Get the latest version of the panel from the CDN servers.
+     * Latest Nodexa panel version from the Nodexa release manifest.
      */
     public function getPanel(): string
     {
@@ -33,27 +33,27 @@ class SoftwareVersionService
     }
 
     /**
-     * Get the latest version of the daemon from the CDN servers.
+     * Latest Nodexa Engine version. Null until Nodexa Engine has a release.
      */
     public function getDaemon(): string
     {
-        return Arr::get(self::$result, 'wings') ?? 'error';
+        return Arr::get(self::$result, 'engine') ?? 'error';
     }
 
     /**
-     * Get the URL to the discord server.
+     * Where admins get help with Nodexa.
      */
     public function getDiscord(): string
     {
-        return Arr::get(self::$result, 'discord') ?? 'https://pterodactyl.io/discord';
+        return Arr::get(self::$result, 'support') ?? config('nodexa.links.support', 'https://github.com/yupthatpandadk/Nodexa/issues');
     }
 
     /**
-     * Get the URL for donations.
+     * Project page (replaces the upstream donations link).
      */
     public function getDonations(): string
     {
-        return Arr::get(self::$result, 'donations') ?? 'https://github.com/sponsors/matthewpi';
+        return config('nodexa.links.project', 'https://github.com/yupthatpandadk/Nodexa');
     }
 
     /**
@@ -77,7 +77,14 @@ class SoftwareVersionService
             return true;
         }
 
-        return version_compare($version, $this->getDaemon()) >= 0;
+        // Nodes still running upstream Wings are compatible; only compare once
+        // the node runs Nodexa Engine and the manifest names an Engine release.
+        $engine = Arr::get(self::$result, 'engine');
+        if (!is_string($engine) || !str_starts_with($version, 'nodexa-')) {
+            return true;
+        }
+
+        return version_compare(substr($version, 7), $engine) >= 0;
     }
 
     /**
@@ -85,9 +92,12 @@ class SoftwareVersionService
      */
     protected function cacheVersionData(): array
     {
-        return $this->cache->remember(self::VERSION_CACHE_KEY, CarbonImmutable::now()->addMinutes(config('pterodactyl.cdn.cache_time', 60)), function () {
+        return $this->cache->remember(self::VERSION_CACHE_KEY, CarbonImmutable::now()->addMinutes(config('nodexa.release.cache_minutes', 60)), function () {
             try {
-                $response = $this->client->request('GET', config('pterodactyl.cdn.url'));
+                $response = $this->client->request('GET', config('nodexa.release.manifest', config('pterodactyl.cdn.url')), [
+                    'timeout' => 5,
+                    'headers' => ['User-Agent' => 'Nodexa/' . config('app.version')],
+                ]);
 
                 if ($response->getStatusCode() === 200) {
                     return json_decode($response->getBody(), true);

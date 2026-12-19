@@ -62,7 +62,7 @@ const FiveMTxAdminContainer = () => {
                         </div>
                     )}
                     <p className={styles.txHelp}>
-                        Nodexa viser kun et link, når txAdmin-porten er tildelt netop denne Pterodactyl-server.
+                        Nodexa viser kun et link, når txAdmin-porten er tildelt netop denne server.
                         At linket findes betyder ikke, at txAdmin kører eller kan nås gennem en firewall.
                     </p>
                 </section>
@@ -71,7 +71,7 @@ const FiveMTxAdminContainer = () => {
                     <header><span>02 / SIKKER OPSÆTNING</span><h2>Få txAdmin til at virke</h2></header>
                     <ol className={styles.txSteps}>
                         <li><b>1</b><div><strong>Aktivér txAdmin</strong><p>Åbn Startup. Hvis dit FiveM Egg understøtter <code>TXADMIN_ENABLED</code>, skal den stå til <code>1</code>. Ændringer kan kræve genstart.</p></div></li>
-                        <li><b>2</b><div><strong>Tildel en separat TCP-port</strong><p>Din txAdmin-port (<code>{txAdmin?.port ?? 40120}</code> som udgangspunkt) skal være tilføjet under Pterodactyl Network og matche <code>TXHOST_TXA_PORT</code>.</p></div></li>
+                        <li><b>2</b><div><strong>Tildel en separat TCP-port</strong><p>Din txAdmin-port (<code>{txAdmin?.port ?? 40120}</code> som udgangspunkt) skal være tilføjet under Netværk og matche <code>TXHOST_TXA_PORT</code>.</p></div></li>
                         <li><b>3</b><div><strong>Start FXServer i txAdmin-tilstand</strong><p>FiveM Egg skal starte FXServer uden <code>+exec server.cfg</code>, når txAdmin er aktiv. Brug ikke en anden installationsopskrift på en eksisterende server uden backup.</p></div></li>
                         <li><b>4</b><div><strong>Åbn txAdmin og log ind</strong><p>Brug førstegangs-PIN fra Console og din Cfx.re-konto. txAdmin har sit eget login og selvstændige adminrettigheder.</p></div></li>
                     </ol>
