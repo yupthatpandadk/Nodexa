@@ -27,6 +27,14 @@
         @case('activity') <path d="M3 12h4l3-8 4 16 3-8h4"/> @break
         @case('chat') <path d="M20 15a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01"/> @break
         @case('external') <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/> @break
+        @case('chevron') <path d="m6 9 6 6 6-6"/> @break
+        @case('megaphone') <path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1ZM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/> @break
+        @case('clock') <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/> @break
+        @case('contacts') <circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A4.5 4.5 0 0 1 7 14h4a4.5 4.5 0 0 1 4.5 4.5V20M16 4.5a3.5 3.5 0 0 1 0 7M19 14a4.5 4.5 0 0 1 2.5 4V20"/> @break
+        @case('download') <path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/> @break
+        @case('card') <rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/> @break
+        @case('quote') <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6M9 17h4"/><path d="M9 9h2"/> @break
+        @case('search') <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/> @break
         @case('camera') <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/> @break
     @endswitch
 </svg>

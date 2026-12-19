@@ -1,6 +1,23 @@
 {
-  "latest": "1.34.0",
+  "latest": "1.35.0",
   "releases": [
+    {
+      "version": "1.35.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Kundeområdet er bygget op som WHMCS: menu, Mine services og produktside",
+      "changes": [
+        "Ny menu i hele kundeområdet: Oversigt, Services, Fakturering, Support og Konto med undermenuer, plus brødkrummer og en knap til at oprette ticket.",
+        "Nye sidepaneler på alle kundesider: Dine oplysninger og Konto med kredit og ubetalte fakturaer.",
+        "Ny side: Mine services. Gameservere, VPS’er og CFX EUP Keys samlet i én liste med pris, næste forfald og status, filtre i siden og søgning.",
+        "Ny produktside for hver service: status, pris, betalingsperiode, næste forfald, adresse, ressourcer, fakturaer for servicen og genveje.",
+        "Opgrader en gameserver med add-ons direkte fra produktsiden.",
+        "Anmod om opsigelse og fortryd opsigelsen direkte fra produktsiden.",
+        "\"Få hjælp til servicen\" åbner en ny ticket med serveren valgt på forhånd.",
+        "Wallet, VPS, CFX EUP, Services Hub, tickets og fakturering bruger nu samme layout og menu som resten af kundeområdet.",
+        "Rettet: Services Hub-siden kunne ikke åbnes på grund af en fejl i sideskabelonen."
+      ]
+    },
     {
       "version": "1.34.0",
       "date": "2026-12-19",

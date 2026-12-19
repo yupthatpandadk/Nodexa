@@ -72,6 +72,8 @@ Route::middleware('auth.session')->group(function () {
     Route::get('/cart/orders/{checkout}/stripe/success', [StripePaymentController::class, 'success'])->middleware('auth')->name('store.cart.stripe.success');
     Route::get('/client', [StorefrontController::class, 'dashboard'])->middleware('auth')->name('store.client');
     Route::get('/client/servers', [StorefrontController::class, 'clientServers'])->middleware('auth')->name('store.client.servers');
+    Route::get('/client/services', [\Pterodactyl\Http\Controllers\ClientServicesController::class, 'index'])->middleware('auth')->name('store.client.services');
+    Route::get('/client/services/{type}/{id}', [\Pterodactyl\Http\Controllers\ClientServicesController::class, 'show'])->whereIn('type', ['server', 'vps', 'eup'])->whereNumber('id')->middleware('auth')->name('store.client.services.show');
     Route::get('/client/billing', [StorefrontController::class, 'clientBilling'])->middleware('auth')->name('store.client.billing');
     Route::post('/client/billing/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->whereNumber('subscription')->middleware('throttle:5,1')->middleware('auth')->name('store.client.subscription.cancel');
     Route::post('/client/billing/subscriptions/{subscription}/undo', [SubscriptionController::class, 'undo'])->whereNumber('subscription')->middleware('throttle:5,1')->middleware('auth')->name('store.client.subscription.undo');

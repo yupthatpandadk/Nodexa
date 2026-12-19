@@ -1,23 +1,10 @@
-@extends('store.layout')
-@section('title','Billing · Client Area')
-@section('content')
-<div class="container clientShell">
-<aside class="clientSide">
-    <div class="clientIdentity"><div class="avatar">@if(\Pterodactyl\Services\Nodexa\UserAvatar::hasUpload(auth()->user()))<img src="{{ \Pterodactyl\Services\Nodexa\UserAvatar::url(auth()->user()) }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit" loading="lazy">@else{{strtoupper(substr(auth()->user()->name_first ?: auth()->user()->username,0,1))}}@endif</div><div><strong>{{auth()->user()->name}}</strong><small>{{auth()->user()->email}}</small></div></div>
-    <nav>
-        <a href="{{route('store.client')}}">⌂ <span>Oversigt</span></a>
-        <a href="{{route('store.client.servers')}}">▣ <span>Mine servere</span></a><a href="{{route('store.client.vps')}}">☁ <span>Mine VPS’er</span></a>
-        <a class="active" href="{{route('store.client.billing')}}">▤ <span>Billing & ordrer</span></a>
-        <a href="{{route('store.client.wallet')}}">◈ <span>Wallet & kredit</span></a>
-        <a href="{{route('store.client.hub')}}">◆ <span>Services Hub</span></a>
-        <a href="{{route('store.client.profile')}}">◎ <span>Min profil</span></a>
-        <a href="{{route('store.client.tickets')}}">? <span>Support Tickets</span></a>
-        <a href="{{route('store.hosting')}}">＋ <span>Bestil server</span></a>
-    </nav>
-    <div class="clientPanel"><div class="miniLabel">CONTROL PANEL</div><p>Avanceret serveradministration</p><a class="btn" href="{{rtrim(config('app.url'), '/')}}/panel">Åbn panel ↗</a></div>
-</aside>
-<main>
-    <div class="clientHead"><div><div class="eyebrow">Client Area / Billing</div><h1>Billing & fakturaer</h1><p class="muted">Abonnementer, fakturaer, ordrer og checkout samlet ét sted.</p></div></div>
+@extends('store.client.layout')
+@section('client_title', 'Fakturering')
+@section('client_section', 'billing')
+@section('client_crumbs')<span>Fakturering</span>@endsection
+@section('client_content')
+<div class="clientBilling">
+    <div class="clientHead"><div><h1>Billing & fakturaer</h1><p class="muted">Abonnementer, fakturaer, ordrer og checkout samlet ét sted.</p></div></div>
     @if(session('success'))<div class="notice" style="margin:12px 0">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="notice" style="margin:12px 0;border-color:#764454;color:#ffb9c5">{{ $errors->first() }}</div>@endif
 
@@ -143,7 +130,6 @@
         </div>
         @empty<div class="notice">Ingen ordrer på kontoen endnu.</div>@endforelse
     </div>
-</main>
 </div>
 @push('styles')
 <style>

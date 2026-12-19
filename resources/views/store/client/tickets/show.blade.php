@@ -1,8 +1,11 @@
-@extends('store.layout')
-@section('title', $ticket->ticket_number)
-@section('content')
+@extends('store.client.layout')
+@section('client_title', $ticket->ticket_number)
+@section('client_section', 'support')
+@section('client_crumbs')<a href="{{ route('store.client.tickets') }}">Supporttickets</a><span>{{ $ticket->ticket_number }}</span>@endsection
+@section('client_wide', '1')
+@section('client_content')
 @include('store.client.tickets.alerts')
-<div class="container tickets"><a class="ticketBack" href="{{ route('store.client.tickets') }}">← Mine tickets</a><div class="ticketHead"><div><div class="eyebrow">{{ $ticket->ticket_number }}</div><h1>{{ $ticket->subject }}</h1><p class="muted">{{ $ticket->departmentConfig?->name ?? ucfirst($ticket->department) }}</p></div><span class="statusBadge">{{ str_replace('_', ' ', $ticket->status) }}</span></div>
+<div class="tickets"><a class="ticketBack" href="{{ route('store.client.tickets') }}">← Mine tickets</a><div class="ticketHead"><div><div class="eyebrow">{{ $ticket->ticket_number }}</div><h1>{{ $ticket->subject }}</h1><p class="muted">{{ $ticket->departmentConfig?->name ?? ucfirst($ticket->department) }}</p></div><span class="statusBadge">{{ str_replace('_', ' ', $ticket->status) }}</span></div>
 <div class="ticketGrid"><main><div class="conversation">@foreach($ticket->messages as $m)<article class="message {{ $m->staff ? 'staff' : 'mine' }}"><div class="messageMeta">{{ $m->staff ? 'Nodexa Support' : 'Dig' }} · {{ $m->created_at->format('d/m/Y H:i') }}</div><div class="messageBody">{{ $m->message }}</div>@foreach($m->attachments as $a)<a class="btn" style="margin-top:10px" href="{{ route('store.client.tickets.attachment', [$ticket, $a->id]) }}">↧ {{ $a->original_name }}</a>@endforeach
 @if($m->staff)<form class="ratingForm" method="POST" action="{{ route('store.client.tickets.rating', [$ticket, $m->id]) }}">@csrf<label for="rating-{{ $m->id }}">Var svaret nyttigt?</label><select id="rating-{{ $m->id }}" name="rating" required><option value="">Bedøm svaret</option>@foreach([1=>'1 · Dårligt',2=>'2',3=>'3 · OK',4=>'4',5=>'5 · Meget godt'] as $score=>$label)<option value="{{ $score }}" @selected($m->rating === $score)>{{ $label }}</option>@endforeach</select><button class="btn" type="submit">Gem</button></form>@endif
 </article>@endforeach</div>

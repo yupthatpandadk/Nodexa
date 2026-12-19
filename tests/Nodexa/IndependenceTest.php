@@ -202,4 +202,24 @@ class IndependenceTest extends TestCase
         }
         $this->assertStringContainsString('Annuller', $this->source('resources/scripts/components/elements/ConfirmationModal.tsx'));
     }
+
+    public function testClientAreaUsesTheSharedWhmcsLayout(): void
+    {
+        foreach (glob($this->root('resources/views/store/client/{*,tickets/*,services/*}.blade.php'), GLOB_BRACE) as $file) {
+            $src = (string) file_get_contents($file);
+            if (!str_contains($src, '@extends(')) {
+                continue; // partials
+            }
+            $name = basename(dirname($file)) . '/' . basename($file);
+            if ($name === 'client/layout.blade.php') {
+                $this->assertStringContainsString("@extends('store.layout')", $src);
+                continue;
+            }
+            $this->assertStringContainsString("@extends('store.client.layout')", $src, $name);
+            $this->assertStringContainsString("@section('client_content')", $src, $name);
+        }
+        $routes = $this->source('routes/storefront.php');
+        $this->assertStringContainsString("name('store.client.services')", $routes);
+        $this->assertStringContainsString("name('store.client.services.show')", $routes);
+    }
 }

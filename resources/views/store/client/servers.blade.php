@@ -1,12 +1,11 @@
-@extends('store.layout')
+@extends('store.client.layout')
 
-@section('title', 'Mine servere · Client Area')
+@section('client_title', 'Mine servere')
+@section('client_section', 'services')
+@section('client_crumbs')<a href="{{ route('store.client.services') }}">Mine services</a><span>Gameservere</span>@endsection
 
-@push('styles')
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
-@endpush
 
-@section('content')
+@section('client_content')
 @php
     $panelUrl = rtrim(config('app.url'), '/');
     $statusLabels = [
@@ -28,11 +27,7 @@
         $counts[$groupOf($server)]++;
     }
 @endphp
-<div class="container nd-dashboard">
-    <a class="nd-skip" href="#client-main">Gå til serverlisten</a>
-    <div class="nd-shell">
-        @include('store.client.dashboard.sidebar', ['active' => 'store.client.servers'])
-        <main id="client-main" class="nd-main" tabindex="-1">
+<div class="nd-main">
             <div class="nd-sv-head">
                 <div>
                     <h1 class="nd-sv-title">Mine servere</h1>
@@ -155,8 +150,6 @@
                     <a class="nd-button" href="{{ route('store.hosting') }}">Bestil server</a>
                 </div>
             @endif
-        </main>
-    </div>
 </div>
 
 @if($servers->isNotEmpty())
