@@ -16,6 +16,7 @@ let sequence = 0;
 
 const stripConsoleFormatting = (line: string): string =>
     line
+        // eslint-disable-next-line no-control-regex -- strips terminal colour codes
         .replace(/\u001b\[[0-9;]*m/g, '')
         .replace(/§[0-9A-FK-OR]/gi, '')
         .trim();
@@ -97,10 +98,11 @@ export default () => {
                     const duplicate = [...current]
                         .reverse()
                         .slice(0, 5)
-                        .some((entry) =>
-                            entry.type === 'panel' &&
-                            entry.message === next.message &&
-                            Math.abs(next.time.getTime() - entry.time.getTime()) < 5000
+                        .some(
+                            (entry) =>
+                                entry.type === 'panel' &&
+                                entry.message === next.message &&
+                                Math.abs(next.time.getTime() - entry.time.getTime()) < 5000
                         );
 
                     if (duplicate) {
@@ -137,7 +139,10 @@ export default () => {
             return;
         }
 
-        const clean = draft.replace(/[\r\n]+/g, ' ').trim().slice(0, 240);
+        const clean = draft
+            .replace(/[\r\n]+/g, ' ')
+            .trim()
+            .slice(0, 240);
         if (!clean) {
             return;
         }
@@ -147,16 +152,18 @@ export default () => {
         // The Minecraft console does not consistently echo /say broadcasts in a
         // chat-line format that can be parsed back into the web chat. Add the
         // outgoing message locally so the sender immediately sees it here too.
-        setMessages((current) => [
-            ...current,
-            {
-                id: ++sequence,
-                type: 'panel' as const,
-                player: 'Nodexa',
-                message: clean,
-                time: new Date(),
-            },
-        ].slice(-150));
+        setMessages((current) =>
+            [
+                ...current,
+                {
+                    id: ++sequence,
+                    type: 'panel' as const,
+                    player: 'Nodexa',
+                    message: clean,
+                    time: new Date(),
+                },
+            ].slice(-150)
+        );
 
         setDraft('');
     };
@@ -164,12 +171,24 @@ export default () => {
     return (
         <ServerContentBlock title={'MC Server Chat'}>
             <div className={'rounded-xl border border-gray-700 bg-gray-800 bg-opacity-40 shadow-lg overflow-hidden'}>
-                <div className={'flex flex-col gap-3 border-b border-gray-700 px-5 py-5 sm:flex-row sm:items-center sm:justify-between'}>
+                <div
+                    className={
+                        'flex flex-col gap-3 border-b border-gray-700 px-5 py-5 sm:flex-row sm:items-center sm:justify-between'
+                    }
+                >
                     <div>
                         <div className={'flex items-center gap-3'}>
                             <h1 className={'font-header text-xl font-semibold text-gray-50'}>MC Server Chat</h1>
-                            <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${serverReady ? 'border-green-500 text-green-400' : 'border-gray-600 text-gray-400'}`}>
-                                <span className={`mr-2 h-2 w-2 rounded-full ${serverReady ? 'bg-green-400' : 'bg-gray-500'}`} />
+                            <span
+                                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                                    serverReady ? 'border-green-500 text-green-400' : 'border-gray-600 text-gray-400'
+                                }`}
+                            >
+                                <span
+                                    className={`mr-2 h-2 w-2 rounded-full ${
+                                        serverReady ? 'bg-green-400' : 'bg-gray-500'
+                                    }`}
+                                />
                                 {serverReady ? 'Live' : 'Offline'}
                             </span>
                         </div>
@@ -180,27 +199,32 @@ export default () => {
                     <button
                         type={'button'}
                         onClick={() => setMessages([])}
-                        className={'rounded-lg border border-gray-600 bg-gray-700 px-3 py-2 text-xs font-semibold text-gray-200 transition hover:bg-gray-600'}
+                        className={
+                            'rounded-lg border border-gray-600 bg-gray-700 px-3 py-2 text-xs font-semibold text-gray-200 transition hover:bg-gray-600'
+                        }
                     >
                         Ryd visning
                     </button>
                 </div>
 
                 {!canUseConsole && (
-                    <div className={'m-5 rounded-lg border border-red-700 bg-red-900 bg-opacity-20 px-4 py-3 text-sm text-red-300'}>
+                    <div
+                        className={
+                            'm-5 rounded-lg border border-red-700 bg-red-900 bg-opacity-20 px-4 py-3 text-sm text-red-300'
+                        }
+                    >
                         Du mangler permission <code>control.console</code> for at bruge MC Server Chat.
                     </div>
                 )}
 
-                <div
-                    ref={scrollRef}
-                    className={'h-96 overflow-y-auto bg-gray-900 bg-opacity-40 px-4 py-4 sm:px-5'}
-                >
+                <div ref={scrollRef} className={'h-96 overflow-y-auto bg-gray-900 bg-opacity-40 px-4 py-4 sm:px-5'}>
                     {messages.length === 0 ? (
                         <div className={'flex h-full items-center justify-center text-center'}>
                             <div>
                                 <div className={'text-sm font-semibold text-gray-300'}>
-                                    {serverReady ? 'Ingen chatbeskeder endnu.' : 'Start serveren for at bruge live chat.'}
+                                    {serverReady
+                                        ? 'Ingen chatbeskeder endnu.'
+                                        : 'Start serveren for at bruge live chat.'}
                                 </div>
                                 <div className={'mt-1 text-xs text-gray-500'}>
                                     Chat og join/leave-events fra Minecraft vises automatisk her.
@@ -213,33 +237,56 @@ export default () => {
                                 entry.type === 'chat' || entry.type === 'panel' ? (
                                     <div
                                         key={entry.id}
-                                        className={`flex gap-3 rounded-lg px-3 py-2 hover:bg-gray-800 hover:bg-opacity-50 ${entry.type === 'panel' ? 'border border-purple-500 border-opacity-20 bg-purple-900 bg-opacity-10' : ''}`}
+                                        className={`flex gap-3 rounded-lg px-3 py-2 hover:bg-gray-800 hover:bg-opacity-50 ${
+                                            entry.type === 'panel'
+                                                ? 'border border-purple-500 border-opacity-20 bg-purple-900 bg-opacity-10'
+                                                : ''
+                                        }`}
                                     >
                                         <div
-                                            className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-opacity-20 text-xs font-bold ${entry.type === 'panel' ? 'bg-purple-600 text-purple-300' : 'bg-blue-600 text-blue-300'}`}
+                                            className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-opacity-20 text-xs font-bold ${
+                                                entry.type === 'panel'
+                                                    ? 'bg-purple-600 text-purple-300'
+                                                    : 'bg-blue-600 text-blue-300'
+                                            }`}
                                         >
                                             {entry.type === 'panel' ? 'N' : entry.player.slice(0, 1).toUpperCase()}
                                         </div>
                                         <div className={'min-w-0 flex-1'}>
                                             <div className={'flex flex-wrap items-baseline gap-x-2'}>
-                                                <span className={`text-sm font-semibold ${entry.type === 'panel' ? 'text-purple-300' : 'text-blue-300'}`}>
+                                                <span
+                                                    className={`text-sm font-semibold ${
+                                                        entry.type === 'panel' ? 'text-purple-300' : 'text-blue-300'
+                                                    }`}
+                                                >
                                                     {entry.player}
                                                 </span>
                                                 {entry.type === 'panel' && (
-                                                    <span className={'rounded-full border border-purple-500 border-opacity-30 px-1.5 py-0.5 text-xs text-purple-300'}>
+                                                    <span
+                                                        className={
+                                                            'rounded-full border border-purple-500 border-opacity-30 px-1.5 py-0.5 text-xs text-purple-300'
+                                                        }
+                                                    >
                                                         sendt fra panel
                                                     </span>
                                                 )}
-                                                <span className={'text-xs text-gray-600'}>{entry.time.toLocaleTimeString()}</span>
+                                                <span className={'text-xs text-gray-600'}>
+                                                    {entry.time.toLocaleTimeString()}
+                                                </span>
                                             </div>
-                                            <div className={'mt-0.5 break-words text-sm text-gray-200'}>{entry.message}</div>
+                                            <div className={'mt-0.5 break-words text-sm text-gray-200'}>
+                                                {entry.message}
+                                            </div>
                                         </div>
                                     </div>
                                 ) : (
                                     <div key={entry.id} className={'px-3 py-1.5 text-xs text-gray-500'}>
-                                        <span className={entry.type === 'join' ? 'text-green-400' : 'text-red-400'}>●</span>{' '}
+                                        <span className={entry.type === 'join' ? 'text-green-400' : 'text-red-400'}>
+                                            ●
+                                        </span>{' '}
                                         <strong className={'text-gray-400'}>{entry.player}</strong>{' '}
-                                        {entry.type === 'join' ? 'joined the game' : 'left the game'} · {entry.time.toLocaleTimeString()}
+                                        {entry.type === 'join' ? 'joined the game' : 'left the game'} ·{' '}
+                                        {entry.time.toLocaleTimeString()}
                                     </div>
                                 )
                             )}
@@ -255,13 +302,19 @@ export default () => {
                             disabled={!serverReady || !canUseConsole}
                             maxLength={240}
                             autoComplete={'off'}
-                            placeholder={serverReady ? 'Skriv en besked til Minecraft-serveren…' : 'Serveren er offline'}
-                            className={'min-w-0 flex-1 rounded-lg border border-gray-600 bg-gray-900 px-4 py-2.5 text-sm text-gray-100 outline-none transition focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50'}
+                            placeholder={
+                                serverReady ? 'Skriv en besked til Minecraft-serveren…' : 'Serveren er offline'
+                            }
+                            className={
+                                'min-w-0 flex-1 rounded-lg border border-gray-600 bg-gray-900 px-4 py-2.5 text-sm text-gray-100 outline-none transition focus:border-blue-500 disabled:cursor-not-allowed disabled:opacity-50'
+                            }
                         />
                         <button
                             type={'submit'}
                             disabled={!serverReady || !canUseConsole || draft.trim().length === 0}
-                            className={'rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40'}
+                            className={
+                                'rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40'
+                            }
                         >
                             Send
                         </button>

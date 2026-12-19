@@ -60,13 +60,14 @@ export default () => {
                 onClose={() => setModalVisible(false)}
                 onConfirmed={reinstall}
             >
-                Serveren stoppes, og nogle filer kan blive slettet eller ændret. Lav en backup først, hvis du er i tvivl.
+                Serveren stoppes, og nogle filer kan blive slettet eller ændret. Lav en backup først, hvis du er i
+                tvivl.
             </Dialog.Confirm>
             <Notice $tone={'bad'}>
                 <FontAwesomeIcon icon={faExclamationTriangle} style={{ marginTop: 2 }} />
                 <span>
-                    Serveren stoppes, og installationsscriptet køres igen. <strong>Nogle filer kan blive slettet eller
-                    ændret</strong>, så lav en backup først.
+                    Serveren stoppes, og installationsscriptet køres igen.{' '}
+                    <strong>Nogle filer kan blive slettet eller ændret</strong>, så lav en backup først.
                 </span>
             </Notice>
             <div css={tw`mt-4 flex justify-end`}>

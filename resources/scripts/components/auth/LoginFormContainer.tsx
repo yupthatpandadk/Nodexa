@@ -17,10 +17,10 @@ const Card = styled.div`
     display: grid;
     grid-template-columns: minmax(0, 0.9fr) minmax(320px, 1.1fr);
     overflow: hidden;
-    border: 1px solid rgba(148, 163, 184, .14);
+    border: 1px solid rgba(148, 163, 184, 0.14);
     border-radius: 24px;
-    background: rgba(10, 18, 33, .94);
-    box-shadow: 0 28px 80px rgba(0, 0, 0, .35);
+    background: rgba(10, 18, 33, 0.94);
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35);
 
     @media (max-width: 760px) {
         grid-template-columns: 1fr;
@@ -31,9 +31,17 @@ export default forwardRef<HTMLFormElement, Props>(({ title, ...props }, ref) => 
     <Shell>
         <div css={tw`text-center mb-8`}>
             {document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content ? (
-                <img src={document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content} alt="" style={{width:64,height:64,objectFit:'contain',display:'inline-block',marginBottom:12}} />
+                <img
+                    src={document.querySelector<HTMLMetaElement>('meta[name="nodexa-logo"]')?.content}
+                    alt=''
+                    style={{ width: 64, height: 64, objectFit: 'contain', display: 'inline-block', marginBottom: 12 }}
+                />
             ) : (
-                <div css={tw`inline-flex items-center justify-center w-12 h-12 rounded-xl bg-purple-600 text-white font-bold text-xl mb-3`}>N</div>
+                <div
+                    css={tw`inline-flex items-center justify-center w-12 h-12 rounded-xl bg-purple-600 text-white font-bold text-xl mb-3`}
+                >
+                    N
+                </div>
             )}
             <h1 css={tw`text-3xl text-white font-bold`}>Nodexa</h1>
             <p css={tw`text-neutral-400 text-sm mt-2`}>Din cloud. Dine servere. Ét kontrolpanel.</p>

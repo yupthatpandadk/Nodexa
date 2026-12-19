@@ -38,7 +38,9 @@ const FiveMDashboard = () => {
             if (active) setResourcesError(true);
         };
         fetchResources();
-        return () => { active = false; };
+        return () => {
+            active = false;
+        };
     }, [server.uuid]);
 
     return (
@@ -48,8 +50,8 @@ const FiveMDashboard = () => {
                     {isInstalling
                         ? 'FiveM-serveren installeres. De fleste handlinger er midlertidigt utilgængelige.'
                         : server.isTransferring
-                            ? 'Serveren bliver flyttet til en anden node.'
-                            : 'Noden er under vedligeholdelse.'}
+                        ? 'Serveren bliver flyttet til en anden node.'
+                        : 'Noden er under vedligeholdelse.'}
                 </Alert>
             )}
 
@@ -73,7 +75,9 @@ const FiveMDashboard = () => {
                     </div>
                 </div>
                 <Can action={['control.start', 'control.stop', 'control.restart']} matchAny>
-                    <div className={styles.power}><PowerButtons className={'flex flex-wrap gap-2'} /></div>
+                    <div className={styles.power}>
+                        <PowerButtons className={'flex flex-wrap gap-2'} />
+                    </div>
                 </Can>
             </section>
 
@@ -83,60 +87,141 @@ const FiveMDashboard = () => {
 
             <nav className={styles.shortcuts} aria-label={'FiveM hurtige handlinger'}>
                 <Can action={'startup.read'}>
-                    <Link to={base + '/txadmin'}><strong>txAdmin</strong><small>Spillere og ressourcestyring</small><span>↗</span></Link>
+                    <Link to={base + '/txadmin'}>
+                        <strong>txAdmin</strong>
+                        <small>Spillere og ressourcestyring</small>
+                        <span>↗</span>
+                    </Link>
                 </Can>
                 <Can action={'file.read'}>
-                    <Link to={base + '/resources'}><strong>Resources</strong><small>Se installerede scripts</small><span>↗</span></Link>
+                    <Link to={base + '/resources'}>
+                        <strong>Resources</strong>
+                        <small>Se installerede scripts</small>
+                        <span>↗</span>
+                    </Link>
                 </Can>
                 <Can action={'file.read'}>
-                    <Link to={base + '/files'}><strong>server.cfg og filer</strong><small>Filhåndtering</small><span>↗</span></Link>
+                    <Link to={base + '/files'}>
+                        <strong>server.cfg og filer</strong>
+                        <small>Filhåndtering</small>
+                        <span>↗</span>
+                    </Link>
                 </Can>
                 <Can action={'startup.read'}>
-                    <Link to={base + '/startup'}><strong>FXServer Startup</strong><small>Miljø og opstart</small><span>↗</span></Link>
+                    <Link to={base + '/startup'}>
+                        <strong>FXServer Startup</strong>
+                        <small>Miljø og opstart</small>
+                        <span>↗</span>
+                    </Link>
                 </Can>
                 <Can action={'backup.read'}>
-                    <Link to={base + '/backups'}><strong>Backups</strong><small>Sikkerhedskopier</small><span>↗</span></Link>
+                    <Link to={base + '/backups'}>
+                        <strong>Backups</strong>
+                        <small>Sikkerhedskopier</small>
+                        <span>↗</span>
+                    </Link>
                 </Can>
             </nav>
 
             <div className={styles.grid}>
                 <section className={styles.main}>
                     <div className={styles.panel}>
-                        <div className={styles.panelHead}><div><span>01 / LIVE CONSOLE</span><h2>FXServer Console</h2></div><small>Realtime output</small></div>
-                        <Spinner.Suspense><Console /></Spinner.Suspense>
+                        <div className={styles.panelHead}>
+                            <div>
+                                <span>01 / LIVE CONSOLE</span>
+                                <h2>FXServer Console</h2>
+                            </div>
+                            <small>Realtime output</small>
+                        </div>
+                        <Spinner.Suspense>
+                            <Console />
+                        </Spinner.Suspense>
                     </div>
                 </section>
                 <aside className={styles.sidebar}>
                     <div className={styles.panel}>
-                        <div className={styles.panelHead}><div><span>SERVER / CAPACITY</span><h2>Ressourcer</h2></div></div>
+                        <div className={styles.panelHead}>
+                            <div>
+                                <span>SERVER / CAPACITY</span>
+                                <h2>Ressourcer</h2>
+                            </div>
+                        </div>
                         <div className={styles.capacity}>
-                            <div><span>CPU-limit</span><strong>{server.limits.cpu ? server.limits.cpu + '%' : 'Ubegrænset'}</strong></div>
-                            <div><span>RAM-limit</span><strong>{server.limits.memory ? (server.limits.memory / 1024).toFixed(1) + ' GB' : 'Ubegrænset'}</strong></div>
-                            <div><span>Disk-limit</span><strong>{server.limits.disk ? (server.limits.disk / 1024).toFixed(1) + ' GB' : 'Ubegrænset'}</strong></div>
+                            <div>
+                                <span>CPU-limit</span>
+                                <strong>{server.limits.cpu ? server.limits.cpu + '%' : 'Ubegrænset'}</strong>
+                            </div>
+                            <div>
+                                <span>RAM-limit</span>
+                                <strong>
+                                    {server.limits.memory
+                                        ? (server.limits.memory / 1024).toFixed(1) + ' GB'
+                                        : 'Ubegrænset'}
+                                </strong>
+                            </div>
+                            <div>
+                                <span>Disk-limit</span>
+                                <strong>
+                                    {server.limits.disk ? (server.limits.disk / 1024).toFixed(1) + ' GB' : 'Ubegrænset'}
+                                </strong>
+                            </div>
                         </div>
                     </div>
                     <div className={styles.panel}>
-                        <div className={styles.panelHead}><div><span>RESOURCE INVENTORY</span><h2>Server resources</h2></div></div>
+                        <div className={styles.panelHead}>
+                            <div>
+                                <span>RESOURCE INVENTORY</span>
+                                <h2>Server resources</h2>
+                            </div>
+                        </div>
                         <div className={styles.inventory}>
                             <strong>{resourceCount === null ? '—' : resourceCount}</strong>
                             <span>{resourcesError ? 'Ingen adgang til /resources endnu' : 'Mapper i /resources'}</span>
-                            <p>Listen viser mapper på disken – ikke hvilke scripts der er startet. Administrér dem i Files eller txAdmin.</p>
-                            <Can action={'file.read'}><Link to={base + '/resources'}>Åbn resource-oversigt ↗</Link></Can>
+                            <p>
+                                Listen viser mapper på disken – ikke hvilke scripts der er startet. Administrér dem i
+                                Files eller txAdmin.
+                            </p>
+                            <Can action={'file.read'}>
+                                <Link to={base + '/resources'}>Åbn resource-oversigt ↗</Link>
+                            </Can>
                         </div>
                     </div>
                     <div className={styles.panel}>
-                        <div className={styles.panelHead}><div><span>FIVEM / OPERATIONS</span><h2>Administration</h2></div></div>
-                        <p className={styles.help}>Administrér server.cfg, resources, databaser og opstartsvariabler direkte fra Nodexa. Brug txAdmin-fanen til den officielle spiller- og FXServer-administration.</p>
-                        <Can action={'startup.read'}><Link className={styles.smallLink} to={base + '/txadmin'}>txAdmin ↗</Link></Can>
-                        <Can action={'database.read'}><Link className={styles.smallLink} to={base + '/databases'}>Databaser ↗</Link></Can>
-                        <Can action={'schedule.read'}><Link className={styles.smallLink} to={base + '/schedules'}>Schedules ↗</Link></Can>
+                        <div className={styles.panelHead}>
+                            <div>
+                                <span>FIVEM / OPERATIONS</span>
+                                <h2>Administration</h2>
+                            </div>
+                        </div>
+                        <p className={styles.help}>
+                            Administrér server.cfg, resources, databaser og opstartsvariabler direkte fra Nodexa. Brug
+                            txAdmin-fanen til den officielle spiller- og FXServer-administration.
+                        </p>
+                        <Can action={'startup.read'}>
+                            <Link className={styles.smallLink} to={base + '/txadmin'}>
+                                txAdmin ↗
+                            </Link>
+                        </Can>
+                        <Can action={'database.read'}>
+                            <Link className={styles.smallLink} to={base + '/databases'}>
+                                Databaser ↗
+                            </Link>
+                        </Can>
+                        <Can action={'schedule.read'}>
+                            <Link className={styles.smallLink} to={base + '/schedules'}>
+                                Schedules ↗
+                            </Link>
+                        </Can>
                     </div>
                 </aside>
             </div>
 
             <section className={styles.panel + ' ' + styles.graphPanel}>
                 <div className={styles.panelHead}>
-                    <div><span>02 / LIVE TELEMETRY</span><h2>Ressourceforbrug</h2></div>
+                    <div>
+                        <span>02 / LIVE TELEMETRY</span>
+                        <h2>Ressourceforbrug</h2>
+                    </div>
                     <div className={styles.metricTabs} role={'group'} aria-label={'Vælg ressourcegraf'}>
                         {(['cpu', 'memory', 'network'] as const).map((metric) => (
                             <button
@@ -152,7 +237,9 @@ const FiveMDashboard = () => {
                     </div>
                 </div>
                 <div className={styles.graphs}>
-                    <Spinner.Suspense><StatGraphs activeMetric={activeMetric} compact /></Spinner.Suspense>
+                    <Spinner.Suspense>
+                        <StatGraphs activeMetric={activeMetric} compact />
+                    </Spinner.Suspense>
                 </div>
             </section>
             <Features enabled={server.eggFeatures} />

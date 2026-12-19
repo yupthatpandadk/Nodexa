@@ -1,6 +1,24 @@
 {
-  "latest": "1.32.0",
+  "latest": "1.33.0",
   "releases": [
+    {
+      "version": "1.33.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Opdater Nodexa Engine fra panelet, og oprydning",
+      "changes": [
+        "Nyt: knappen \"Opdater Engine\" på nodens side (Admin → Noder). Noden henter og bygger selv den nye version, og du kan følge loggen live i panelet.",
+        "Nodexa Engine 1.1.0 kan opdatere sig selv, når panelet beder om det. Noder på Engine 1.0.0 skal opdateres én gang via install.sh (Update Nodexa Engine); derefter kan resten klares fra panelet.",
+        "Engine bygges nu altid fra den udgivne version og ikke fra den nyeste kode på GitHub, så ufærdige ændringer aldrig når ud til noderne.",
+        "Udgivelsesværktøjet stopper en udgivelse, hvis Engine er ændret uden nyt versionsnummer.",
+        "Ny .env.example til manuelle installationer. Filen manglede på grund af en fejl i .gitignore.",
+        "Fjernet Docker-filerne fra Pterodactyl, som aldrig har virket med Nodexa. Installer med install.sh.",
+        "Datahentningen i panelet (SWR) er opdateret til version 2, som er lavet til React 18.",
+        "Animationer bruger ikke længere en funktion, som React 18 har udfaset.",
+        "Hele frontend-koden er formateret ens, og alle advarsler fra kodetjekket er rettet.",
+        "Udviklingsversionen kører i React StrictMode, så fejl opdages tidligt. Det ændrer intet for kunderne."
+      ]
+    },
     {
       "version": "1.32.0",
       "date": "2026-12-19",

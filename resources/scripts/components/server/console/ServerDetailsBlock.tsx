@@ -21,7 +21,8 @@ type Stats = Record<'memory' | 'cpu' | 'disk' | 'uptime' | 'rx' | 'tx', number>;
 
 const usageOf = (value: number, max: number | null): number | null => (!max ? null : (value / max) * 100);
 
-const toneOf = (usage: number | null): Tone => (usage === null ? 'accent' : usage > 90 ? 'bad' : usage > 75 ? 'warn' : 'accent');
+const toneOf = (usage: number | null): Tone =>
+    usage === null ? 'accent' : usage > 90 ? 'bad' : usage > 75 ? 'warn' : 'accent';
 
 const Limit = ({ limit, children }: { limit: string | null; children: React.ReactNode }) => (
     <>
@@ -114,15 +115,29 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
     const memUsage = offline ? null : usageOf(stats.memory / 1024 / 1024, limits.memory);
     const diskUsage = usageOf(stats.disk / 1024 / 1024, limits.disk);
     const stateLabel =
-        status === 'running' ? 'Kører' : status === 'starting' ? 'Starter' : status === 'stopping' ? 'Stopper' : 'Stoppet';
+        status === 'running'
+            ? 'Kører'
+            : status === 'starting'
+            ? 'Starter'
+            : status === 'stopping'
+            ? 'Stopper'
+            : 'Stoppet';
 
     return (
         <Grid className={className}>
             <StatBlock icon={faWifi} title={'Adresse'} copyOnClick={allocation}>
                 {allocation}
             </StatBlock>
-            <StatBlock icon={faClock} title={'Oppetid'} tone={status === 'running' ? 'good' : offline ? 'mute' : 'warn'}>
-                {status === 'running' && stats.uptime > 0 ? <UptimeDuration uptime={stats.uptime / 1000} /> : stateLabel}
+            <StatBlock
+                icon={faClock}
+                title={'Oppetid'}
+                tone={status === 'running' ? 'good' : offline ? 'mute' : 'warn'}
+            >
+                {status === 'running' && stats.uptime > 0 ? (
+                    <UptimeDuration uptime={stats.uptime / 1000} />
+                ) : (
+                    stateLabel
+                )}
             </StatBlock>
             <StatBlock icon={faMicrochip} title={'CPU'} tone={toneOf(cpuUsage)} usage={cpuUsage}>
                 {offline ? <Off /> : <Limit limit={textLimits.cpu}>{stats.cpu.toFixed(1)}%</Limit>}

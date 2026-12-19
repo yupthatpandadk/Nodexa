@@ -37,7 +37,11 @@ const modrinth = axios.create({
     headers: { Accept: 'application/json' },
 });
 
-export const searchPlugins = async (query: string, minecraftVersion?: string, loader?: string): Promise<ModrinthPlugin[]> => {
+export const searchPlugins = async (
+    query: string,
+    minecraftVersion?: string,
+    loader?: string
+): Promise<ModrinthPlugin[]> => {
     const facets: string[][] = [['project_type:plugin']];
     if (minecraftVersion) facets.push([`versions:${minecraftVersion}`]);
     if (loader) facets.push([`categories:${loader}`]);
@@ -58,9 +62,12 @@ export const getPluginVersions = async (
     if (loader) params.loaders = JSON.stringify([loader]);
 
     const { data } = await modrinth.get(`/project/${projectId}/version`, { params });
-    return (data || []).filter((version: ModrinthVersion) =>
-        version.files?.length &&
-        version.loaders?.some((value) => ['paper', 'spigot', 'purpur', 'bukkit', 'folia'].includes(value.toLowerCase()))
+    return (data || []).filter(
+        (version: ModrinthVersion) =>
+            version.files?.length &&
+            version.loaders?.some((value) =>
+                ['paper', 'spigot', 'purpur', 'bukkit', 'folia'].includes(value.toLowerCase())
+            )
     );
 };
 
@@ -77,7 +84,8 @@ export const installPlugin = async (
     if (!version) throw new Error('Der blev ikke fundet en kompatibel plugin-version til denne Minecraft-server.');
 
     const file = version.files.find((item) => item.primary) || version.files[0];
-    if (!file || !file.filename.toLowerCase().endsWith('.jar')) throw new Error('Plugin-versionen indeholder ikke en gyldig JAR-fil.');
+    if (!file || !file.filename.toLowerCase().endsWith('.jar'))
+        throw new Error('Plugin-versionen indeholder ikke en gyldig JAR-fil.');
 
     await http.post(`/api/client/servers/${serverId}/files/install-addon`, {
         url: file.url,
@@ -90,7 +98,9 @@ export const installPlugin = async (
 
 export const installedPlugins = async (serverId: string): Promise<FileObject[]> => {
     try {
-        return (await loadDirectory(serverId, '/plugins')).filter((file) => file.isFile && file.name.toLowerCase().endsWith('.jar'));
+        return (await loadDirectory(serverId, '/plugins')).filter(
+            (file) => file.isFile && file.name.toLowerCase().endsWith('.jar')
+        );
     } catch {
         return [];
     }

@@ -14,6 +14,7 @@ const BarFill = styled.div`
 type Timer = ReturnType<typeof setTimeout>;
 
 export default () => {
+    const barRef = useRef<HTMLDivElement>(null);
     const interval = useRef<Timer>(null) as React.MutableRefObject<Timer>;
     const timeout = useRef<Timer>(null) as React.MutableRefObject<Timer>;
     const [visible, setVisible] = useState(false);
@@ -60,8 +61,8 @@ export default () => {
 
     return (
         <div css={tw`w-full fixed`} style={{ height: '2px' }}>
-            <CSSTransition timeout={150} appear in={visible} unmountOnExit classNames={'fade'}>
-                <BarFill style={{ width: progress === undefined ? '100%' : `${progress}%` }} />
+            <CSSTransition nodeRef={barRef} timeout={150} appear in={visible} unmountOnExit classNames={'fade'}>
+                <BarFill ref={barRef} style={{ width: progress === undefined ? '100%' : `${progress}%` }} />
             </CSSTransition>
         </div>
     );

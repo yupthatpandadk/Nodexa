@@ -50,17 +50,24 @@ fi
 systemctl enable --now docker >/dev/null
 
 # ------------------------------------------------------------------ Kildekode
+# Engine is built from the commit that set the current engine/VERSION, not from
+# whatever is on main right now. Engine code merged without a version bump is
+# therefore never shipped to nodes (bin/nodexa-release refuses such a release).
 log "Henter Nodexa Engine-kildekoden..."
-if [[ -d "$SRC/.git" ]]; then
-    git -C "$SRC" fetch -q --depth 1 origin "$BRANCH"
-    git -C "$SRC" reset -q --hard FETCH_HEAD
-else
+if [[ ! -d "$SRC/.git" ]]; then
     rm -rf "$SRC"
     mkdir -p "$(dirname "$SRC")"
-    git clone -q --depth 1 --branch "$BRANCH" "https://github.com/${REPO}.git" "$SRC"
+    git clone -q --filter=blob:none --no-checkout --branch "$BRANCH" "https://github.com/${REPO}.git" "$SRC"
 fi
+git -C "$SRC" remote set-url origin "https://github.com/${REPO}.git"
+git -C "$SRC" fetch -q --filter=blob:none origin "$BRANCH"
+ENGINE_REF="${NODEXA_ENGINE_REF:-$(git -C "$SRC" log -1 --format=%H FETCH_HEAD -- engine/VERSION)}"
+[[ -n "$ENGINE_REF" ]] || die "Fandt ingen Engine-version i ${REPO}@${BRANCH}."
+git -C "$SRC" -c advice.detachedHead=false checkout -q --force "$ENGINE_REF"
+git -C "$SRC" clean -qfdx -e engine/build
 ENGINE="$SRC/engine"
-[[ -f "$ENGINE/go.mod" && -f "$ENGINE/VERSION" ]] || die "engine/ mangler i ${REPO}@${BRANCH}."
+[[ -f "$ENGINE/go.mod" && -f "$ENGINE/VERSION" ]] || die "engine/ mangler i ${REPO}@${ENGINE_REF}."
+log "Bygger fra commit ${ENGINE_REF:0:12}."
 NEW_VERSION="$(tr -d '[:space:]' < "$ENGINE/VERSION")"
 
 if [[ "$MODE" == "update" ]]; then
@@ -142,6 +149,26 @@ RestartSec=5s
 [Install]
 WantedBy=multi-user.target
 UNIT
+# Lets the panel start an update (Admin → Noder → node → Opdater Engine). Engine
+# runs this in its own systemd unit, so it survives Engine restarting.
+cat > /usr/local/sbin/nodexa-engine-update <<HELPER
+#!/usr/bin/env bash
+# Installed by the Nodexa installer. Updates Nodexa Engine; the log is shown in the panel.
+exec > /var/log/nodexa-engine-update.log 2>&1
+echo "Opdatering startet \$(date '+%Y-%m-%d %H:%M:%S')"
+tmp="\$(mktemp)"
+trap 'rm -f "\$tmp"' EXIT
+if ! curl -fsSL "https://raw.githubusercontent.com/${REPO}/${BRANCH}/installers/wings.sh" -o "\$tmp"; then
+    echo "Kunne ikke hente installeren fra GitHub."
+    exit 1
+fi
+NODEXA_YES=1 bash "\$tmp" --update 2>&1 | sed -u 's/\x1b\[[0-9;]*m//g'
+rc=\${PIPESTATUS[0]}
+echo "Færdig \$(date '+%Y-%m-%d %H:%M:%S') (kode \$rc)"
+exit \$rc
+HELPER
+chmod 0750 /usr/local/sbin/nodexa-engine-update
+
 systemctl daemon-reload
 
 if [[ "$WINGS_ACTIVE" == "1" ]]; then

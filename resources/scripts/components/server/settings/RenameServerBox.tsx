@@ -25,7 +25,11 @@ const RenameServerBox = () => {
     const { isSubmitting } = useFormikContext<Values>();
 
     return (
-        <SectionCard icon={<FontAwesomeIcon icon={faPen} />} title={'Navn og beskrivelse'} subtitle={'Vises i serverlisten og i panelet.'}>
+        <SectionCard
+            icon={<FontAwesomeIcon icon={faPen} />}
+            title={'Navn og beskrivelse'}
+            subtitle={'Vises i serverlisten og i panelet.'}
+        >
             <SpinnerOverlay visible={isSubmitting} />
             <Form css={tw`mb-0`}>
                 <Field id={'name'} name={'name'} label={'Navn'} type={'text'} />

@@ -86,7 +86,13 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
                         <Field light type={'email'} name={'email'} label={'Email'} disabled={isSubmitting} />
                     </div>
                     <div css={tw`mt-4`}>
-                        <Field light type={'password'} name={'password'} label={'Adgangskode'} disabled={isSubmitting} />
+                        <Field
+                            light
+                            type={'password'}
+                            name={'password'}
+                            label={'Adgangskode'}
+                            disabled={isSubmitting}
+                        />
                     </div>
                     <div css={tw`mt-4`}>
                         <Field
@@ -121,10 +127,7 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
 
                     <div css={tw`mt-6 text-center text-sm text-neutral-400`}>
                         Har du allerede en konto?{' '}
-                        <Link
-                            to={'/auth/login'}
-                            css={tw`text-purple-400 no-underline hover:text-purple-300`}
-                        >
+                        <Link to={'/auth/login'} css={tw`text-purple-400 no-underline hover:text-purple-300`}>
                             Log ind
                         </Link>
                     </div>

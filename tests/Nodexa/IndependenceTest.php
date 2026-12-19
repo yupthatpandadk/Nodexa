@@ -164,4 +164,29 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString('createRoot(', $entry);
         $this->assertStringNotContainsString('ReactDOM.render', $entry);
     }
+
+    public function testEngineIsBuiltFromItsReleasedVersion(): void
+    {
+        $installer = $this->source('installers/wings.sh');
+        $this->assertStringContainsString('log -1 --format=%H FETCH_HEAD -- engine/VERSION', $installer);
+        $this->assertStringContainsString('/usr/local/sbin/nodexa-engine-update', $installer);
+        $this->assertStringContainsString('Bump engine/VERSION', $this->source('bin/nodexa-release'));
+    }
+
+    public function testEngineCanBeUpdatedFromThePanel(): void
+    {
+        $router = $this->source('engine/router/router.go');
+        $this->assertStringContainsString('protected.POST("/api/nodexa/update", postEngineUpdate)', $router);
+        $this->assertStringContainsString("'/api/nodexa/update'", $this->source('app/Repositories/Wings/DaemonConfigurationRepository.php'));
+        $this->assertStringContainsString("EngineUpdateController::class, 'store'", $this->source('routes/admin.php'));
+        $this->assertStringContainsString('id="nx-engine-update"', $this->source('resources/views/admin/nodes/view/index.blade.php'));
+    }
+
+    public function testNoBrokenUpstreamLeftovers(): void
+    {
+        $this->assertFileExists($this->root('.env.example'));
+        $this->assertFileDoesNotExist($this->root('Dockerfile'));
+        $this->assertFileDoesNotExist($this->root('docker-compose.example.yml'));
+        $this->assertSame('nodexa-panel', json_decode($this->source('package.json'), true)['name']);
+    }
 }

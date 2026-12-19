@@ -29,7 +29,9 @@ export default ({ subuser }: Props) => {
                 <span className={'title'}>{subuser.username || subuser.email}</span>
                 <span className={'sub'}>{subuser.email}</span>
             </div>
-            <Pill $tone={subuser.twoFactorEnabled ? 'good' : 'warn'}>{subuser.twoFactorEnabled ? '2FA til' : 'Uden 2FA'}</Pill>
+            <Pill $tone={subuser.twoFactorEnabled ? 'good' : 'warn'}>
+                {subuser.twoFactorEnabled ? '2FA til' : 'Uden 2FA'}
+            </Pill>
             <Pill $tone={'mute'}>
                 {count} {count === 1 ? 'rettighed' : 'rettigheder'}
             </Pill>

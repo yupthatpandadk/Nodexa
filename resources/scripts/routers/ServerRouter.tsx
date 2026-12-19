@@ -92,7 +92,9 @@ export default () => {
     const inConflictState = ServerContext.useStoreState((state) => state.server.inConflictState);
     const serverId = ServerContext.useStoreState((state) => state.server.data?.internalId);
     const serverName = ServerContext.useStoreState((state) => state.server.data?.name);
-    const pluginManagerEnabled = ServerContext.useStoreState((state) => state.server.data?.pluginManagerEnabled ?? false);
+    const pluginManagerEnabled = ServerContext.useStoreState(
+        (state) => state.server.data?.pluginManagerEnabled ?? false
+    );
     const isFiveMServer = ServerContext.useStoreState((state) => state.server.data?.isFiveMServer ?? false);
     const modManagerEnabled = ServerContext.useStoreState((state) => state.server.data?.modManagerEnabled ?? false);
     const serverChatEnabled = ServerContext.useStoreState((state) => state.server.data?.serverChatEnabled ?? false);
@@ -102,18 +104,33 @@ export default () => {
 
     const serverRoutes = isFiveMServer
         ? [
-            ...routes.server,
-            { path: '/resources', permission: 'file.read', name: 'Resources', component: FiveMResourcesContainer, exact: true },
-            { path: '/txadmin', permission: 'startup.read', name: 'txAdmin', component: FiveMTxAdminContainer, exact: true },
-        ]
+              ...routes.server,
+              {
+                  path: '/resources',
+                  permission: 'file.read',
+                  name: 'Resources',
+                  component: FiveMResourcesContainer,
+                  exact: true,
+              },
+              {
+                  path: '/txadmin',
+                  permission: 'startup.read',
+                  name: 'txAdmin',
+                  component: FiveMTxAdminContainer,
+                  exact: true,
+              },
+          ]
         : routes.server;
 
     const serverRouteName = (path: string, name: string | undefined) => {
         if (isFiveMServer) {
             switch (path) {
-                case '/': return 'FiveM-oversigt';
-                case '/startup': return 'FXServer-opstart';
-                case '/network': return 'Forbindelser';
+                case '/':
+                    return 'FiveM-oversigt';
+                case '/startup':
+                    return 'FXServer-opstart';
+                case '/network':
+                    return 'Forbindelser';
             }
         }
         return sectionLabels[path] || name;
@@ -165,7 +182,11 @@ export default () => {
     const currentRoute = visibleRoutes
         .slice()
         .reverse()
-        .find((route) => (route.path === '/' ? location.pathname.replace(/\/+$/, '') === match.url.replace(/\/+$/, '') : location.pathname.startsWith(to(route.path, true))));
+        .find((route) =>
+            route.path === '/'
+                ? location.pathname.replace(/\/+$/, '') === match.url.replace(/\/+$/, '')
+                : location.pathname.startsWith(to(route.path, true))
+        );
 
     const sidebar = (
         <>
@@ -233,13 +254,15 @@ export default () => {
                         <ErrorBoundary>
                             <TransitionRouter>
                                 <Switch location={location}>
-                                    {serverRoutes.filter((route) => addonRouteEnabled(route.path)).map(({ path, permission, component: Component }) => (
-                                        <PermissionRoute key={path} permission={permission} path={to(path)} exact>
-                                            <Spinner.Suspense>
-                                                <Component />
-                                            </Spinner.Suspense>
-                                        </PermissionRoute>
-                                    ))}
+                                    {serverRoutes
+                                        .filter((route) => addonRouteEnabled(route.path))
+                                        .map(({ path, permission, component: Component }) => (
+                                            <PermissionRoute key={path} permission={permission} path={to(path)} exact>
+                                                <Spinner.Suspense>
+                                                    <Component />
+                                                </Spinner.Suspense>
+                                            </PermissionRoute>
+                                        ))}
                                     <Route path={'*'} component={NotFound} />
                                 </Switch>
                             </TransitionRouter>

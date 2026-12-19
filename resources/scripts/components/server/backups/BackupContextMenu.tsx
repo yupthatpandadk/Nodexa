@@ -57,11 +57,12 @@ export default ({ backup }: Props) => {
         deleteBackup(uuid, backup.uuid)
             .then(() =>
                 mutate(
-                    (data) => ({
-                        ...data,
-                        items: data.items.filter((b) => b.uuid !== backup.uuid),
-                        backupCount: data.backupCount - 1,
-                    }),
+                    (data) =>
+                        data && {
+                            ...data,
+                            items: data.items.filter((b) => b.uuid !== backup.uuid),
+                            backupCount: data.backupCount - 1,
+                        },
                     false
                 )
             )
@@ -99,17 +100,18 @@ export default ({ backup }: Props) => {
         http.post(`/api/client/servers/${uuid}/backups/${backup.uuid}/lock`)
             .then(() =>
                 mutate(
-                    (data) => ({
-                        ...data,
-                        items: data.items.map((b) =>
-                            b.uuid !== backup.uuid
-                                ? b
-                                : {
-                                      ...b,
-                                      isLocked: !b.isLocked,
-                                  }
-                        ),
-                    }),
+                    (data) =>
+                        data && {
+                            ...data,
+                            items: data.items.map((b) =>
+                                b.uuid !== backup.uuid
+                                    ? b
+                                    : {
+                                          ...b,
+                                          isLocked: !b.isLocked,
+                                      }
+                            ),
+                        },
                     false
                 )
             )
@@ -138,7 +140,14 @@ export default ({ backup }: Props) => {
                     Serveren stoppes. Du kan ikke starte den, bruge filerne eller lave nye backups, før gendannelsen er
                     færdig.
                 </p>
-                <p css={tw`mt-4 -mb-2 p-3 rounded`} style={{ background: 'var(--nodexa-panel-bg, #09090b)', border: '1px solid var(--nodexa-panel-border, #23232a)', borderRadius: 10 }}>
+                <p
+                    css={tw`mt-4 -mb-2 p-3 rounded`}
+                    style={{
+                        background: 'var(--nodexa-panel-bg, #09090b)',
+                        border: '1px solid var(--nodexa-panel-border, #23232a)',
+                        borderRadius: 10,
+                    }}
+                >
                     <label htmlFor={'restore_truncate'} css={tw`text-base flex items-center cursor-pointer`}>
                         <Input
                             type={'checkbox'}

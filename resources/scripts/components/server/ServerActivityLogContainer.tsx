@@ -62,13 +62,22 @@ const CATEGORIES: Category[] = [
 
 const categoryOf = (event: string): Category => {
     if (event.startsWith('server:task')) return CATEGORIES.find((x) => x.key === 'schedule')!;
-    if (event.startsWith('server:startup') || event === 'server:reinstall') return CATEGORIES.find((x) => x.key === 'settings')!;
+    if (event.startsWith('server:startup') || event === 'server:reinstall')
+        return CATEGORIES.find((x) => x.key === 'settings')!;
     if (event === 'server:power.stop' || event === 'server:power.kill') return { ...CATEGORIES[0], tone: 'bad' };
     if (event.endsWith('.delete') || event.includes('.delete_')) {
         const base = CATEGORIES.find((x) => event.startsWith(x.prefix));
         return base ? { ...base, tone: 'bad' } : { key: 'other', label: '', prefix: '', icon: faServer, tone: 'bad' };
     }
-    return CATEGORIES.find((x) => event.startsWith(x.prefix)) || { key: 'other', label: 'Andet', prefix: '', icon: faServer, tone: 'mute' };
+    return (
+        CATEGORIES.find((x) => event.startsWith(x.prefix)) || {
+            key: 'other',
+            label: 'Andet',
+            prefix: '',
+            icon: faServer,
+            tone: 'mute',
+        }
+    );
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -287,7 +296,11 @@ const Entry = ({ run, showIps }: { run: ActivityLog[]; showIps: boolean }) => {
             </Tooltip>
             <div className={'main'}>
                 <p className={'text'}>
-                    <Translate ns={'activity'} values={wrapProperties(activity.properties)} i18nKey={activity.event.replace(':', '.')} />
+                    <Translate
+                        ns={'activity'}
+                        values={wrapProperties(activity.properties)}
+                        i18nKey={activity.event.replace(':', '.')}
+                    />
                 </p>
                 <div className={'meta'}>
                     <Tooltip placement={'top'} content={actor?.email || 'Automatisk handling'}>
@@ -303,7 +316,10 @@ const Entry = ({ run, showIps }: { run: ActivityLog[]; showIps: boolean }) => {
                     {run.length > 1 && (
                         <button type={'button'} className={'more'} onClick={() => setOpen(!open)}>
                             +{run.length - 1} lignende
-                            <FontAwesomeIcon icon={faChevronDown} style={{ transform: open ? 'rotate(180deg)' : undefined, fontSize: 10 }} />
+                            <FontAwesomeIcon
+                                icon={faChevronDown}
+                                style={{ transform: open ? 'rotate(180deg)' : undefined, fontSize: 10 }}
+                            />
                         </button>
                     )}
                 </div>
@@ -314,7 +330,11 @@ const Entry = ({ run, showIps }: { run: ActivityLog[]; showIps: boolean }) => {
                                 <span style={{ color: c.dim, marginRight: 8, fontVariantNumeric: 'tabular-nums' }}>
                                     {format(item.timestamp, 'HH:mm')}
                                 </span>
-                                <Translate ns={'activity'} values={wrapProperties(item.properties)} i18nKey={item.event.replace(':', '.')} />
+                                <Translate
+                                    ns={'activity'}
+                                    values={wrapProperties(item.properties)}
+                                    i18nKey={item.event.replace(':', '.')}
+                                />
                             </li>
                         ))}
                     </ul>
@@ -361,7 +381,8 @@ export default () => {
     };
 
     const active = filters.filters?.event || '';
-    const pick = (prefix: string) => setFilters((value) => ({ ...value, page: 1, filters: prefix ? { event: prefix } : {} }));
+    const pick = (prefix: string) =>
+        setFilters((value) => ({ ...value, page: 1, filters: prefix ? { event: prefix } : {} }));
 
     const days = useMemo(() => {
         const groups: { label: string; runs: ActivityLog[][] }[] = [];
@@ -382,7 +403,12 @@ export default () => {
                     title={'Aktivitet'}
                     subtitle={'Alt, der er sket på serveren, og hvem der gjorde det.'}
                 >
-                    <Btn $variant={'soft'} type={'button'} onClick={toggleIps} title={'IP-adresser vises delvist skjult som standard'}>
+                    <Btn
+                        $variant={'soft'}
+                        type={'button'}
+                        onClick={toggleIps}
+                        title={'IP-adresser vises delvist skjult som standard'}
+                    >
                         <FontAwesomeIcon icon={showIps ? faEyeSlash : faEye} /> {showIps ? 'Skjul IP' : 'Vis IP'}
                     </Btn>
                 </PageHeader>

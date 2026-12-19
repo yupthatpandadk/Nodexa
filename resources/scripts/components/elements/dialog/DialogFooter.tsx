@@ -7,9 +7,7 @@ export default ({ children }: { children: React.ReactNode }) => {
     const { setFooter } = useContext(DialogContext);
 
     useDeepCompareEffect(() => {
-        setFooter(
-            <div className={styles.footer}>{children}</div>
-        );
+        setFooter(<div className={styles.footer}>{children}</div>);
     }, [children]);
 
     return null;

@@ -17,7 +17,10 @@ export default ({ className }: PowerButtonProps) => {
     const instance = ServerContext.useStoreState((state) => state.socket.instance);
 
     const killable = status === 'stopping';
-    const onButtonClick = (action: PowerAction | 'kill-confirmed', e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
+    const onButtonClick = (
+        action: PowerAction | 'kill-confirmed',
+        e: React.MouseEvent<HTMLButtonElement, MouseEvent>
+    ): void => {
         e.preventDefault();
         if (action === 'kill') {
             return setOpen(true);
@@ -48,12 +51,22 @@ export default ({ className }: PowerButtonProps) => {
                 Serveren lukkes med det samme uden at gemme. Det kan ødelægge data, der er ved at blive skrevet.
             </Dialog.Confirm>
             <Can action={'control.start'}>
-                <Btn $variant={'good'} style={{ flex: 1 }} disabled={status !== 'offline'} onClick={onButtonClick.bind(this, 'start')}>
+                <Btn
+                    $variant={'good'}
+                    style={{ flex: 1 }}
+                    disabled={status !== 'offline'}
+                    onClick={onButtonClick.bind(this, 'start')}
+                >
                     <FontAwesomeIcon icon={faPlay} /> Start
                 </Btn>
             </Can>
             <Can action={'control.restart'}>
-                <Btn $variant={'soft'} style={{ flex: 1 }} disabled={!status} onClick={onButtonClick.bind(this, 'restart')}>
+                <Btn
+                    $variant={'soft'}
+                    style={{ flex: 1 }}
+                    disabled={!status}
+                    onClick={onButtonClick.bind(this, 'restart')}
+                >
                     <FontAwesomeIcon icon={faRedoAlt} /> Genstart
                 </Btn>
             </Can>

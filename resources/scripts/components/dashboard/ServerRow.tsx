@@ -21,7 +21,11 @@ const Card = styled(Link)`
     padding: 18px;
     border-radius: 16px;
     border: 1px solid var(--nodexa-panel-border, #23232a);
-    background: linear-gradient(180deg, color-mix(in srgb, var(--nodexa-panel-card, #111114) 90%, white 3%), var(--nodexa-panel-card, #111114));
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--nodexa-panel-card, #111114) 90%, white 3%),
+        var(--nodexa-panel-card, #111114)
+    );
     color: #fafafa;
     text-decoration: none;
     transition: border-color 0.15s ease, transform 0.15s ease;
@@ -253,7 +257,10 @@ export default ({ server, className }: { server: Server; className?: string }) =
     const diskLimit = server.limits.disk !== 0 ? bytesToString(mbToBytes(server.limits.disk)) : '∞';
     const showMeters = !!stats && !isSuspended && !server.isNodeUnderMaintenance;
 
-    const cpuPct = server.limits.cpu > 0 && stats ? (stats.cpuUsagePercent / server.limits.cpu) * 100 : stats?.cpuUsagePercent || 0;
+    const cpuPct =
+        server.limits.cpu > 0 && stats
+            ? (stats.cpuUsagePercent / server.limits.cpu) * 100
+            : stats?.cpuUsagePercent || 0;
     const memPct = stats ? pct(stats.memoryUsageInBytes, server.limits.memory) : 0;
     const diskPct = stats ? pct(stats.diskUsageInBytes, server.limits.disk) : 0;
 

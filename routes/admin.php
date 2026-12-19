@@ -305,6 +305,8 @@ Route::group(['prefix' => 'nodes'], function () {
     Route::get('/view/{node:id}/allocation', [Admin\Nodes\NodeViewController::class, 'allocations'])->name('admin.nodes.view.allocation');
     Route::get('/view/{node:id}/servers', [Admin\Nodes\NodeViewController::class, 'servers'])->name('admin.nodes.view.servers');
     Route::get('/view/{node:id}/system-information', Admin\Nodes\SystemInformationController::class);
+    Route::get('/view/{node:id}/engine-update', [Admin\Nodes\EngineUpdateController::class, 'show'])->name('admin.nodes.view.engine-update');
+    Route::post('/view/{node:id}/engine-update', [Admin\Nodes\EngineUpdateController::class, 'store']);
     Route::get('/view/{node:id}/health', [Admin\NodesController::class, 'health'])->name('admin.nodes.health');
 
     Route::post('/new', [Admin\NodesController::class, 'store']);
