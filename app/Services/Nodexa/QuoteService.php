@@ -78,6 +78,16 @@ class QuoteService
     public static function products(): array
     {
         $groups = [];
+        // A single catalog option. The actual key is selected only after payment.
+        $groups['EUP Keys'][] = [
+            'value' => 'cfx_eup:1',
+            'name' => 'EUP Key',
+            'label' => 'EUP Key',
+            'specs' => '',
+            'price' => null,
+            'cycle' => 'one_time',
+        ];
+
         $labels = EggHostingPackageService::GAME_LABELS;
         if (\Illuminate\Support\Facades\Schema::hasTable('nodexa_store_products')) {
             $rows = DB::table('nodexa_store_products')->where('enabled', true)->orderBy('game')->orderBy('price_monthly')->orderBy('name')->get();
@@ -116,16 +126,6 @@ class QuoteService
                 ];
             }
         }
-
-        // A single catalog option. The actual key is selected only after payment.
-        $groups['CFX'][] = [
-            'value' => 'cfx_eup:1',
-            'name' => 'EUP Key',
-            'label' => 'EUP Key',
-            'specs' => '',
-            'price' => null,
-            'cycle' => 'one_time',
-        ];
 
         return array_map(fn ($group, $items) => ['group' => $group, 'items' => $items], array_keys($groups), $groups);
     }
