@@ -46,7 +46,9 @@
         <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check"></i><p><strong>Kunden har accepteret.</strong> Fakturaen er sendt til kunden. Lever ydelsen, når den er betalt.</p></div>
     @endif
 
-    @if($q && $q->service_type)
+    @if($q && $q->product_type === 'cfx_eup' && $q->apply_error && !$q->applied_at)
+        <div class="nx-st-alert nx-st-alert--bad"><p>{{ $q->apply_error }} Tilføj flere nøgler under CFX EUP Keys.</p></div>
+    @elseif($q && $q->service_type)
         @php $plan = \Pterodactyl\Services\Nodexa\QuoteService::billingPlan($q, $items); $upgradeText = \Pterodactyl\Services\Nodexa\QuoteService::upgradeText($q); @endphp
         @if($q->apply_error)
             <div class="nx-st-alert nx-st-alert--bad"><i class="fa fa-exclamation-triangle"></i><p><strong>Opgraderingen kunne ikke gennemføres automatisk.</strong> {{ $q->apply_error }} Ret serveren under Servers. Prisen på abonnementet er opdateret.</p></div>
@@ -110,7 +112,7 @@
             </section>
             <div style="display:grid;gap:16px;align-content:start;order:-1">
                 <section class="nx-st-card">
-                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-user"></i></span><div><h2>Kunde og server</h2></div></div>
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-user"></i></span><div><h2>Kunde og produkt</h2></div></div>
                     <div class="nx-st-card-body" style="display:grid;gap:12px 18px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start">
                         <div class="nx-st-field">
                             <label>Kunde</label>
@@ -119,18 +121,18 @@
                             @if($customer && isset($customer->username))<p class="nx-st-hint"><a href="{{ route('admin.users.view', $customer->id) }}">{{ trim(($customer->name_first ?? '') . ' ' . ($customer->name_last ?? '')) ?: $customer->username }}</a></p>@endif
                         </div>
                         <div class="nx-st-field">
-                            <label for="qt-product">Ny server <span class="nx-st-opt">det kunden får</span></label>
+                            <label for="qt-product">Produkt <span class="nx-st-opt">det kunden får</span></label>
                             <select id="qt-product" name="product">
-                                <option value="">Vælg en pakke</option>
+                                <option value="">Intet bestemt produkt</option>
                                 @foreach($products as $group)
                                     <optgroup label="{{ $group['group'] }}">
                                         @foreach($group['items'] as $p)
-                                            <option value="{{ $p['value'] }}" data-label="{{ $p['label'] }}" data-specs="{{ $p['specs'] }}" data-price="{{ number_format($p['price'], 2, '.', '') }}" @selected($selectedProduct === $p['value'])>{{ $p['name'] }}{{ $p['specs'] ? ' · ' . $p['specs'] : '' }} · {{ number_format($p['price'], 2, ',', '.') }} kr./md.</option>
+                                            <option value="{{ $p['value'] }}" data-label="{{ $p['label'] }}" data-specs="{{ $p['specs'] }}" data-cycle="{{ $p['cycle'] }}" data-price="{{ $p['price'] === null ? '' : number_format($p['price'], 2, '.', '') }}" @selected($selectedProduct === $p['value'])>{{ $p['name'] }}{{ $p['specs'] ? ' · ' . $p['specs'] : '' }}@if($p['price'] !== null) · {{ number_format($p['price'], 2, ',', '.') }} kr./md.@endif</option>
                                         @endforeach
                                     </optgroup>
                                 @endforeach
                             </select>
-                            <p class="nx-st-hint">Pakkerne fra webshoppen, fx Minecraft Dirt, Grass, Stone eller en VPS. Den tilføjes som en månedlig linje.</p>
+                            <p class="nx-st-hint">Serverpakker tilføjes som en månedlig linje. For EUP Key angiver du selv engangsprisen. Kunden får én ledig nøgle pr. tilbud efter betaling.</p>
                             @error('product')<p class="nx-st-hint" style="color:#f87171">{{ $message }}</p>@enderror
                         </div>
                         <div class="nx-st-field">
@@ -275,7 +277,7 @@
         target.querySelector('input').value = text;
         target.querySelector('[data-qty]').value = '1';
         target.querySelector('[data-price]').value = o.dataset.price;
-        target.querySelector('[data-cycle]').value = 'monthly';
+        target.querySelector('[data-cycle]').value = o.dataset.cycle;
         var subject = document.getElementById('qt-subject');
         if (subject && !subject.value) subject.value = 'Tilbud på ' + o.dataset.label;
         recalc();

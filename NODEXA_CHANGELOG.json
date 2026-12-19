@@ -1,6 +1,16 @@
 {
-  "latest": "1.40.0",
+  "latest": "1.41.0",
   "releases": [
+    {
+      "version": "1.41.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "EUP Keys i tilbud",
+      "changes": [
+        "Vælg EUP Key øverst i produktlisten, og angiv engangsprisen.",
+        "Kunden får automatisk én ledig nøgle efter accept og betaling. Ved tomt lager forsøger systemet igen hvert femte minut."
+      ]
+    },
     {
       "version": "1.40.0",
       "date": "2026-12-19",

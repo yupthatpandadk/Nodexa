@@ -78,6 +78,16 @@ class QuoteService
     public static function products(): array
     {
         $groups = [];
+        // A single catalog option. The actual key is selected only after payment.
+        $groups['EUP Keys'][] = [
+            'value' => 'cfx_eup:1',
+            'name' => 'EUP Key',
+            'label' => 'EUP Key',
+            'specs' => '',
+            'price' => null,
+            'cycle' => 'one_time',
+        ];
+
         $labels = EggHostingPackageService::GAME_LABELS;
         if (\Illuminate\Support\Facades\Schema::hasTable('nodexa_store_products')) {
             $rows = DB::table('nodexa_store_products')->where('enabled', true)->orderBy('game')->orderBy('price_monthly')->orderBy('name')->get();
@@ -125,6 +135,9 @@ class QuoteService
     {
         if (empty($quote->product_type) || empty($quote->product_id)) {
             return null;
+        }
+        if ($quote->product_type === 'cfx_eup') {
+            return 'EUP Key';
         }
         if ($quote->product_type === 'vps') {
             return DB::table('nodexa_flax_products')->where('id', $quote->product_id)->value('name') ?: 'VPS #' . $quote->product_id;
@@ -280,6 +293,9 @@ class QuoteService
     {
         if (!$product) {
             return [null, null];
+        }
+        if ($product === 'cfx_eup:1') {
+            return ['cfx_eup', 1];
         }
         if (!preg_match('/^(game|vps):(\d+)$/', $product, $m)) {
             throw new RuntimeException('Ugyldigt produkt.');
@@ -524,6 +540,23 @@ class QuoteService
             if (!$quote) {
                 return null;
             }
+            if ($quote->product_type === 'cfx_eup') {
+                if ($quote->status !== 'accepted' || !DB::table('nodexa_invoices')
+                    ->where('id', $invoiceId)->where('user_id', $quote->user_id)->where('status', 'paid')->exists()) {
+                    return null;
+                }
+
+                $key = DB::table('nodexa_cfx_eup_keys')->where('status', 'available')->orderBy('id')->lockForUpdate()->first();
+                if (!$key) {
+                    $warning = 'Ingen ledige EUP Keys. Tildelingen forsøges igen automatisk.';
+                    DB::table('nodexa_quotes')->where('id', $quote->id)->update(['apply_error' => $warning]);
+
+                    return ['warning' => $warning];
+                }
+
+                $orderId = app(CfxEupService::class)->assignDirect((int) $quote->user_id, $key->id, 'EUP Key · ' . $quote->number, null);
+                DB::table('nodexa_cfx_eup_orders')->where('id', $orderId)->update(['first_invoice_id' => $invoiceId]);
+            }
             $items = DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->get();
             $plan = self::billingPlan($quote, $items);
             if ($plan['subscription'] && $plan['increase'] > 0) {
@@ -538,6 +571,9 @@ class QuoteService
         });
         if (!$claimed) {
             return null;
+        }
+        if (isset($claimed['warning'])) {
+            return $claimed['warning'];
         }
         $quote = $claimed['quote'];
         $plan = $claimed['plan'];
@@ -608,6 +644,26 @@ class QuoteService
         $number = DB::table('nodexa_quotes')->where('id', $quoteId)->value('number');
         $this->events->audit($userId, 'billing', 'quote.declined', 'Tilbud ' . $number . ' er afvist', 'quote', $quoteId);
         $this->events->emit('quote.declined', ['quote_id' => $quoteId], $userId);
+    }
+
+    public function retryPaidEupQuotes(): void
+    {
+        $ids = DB::table('nodexa_quotes as q')
+            ->join('nodexa_invoices as i', 'i.id', '=', 'q.invoice_id')
+            ->where('q.product_type', 'cfx_eup')->where('q.status', 'accepted')
+            ->whereNull('q.applied_at')->where('i.status', 'paid')
+            ->orderBy('i.paid_at')->limit(50)->pluck('q.invoice_id');
+
+        foreach ($ids as $id) {
+            try {
+                if (!DB::table('nodexa_cfx_eup_keys')->where('status', 'available')->exists()) {
+                    break;
+                }
+                $this->applyPaidInvoice($id);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 
     /** Marks sent quotes past their date as expired. Returns the count. */
