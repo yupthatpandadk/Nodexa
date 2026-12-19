@@ -14,6 +14,138 @@ class QuoteService
 {
     public const STATUSES = ['draft' => 'Kladde', 'sent' => 'Afventer svar', 'accepted' => 'Accepteret', 'declined' => 'Afvist', 'expired' => 'Udløbet'];
 
+    /** Billing cycles for quote lines, like in WHMCS: key => [label, short suffix, months]. */
+    public const CYCLES = [
+        'one_time' => ['Engangsbeløb', '', 0],
+        'monthly' => ['Månedlig', '/md.', 1],
+        'quarterly' => ['Kvartalsvis', '/kvartal', 3],
+        'semiannually' => ['Halvårlig', '/halvår', 6],
+        'annually' => ['Årlig', '/år', 12],
+        'biennially' => ['Hvert 2. år', '/2 år', 24],
+    ];
+
+    /**
+     * Totals for a set of quote lines: what the first invoice charges (every line once)
+     * and the recurring amount per cycle afterwards.
+     *
+     * @return array{first: float, recurring: array<string, float>}
+     */
+    public static function totals(iterable $items): array
+    {
+        $first = 0.0;
+        $recurring = [];
+        foreach ($items as $item) {
+            $item = (object) $item;
+            $first += (float) $item->total;
+            $cycle = $item->billing_cycle ?? 'one_time';
+            if ($cycle !== 'one_time' && isset(self::CYCLES[$cycle])) {
+                $recurring[$cycle] = round(($recurring[$cycle] ?? 0) + (float) $item->total, 2);
+            }
+        }
+        // Keep the cycle order of CYCLES.
+        $ordered = [];
+        foreach (array_keys(self::CYCLES) as $key) {
+            if (isset($recurring[$key])) {
+                $ordered[$key] = $recurring[$key];
+            }
+        }
+
+        return ['first' => round($first, 2), 'recurring' => $ordered];
+    }
+
+    /** "89,00 kr./md. + 300,00 kr./år" for the recurring part, or null. */
+    public static function recurringText(array $recurring, string $currency = 'DKK'): ?string
+    {
+        if ($recurring === []) {
+            return null;
+        }
+
+        return implode(' + ', array_map(
+            fn ($cycle, $amount) => number_format($amount, 2, ',', '.') . ' ' . $currency . self::CYCLES[$cycle][1],
+            array_keys($recurring),
+            $recurring
+        ));
+    }
+
+    /**
+     * Every package the website sells, grouped by game, plus the VPS plans.
+     *
+     * @return list<array{group: string, items: list<array{value: string, name: string, label: string, specs: string, price: float, cycle: string}>}>
+     */
+    public static function products(): array
+    {
+        $groups = [];
+        $labels = EggHostingPackageService::GAME_LABELS;
+        if (\Illuminate\Support\Facades\Schema::hasTable('nodexa_store_products')) {
+            $rows = DB::table('nodexa_store_products')->where('enabled', true)->orderBy('game')->orderBy('price_monthly')->orderBy('name')->get();
+            foreach ($rows as $p) {
+                $game = $labels[$p->game] ?? ucfirst((string) $p->game ?: 'Gameservere');
+                $specs = array_filter([
+                    $p->memory ? self::size((int) $p->memory) . ' RAM' : null,
+                    $p->cpu ? round($p->cpu / 100, 2) . ' CPU' : null,
+                    $p->disk ? self::size((int) $p->disk) . ' disk' : null,
+                ]);
+                $groups[$game][] = [
+                    'value' => 'game:' . $p->id,
+                    'name' => $p->name,
+                    'label' => str_contains(mb_strtolower($p->name), mb_strtolower($game)) ? $p->name : $game . ' ' . $p->name,
+                    'specs' => implode(' · ', $specs),
+                    'price' => (float) $p->price_monthly,
+                    'cycle' => 'monthly',
+                ];
+            }
+        }
+        if (\Illuminate\Support\Facades\Schema::hasTable('nodexa_flax_products')) {
+            $rows = DB::table('nodexa_flax_products')->where('enabled', true)->orderBy('sort_order')->orderBy('monthly_price')->get();
+            foreach ($rows as $p) {
+                $specs = array_filter([
+                    $p->vcpu ? $p->vcpu . ' vCPU' : null,
+                    $p->memory_mb ? self::size((int) $p->memory_mb) . ' RAM' : null,
+                    $p->disk_gb ? $p->disk_gb . ' GB disk' : null,
+                ]);
+                $groups['VPS'][] = [
+                    'value' => 'vps:' . $p->id,
+                    'name' => $p->name,
+                    'label' => $p->name,
+                    'specs' => implode(' · ', $specs),
+                    'price' => (float) $p->monthly_price,
+                    'cycle' => 'monthly',
+                ];
+            }
+        }
+
+        return array_map(fn ($group, $items) => ['group' => $group, 'items' => $items], array_keys($groups), $groups);
+    }
+
+    /** Name of the package a quote is for, e.g. "Minecraft Dirt", or null. */
+    public static function productFor(object $quote): ?string
+    {
+        if (empty($quote->product_type) || empty($quote->product_id)) {
+            return null;
+        }
+        if ($quote->product_type === 'vps') {
+            return DB::table('nodexa_flax_products')->where('id', $quote->product_id)->value('name') ?: 'VPS #' . $quote->product_id;
+        }
+        $p = DB::table('nodexa_store_products')->where('id', $quote->product_id)->first(['name', 'game']);
+        if (!$p) {
+            return 'Pakke #' . $quote->product_id;
+        }
+        $game = EggHostingPackageService::GAME_LABELS[$p->game] ?? ucfirst((string) $p->game);
+
+        return str_contains(mb_strtolower($p->name), mb_strtolower($game)) ? $p->name : trim($game . ' ' . $p->name);
+    }
+
+    /** "måned", "kvartal", ... for invoice line text. */
+    public static function periodName(string $cycle): string
+    {
+        return ['monthly' => 'måned', 'quarterly' => 'kvartal', 'semiannually' => 'halvår', 'annually' => 'år', 'biennially' => '2 år'][$cycle] ?? 'periode';
+    }
+
+    private static function size(int $mb): string
+    {
+        return $mb >= 1024 ? rtrim(rtrim(number_format($mb / 1024, 1, ',', ''), '0'), ',') . ' GB' : $mb . ' MB';
+    }
+
     public function __construct(private NodexaEventService $events)
     {
     }
@@ -21,9 +153,10 @@ class QuoteService
     /**
      * @param array<int, array{description: string, quantity: float|int|string, unit_price: float|int|string}> $items
      */
-    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null): int
+    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null, ?string $product = null): int
     {
         [$serviceType, $serviceId] = $this->parseService($userId, $service);
+        [$productType, $productId] = $this->parseProduct($product);
         $lines = [];
         foreach ($items as $item) {
             $description = trim((string) ($item['description'] ?? ''));
@@ -32,7 +165,14 @@ class QuoteService
             }
             $quantity = round(max(0.01, (float) str_replace(',', '.', (string) ($item['quantity'] ?? 1))), 2);
             $price = round((float) str_replace(',', '.', (string) ($item['unit_price'] ?? 0)), 2);
-            $lines[] = ['description' => mb_substr($description, 0, 255), 'quantity' => $quantity, 'unit_price' => $price, 'total' => round($quantity * $price, 2)];
+            $cycle = (string) ($item['billing_cycle'] ?? 'one_time');
+            $lines[] = [
+                'description' => mb_substr($description, 0, 255),
+                'quantity' => $quantity,
+                'unit_price' => $price,
+                'total' => round($quantity * $price, 2),
+                'billing_cycle' => isset(self::CYCLES[$cycle]) ? $cycle : 'one_time',
+            ];
         }
         if ($lines === []) {
             throw new RuntimeException('Tilføj mindst én linje til tilbuddet.');
@@ -42,11 +182,13 @@ class QuoteService
             throw new RuntimeException('Tilbuddets total skal være over 0.');
         }
 
-        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId) {
+        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId, $productType, $productId) {
             $values = [
                 'user_id' => $userId,
                 'service_type' => $serviceType,
                 'service_id' => $serviceId,
+                'product_type' => $productType,
+                'product_id' => $productId,
                 'subject' => mb_substr($subject, 0, 160),
                 'notes' => $notes,
                 'valid_until' => $validUntil,
@@ -122,6 +264,25 @@ class QuoteService
     }
 
     /** @return array{0: ?string, 1: ?int} */
+    private function parseProduct(?string $product): array
+    {
+        if (!$product) {
+            return [null, null];
+        }
+        if (!preg_match('/^(game|vps):(\d+)$/', $product, $m)) {
+            throw new RuntimeException('Ugyldigt produkt.');
+        }
+        $exists = $m[1] === 'vps'
+            ? DB::table('nodexa_flax_products')->where('id', (int) $m[2])->exists()
+            : DB::table('nodexa_store_products')->where('id', (int) $m[2])->exists();
+        if (!$exists) {
+            throw new RuntimeException('Produktet findes ikke længere.');
+        }
+
+        return [$m[1], (int) $m[2]];
+    }
+
+    /** @return array{0: ?string, 1: ?int} */
     private function parseService(int $userId, ?string $service): array
     {
         if (!$service) {
@@ -192,7 +353,7 @@ class QuoteService
             foreach ($items as $item) {
                 DB::table('nodexa_invoice_items')->insert([
                     'invoice_id' => $invoiceId,
-                    'description' => $item->description,
+                    'description' => mb_substr($item->description . (($item->billing_cycle ?? 'one_time') !== 'one_time' ? ' (første ' . self::periodName($item->billing_cycle) . ')' : ''), 0, 255),
                     'quantity' => $item->quantity,
                     'unit_price' => $item->unit_price,
                     'total' => $item->total,

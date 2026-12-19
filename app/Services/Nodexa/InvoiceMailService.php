@@ -86,7 +86,16 @@ class InvoiceMailService
         if ($service) {
             $details[$service['type']] = $service['name'];
         }
-        $details['Pris i alt'] = $money($quote->total);
+        if ($product = QuoteService::productFor($quote)) {
+            $details['Produkt'] = $product;
+        }
+        $items = DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->orderBy('id')->get();
+        $totals = QuoteService::totals($items);
+        $recurring = QuoteService::recurringText($totals['recurring'], $quote->currency ?: 'DKK');
+        $details[$recurring ? 'Første betaling' : 'Pris i alt'] = $money($quote->total);
+        if ($recurring) {
+            $details['Derefter'] = $recurring;
+        }
         if ($valid) {
             $details['Gælder til'] = $valid;
         }
@@ -98,8 +107,10 @@ class InvoiceMailService
             'heading' => $quote->subject,
             'intro' => 'Vi har lavet et tilbud til dig' . ($service ? ' på ' . $service['name'] : '') . '. Se det igennem, og accepter eller afvis det i kundeområdet.',
             'details' => $details,
-            'items' => DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->orderBy('id')->get(),
+            'items' => $items,
             'total' => $money($quote->total),
+            'totalLabel' => $recurring ? 'Første betaling' : 'Total',
+            'cycles' => QuoteService::CYCLES,
             'notes' => $quote->notes,
             'money' => $money,
             'button' => ['label' => 'Se tilbuddet', 'url' => url('/client/quotes/' . $quote->id)],

@@ -1,6 +1,19 @@
 {
-  "latest": "1.38.0",
+  "latest": "1.39.0",
   "releases": [
+    {
+      "version": "1.39.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Tilbud: vælg pakker fra webshoppen og betalingsperiode pr. linje",
+      "changes": [
+        "Tilbud: vælg et produkt fra webshoppen, fx Minecraft Dirt, Grass, Stone, FiveM-pakker eller en af VPS-pakkerne. Det tilføjes som en månedlig linje med pakkens pris, som du kan rette.",
+        "Hver linje har nu en periode: engangsbeløb, månedlig, kvartalsvis, halvårlig, årlig eller hvert 2. år.",
+        "Tilbuddet viser første betaling og hvad kunden betaler derefter, fx 29,00 DKK/md. + 300,00 DKK/år. Det vises også på kundens side, i mailen og i PDF'en.",
+        "Når kunden accepterer, dækker fakturaen første periode af hver linje, fx \"(første måned)\".",
+        "Formularen til tilbud har fået et bredere layout, så linjerne er nemmere at udfylde."
+      ]
+    },
     {
       "version": "1.38.0",
       "date": "2026-12-19",

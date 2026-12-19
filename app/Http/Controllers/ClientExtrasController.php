@@ -212,6 +212,7 @@ class ClientExtrasController extends Controller
             'company' => $this->company(),
             'customer' => $request->user(),
             'service' => QuoteService::serviceFor($row),
+            'product' => QuoteService::productFor($row),
         ]);
     }
 
@@ -245,6 +246,16 @@ class ClientExtrasController extends Controller
     {
         $row = $this->findQuote($request, $quote);
         $items = DB::table('nodexa_quote_items')->where('quote_id', $row->id)->orderBy('id')->get();
+        $recurring = QuoteService::recurringText(QuoteService::totals($items)['recurring'], $row->currency ?: 'DKK');
+        $items = $items->map(function ($item) {
+            $cycle = $item->billing_cycle ?? 'one_time';
+            if ($cycle !== 'one_time') {
+                $item->description .= ' (' . mb_strtolower(QuoteService::CYCLES[$cycle][0] ?? '') . ')';
+            }
+
+            return $item;
+        });
+        $product = QuoteService::productFor($row);
         $filename = 'Tilbud-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $row->number) . '.pdf';
 
         return response($pdf->render($row, $items, $request->user(), $this->company(), [
@@ -255,7 +266,11 @@ class ClientExtrasController extends Controller
             'date' => $row->sent_at ?? $row->created_at,
             'due_label' => 'GÆLDER TIL',
             'due' => $row->valid_until,
-            'notes' => $row->notes,
+            'notes' => trim(implode("\n", array_filter([
+                $product ? 'Produkt: ' . $product : null,
+                $recurring ? 'Første betaling er totalen ovenfor. Derefter: ' . $recurring . '.' : null,
+                $row->notes,
+            ]))),
             'footer' => 'Accepter tilbuddet i kundeområdet.',
         ]), 200, [
             'Content-Type' => 'application/pdf',

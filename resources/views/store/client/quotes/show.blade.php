@@ -13,6 +13,9 @@
     $date = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value)->locale('da')->isoFormat('D. MMMM YYYY') : '–';
     $stamp = match ($quote->status) { 'accepted' => 'good', 'sent' => 'warn', 'declined' => 'bad', default => 'mute' };
     $customerName = trim($customer->name_first . ' ' . $customer->name_last) ?: $customer->username;
+    $cycles = \Pterodactyl\Services\Nodexa\QuoteService::CYCLES;
+    $totals = \Pterodactyl\Services\Nodexa\QuoteService::totals($items);
+    $recurring = \Pterodactyl\Services\Nodexa\QuoteService::recurringText($totals['recurring'], $quote->currency ?: 'DKK');
 @endphp
 
 @section('client_sidebar')
@@ -22,6 +25,7 @@
             <div class="nw-pay-total">
                 <span>Pris</span>
                 <strong>{{ $money($quote->total) }}</strong>
+                @if($recurring)<small>Derefter {{ $recurring }}</small>@endif
                 @if($quote->valid_until)<small>Gælder til {{ $date($quote->valid_until) }}</small>@endif
             </div>
             <div class="nw-pay-options">
@@ -85,6 +89,9 @@
                 <em>{{ $customer->email }}</em>
             </div>
             <div><span>Emne</span><strong>{{ $quote->subject }}</strong></div>
+            @if($product)
+                <div><span>Produkt</span><strong>{{ $product }}</strong></div>
+            @endif
             @if($service)
                 <div><span>{{ $service['type'] }}</span><strong><a href="{{ $service['url'] }}">{{ $service['name'] }}</a></strong></div>
             @endif
@@ -107,7 +114,7 @@
                         <td>{{ $item->description }}</td>
                         <td class="nw-num" data-label="Antal">{{ rtrim(rtrim(number_format((float) $item->quantity, 2, ',', '.'), '0'), ',') }}</td>
                         <td class="nw-num" data-label="Pris">{{ $money($item->unit_price) }}</td>
-                        <td class="nw-num" data-label="Beløb">{{ $money($item->total) }}</td>
+                        <td class="nw-num" data-label="Beløb">{{ $money($item->total) }}@if(($item->billing_cycle ?? 'one_time') !== 'one_time')<small class="nw-sub">{{ $cycles[$item->billing_cycle][0] ?? '' }}</small>@endif</td>
                     </tr>
                 @endforeach
             </tbody>
@@ -115,7 +122,10 @@
 
         <dl class="nw-totals">
             <div><dt>Subtotal</dt><dd>{{ $money($quote->subtotal) }}</dd></div>
-            <div class="nw-total"><dt>Total</dt><dd>{{ $money($quote->total) }}</dd></div>
+            <div class="nw-total"><dt>{{ $recurring ? 'Første betaling' : 'Total' }}</dt><dd>{{ $money($quote->total) }}</dd></div>
+            @if($recurring)
+                <div><dt>Derefter</dt><dd>{{ $recurring }}</dd></div>
+            @endif
         </dl>
 
         @if($quote->notes)

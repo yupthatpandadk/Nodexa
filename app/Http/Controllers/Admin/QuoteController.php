@@ -48,6 +48,7 @@ class QuoteController extends Controller
             'counts' => DB::table('nodexa_quotes')->select('status', DB::raw('count(*) as c'))->groupBy('status')->pluck('c', 'status'),
             'status' => $status,
             'search' => $search,
+            'productNames' => collect(QuoteService::products())->pluck('items')->flatten(1)->pluck('label', 'value'),
             'serviceNames' => collect(QuoteService::servicesByUser())->flatten(1)->pluck('label', 'value'),
             'customerId' => $customerId,
             'customers' => $this->customers(),
@@ -74,7 +75,7 @@ class QuoteController extends Controller
     {
         $customer = $request->query('user') ? DB::table('users')->where('id', (int) $request->query('user'))->first(['id', 'email']) : null;
 
-        return view('admin.quotes.form', ['quote' => null, 'items' => collect(), 'customer' => $customer, 'customers' => $this->customers(), 'services' => QuoteService::servicesByUser()]);
+        return view('admin.quotes.form', ['quote' => null, 'items' => collect(), 'customer' => $customer, 'customers' => $this->customers(), 'services' => QuoteService::servicesByUser(), 'products' => QuoteService::products()]);
     }
 
     public function edit(int $quote): View
@@ -88,6 +89,7 @@ class QuoteController extends Controller
             'customer' => DB::table('users')->where('id', $row->user_id)->first(['id', 'email', 'username', 'name_first', 'name_last']),
             'customers' => $this->customers(),
             'services' => QuoteService::servicesByUser(),
+            'products' => QuoteService::products(),
         ]);
     }
 
@@ -142,6 +144,8 @@ class QuoteController extends Controller
             'items.*.unit_price' => 'nullable|numeric|min:0|max:10000000',
             'send' => 'nullable|boolean',
             'service' => 'nullable|string|max:30',
+            'product' => 'nullable|string|max:30',
+            'items.*.billing_cycle' => 'nullable|in:' . implode(',', array_keys(QuoteService::CYCLES)),
         ]);
         $lookup = trim($data['customer']);
         $user = DB::table('users')->where('email', $lookup)->orWhere('username', $lookup)
@@ -151,7 +155,7 @@ class QuoteController extends Controller
         }
 
         try {
-            $id = $this->quotes->save($quoteId, (int) $user->id, $data['subject'], $data['notes'] ?? null, $data['valid_until'] ?? null, $data['items'], $request->user()->id, $data['service'] ?? null);
+            $id = $this->quotes->save($quoteId, (int) $user->id, $data['subject'], $data['notes'] ?? null, $data['valid_until'] ?? null, $data['items'], $request->user()->id, $data['service'] ?? null, $data['product'] ?? null);
         } catch (RuntimeException $e) {
             return back()->withInput()->withErrors(['items' => $e->getMessage()]);
         }
