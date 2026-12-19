@@ -16,7 +16,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-whmcs.css') }}?v=1b">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-whmcs.css') }}?v=2a">
 @endpush
 
 @section('content')

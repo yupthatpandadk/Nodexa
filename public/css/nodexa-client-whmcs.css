@@ -265,3 +265,61 @@
 /* Pages moved from the old sidebar layout keep their .nd-main wrapper. */
 .nw-main > .nd-main { grid-area: auto; min-width: 0; }
 .nw-shell-wide { grid-template-columns: minmax(0, 1fr); }
+
+/* ------------------------------------------------------------- invoices */
+.nw .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.nw-pages { display: flex; justify-content: center; }
+.nw-pay-total { display: grid; gap: 2px; padding: 16px; border-bottom: 1px solid var(--line); }
+.nw-pay-total span { color: var(--muted); font-size: 12px; font-weight: 600; }
+.nw-pay-total strong { font-size: 26px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.nw-pay-total small { color: var(--muted); font-size: 12px; }
+.nw-pay-options { display: grid; gap: 10px; padding: 16px; }
+.nw-pay-options form { margin: 0; }
+.nw-pay-options .nw-button { width: 100%; }
+.nw-pay-options p { margin: 0; font-size: 12px; line-height: 1.5; }
+.nw-pay-options a:not(.nw-button) { color: var(--nd-accent); }
+
+.nw-invoice { padding: clamp(18px, 3vw, 34px); display: grid; gap: 26px; }
+.nw-invoice-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; }
+.nw-invoice-head > div:first-child { display: grid; gap: 3px; color: var(--muted); font-size: 13px; }
+.nw-invoice-company { color: var(--text); font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+.nw-invoice-id { display: grid; justify-items: end; gap: 4px; text-align: right; }
+.nw-invoice-id h1 { margin: 0; font-size: 28px; }
+.nw-invoice-id .nw-mono { color: var(--muted); font-size: 13px; }
+.nw-stamp { margin-top: 6px; padding: 5px 12px; border: 2px solid currentColor; border-radius: 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.nw-stamp-good { color: var(--green); }
+.nw-stamp-warn { color: #ffd894; }
+.nw-stamp-bad { color: #ff9aa8; }
+.nw-stamp-mute { color: var(--muted); }
+.nw-invoice-meta { display: grid; grid-template-columns: 2fr repeat(3, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.nw-invoice-meta > div { display: grid; gap: 3px; min-width: 0; }
+.nw-invoice-meta span { color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; }
+.nw-invoice-meta strong { font-size: 14px; overflow-wrap: anywhere; }
+.nw-invoice-meta em { color: var(--muted); font-size: 13px; font-style: normal; overflow-wrap: anywhere; }
+.nw-invoice-items { border: 1px solid var(--line); border-radius: 11px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.nw-invoice-items thead th { background: var(--surface); }
+.nw-invoice-items tbody tr:hover { background: none; }
+.nw-totals { justify-self: end; width: min(320px, 100%); margin: 0; }
+.nw-totals > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; font-size: 14px; }
+.nw-totals dt { color: var(--muted); }
+.nw-totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+.nw-totals .nw-total { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--line2); font-size: 18px; font-weight: 750; }
+.nw-totals .nw-total dt { color: var(--text); }
+.nw-transactions h2 { margin: 0 0 10px; font-size: 15px; }
+.nw-transactions .nw-table { border: 1px solid var(--line); border-radius: 11px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.nw-invoice-foot { padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; text-align: center; }
+
+@media (max-width: 700px) {
+    .nw-invoice-meta { grid-template-columns: 1fr 1fr; }
+    .nw-invoice-meta > div:first-child { grid-column: 1 / -1; }
+    .nw-invoice-id { justify-items: start; text-align: left; }
+}
+
+@media print {
+    body { background: #fff !important; }
+    body > :not(.container):not(main), .topline, header, footer, .nw-topnav, .nw-crumbs, .nw-side, .nw-flash, .nd-skip { display: none !important; }
+    .nw-shell { display: block; }
+    .nw-invoice { color: #111; background: #fff; border: 0; padding: 0; }
+    .nw-invoice *, .nw-invoice .nw-table th { color: #111 !important; border-color: #ccc !important; background: #fff !important; }
+    .nw-stamp { border-color: #111 !important; }
+}
