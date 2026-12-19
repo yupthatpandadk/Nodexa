@@ -1,6 +1,17 @@
 {
-  "latest": "1.39.0",
+  "latest": "1.39.1",
   "releases": [
+    {
+      "version": "1.39.1",
+      "date": "2026-12-19",
+      "type": "patch",
+      "title": "Slet tilbud",
+      "changes": [
+        "Alle tilbud kan nu slettes, uanset status, både fra oversigten (skraldespand på hver linje) og fra selve tilbuddet.",
+        "Du bliver bedt om at bekræfte. Er tilbuddet sendt, kan kunden ikke længere se det. Er det accepteret, beholdes den faktura, der blev oprettet.",
+        "Sletningen logges i auditloggen."
+      ]
+    },
     {
       "version": "1.39.0",
       "date": "2026-12-19",
