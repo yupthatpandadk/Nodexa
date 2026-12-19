@@ -1,6 +1,21 @@
 {
-  "latest": "1.33.0",
+  "latest": "1.34.0",
   "releases": [
+    {
+      "version": "1.34.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Nyt design: login, konto og planlægning",
+      "changes": [
+        "Login, opret konto, glemt adgangskode og 2FA-siden har fået nyt design i panelets farver. Felterne er nu lette at læse, og al tekst er på dansk.",
+        "API-nøgler, SSH-nøgler og Aktivitetslog har fået samme design som serversiderne, med tydelige kort, datoer på dansk og bedre tomme tilstande.",
+        "Formularerne på Min konto (adgangskode, e-mail og 2FA) bruger de nye felter og knapper.",
+        "Vinduet til at slå 2FA til er gjort tydeligere: større QR-kode, kode-felt med store tal og dansk tekst. Gendannelseskoderne vises i en ny boks.",
+        "Søgningen (Ctrl+K) er lavet om: resultater mens du skriver, valg med piletasterne og Enter for at åbne serveren.",
+        "Siden for en planlægning og vinduet til opgaver har fået nyt design og dansk tekst.",
+        "Resterende engelske tekster er oversat, fx bekræftelsesvinduer, fejlbeskeder og forbindelsesbeskeden i konsollen."
+      ]
+    },
     {
       "version": "1.33.0",
       "date": "2026-12-19",

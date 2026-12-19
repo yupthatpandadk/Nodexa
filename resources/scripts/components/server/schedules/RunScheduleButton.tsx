@@ -1,6 +1,8 @@
 import React, { useCallback, useState } from 'react';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
-import { Button } from '@/components/elements/button/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlay } from '@fortawesome/free-solid-svg-icons';
+import { Btn } from '@/components/server/v3ui';
 import triggerScheduleExecution from '@/api/server/schedules/triggerScheduleExecution';
 import { ServerContext } from '@/state/server';
 import useFlash from '@/plugins/useFlash';
@@ -31,14 +33,9 @@ const RunScheduleButton = ({ schedule }: { schedule: Schedule }) => {
     return (
         <>
             <SpinnerOverlay visible={loading} size={'large'} />
-            <Button
-                variant={Button.Variants.Secondary}
-                className={'flex-1 sm:flex-none'}
-                disabled={schedule.isProcessing}
-                onClick={onTriggerExecute}
-            >
-                Run Now
-            </Button>
+            <Btn type={'button'} disabled={schedule.isProcessing} onClick={onTriggerExecute}>
+                <FontAwesomeIcon icon={faPlay} /> Kør nu
+            </Btn>
         </>
     );
 };

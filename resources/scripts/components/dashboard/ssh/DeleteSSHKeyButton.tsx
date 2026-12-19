@@ -1,4 +1,3 @@
-import tw from 'twin.macro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import React, { useState } from 'react';
@@ -6,6 +5,7 @@ import { useFlashKey } from '@/plugins/useFlash';
 import { deleteSSHKey, useSSHKeys } from '@/api/account/ssh-keys';
 import { Dialog } from '@/components/elements/dialog';
 import Code from '@/components/elements/Code';
+import { Btn } from '@/components/server/v3ui';
 
 export default ({ name, fingerprint }: { name: string; fingerprint: string }) => {
     const { clearAndAddHttpError } = useFlashKey('account');
@@ -28,19 +28,22 @@ export default ({ name, fingerprint }: { name: string; fingerprint: string }) =>
         <>
             <Dialog.Confirm
                 open={visible}
-                title={'Delete SSH Key'}
-                confirm={'Delete Key'}
+                title={'Slet SSH-nøgle?'}
+                confirm={'Slet nøgle'}
                 onConfirmed={onClick}
                 onClose={() => setVisible(false)}
             >
-                Removing the <Code>{name}</Code> SSH key will invalidate its usage across the Panel.
+                Nøglen <Code>{name}</Code> kan ikke længere bruges til at logge ind via SFTP.
             </Dialog.Confirm>
-            <button css={tw`ml-4 p-2 text-sm`} onClick={() => setVisible(true)}>
-                <FontAwesomeIcon
-                    icon={faTrashAlt}
-                    css={tw`text-neutral-400 hover:text-red-400 transition-colors duration-150`}
-                />
-            </button>
+            <Btn
+                $icon
+                $variant={'danger'}
+                aria-label={`Slet ${name}`}
+                title={'Slet nøgle'}
+                onClick={() => setVisible(true)}
+            >
+                <FontAwesomeIcon icon={faTrashAlt} />
+            </Btn>
         </>
     );
 };

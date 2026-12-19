@@ -1,22 +1,27 @@
 import React, { useContext, useEffect } from 'react';
 import { Schedule, Task } from '@/api/server/schedules/getServerSchedules';
-import { Field as FormikField, Form, Formik, FormikHelpers, useField } from 'formik';
+import { Form, Formik, FormikHelpers, useField } from 'formik';
 import { ServerContext } from '@/state/server';
 import createOrUpdateScheduleTask from '@/api/server/schedules/createOrUpdateScheduleTask';
 import { httpErrorToHuman } from '@/api/http';
-import Field from '@/components/elements/Field';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import { boolean, number, object, string } from 'yup';
 import useFlash from '@/plugins/useFlash';
-import FormikFieldWrapper from '@/components/elements/FormikFieldWrapper';
-import tw from 'twin.macro';
-import Label from '@/components/elements/Label';
-import { Textarea } from '@/components/elements/Input';
-import { Button } from '@/components/elements/button/index';
-import Select from '@/components/elements/Select';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faTasks } from '@fortawesome/free-solid-svg-icons';
 import ModalContext from '@/context/ModalContext';
 import asModal from '@/hoc/asModal';
 import FormikSwitch from '@/components/elements/FormikSwitch';
+import {
+    Btn,
+    DialogActions,
+    DialogTitle,
+    Field,
+    FormField,
+    FormStack,
+    PickList,
+    ToggleBox,
+} from '@/components/server/v3ui';
 
 interface Props {
     schedule: Schedule;
@@ -36,15 +41,15 @@ const schema = object().shape({
     action: string().required().oneOf(['command', 'power', 'backup']),
     payload: string().when('action', {
         is: (v) => v !== 'backup',
-        then: string().required('A task payload must be provided.'),
+        then: string().required('Udfyld dette felt.'),
         otherwise: string(),
     }),
     continueOnFailure: boolean(),
     timeOffset: number()
-        .typeError('The time offset must be a valid number between 0 and 900.')
-        .required('A time offset value must be provided.')
-        .min(0, 'The time offset must be at least 0 seconds.')
-        .max(900, 'The time offset must be less than 900 seconds.'),
+        .typeError('Skriv et tal mellem 0 og 900.')
+        .required('Skriv en ventetid i sekunder.')
+        .min(0, 'Ventetiden skal være mindst 0 sekunder.')
+        .max(900, 'Ventetiden må højst være 900 sekunder.'),
 });
 
 const ActionListener = () => {
@@ -62,6 +67,30 @@ const ActionListener = () => {
     }, [value]);
 
     return null;
+};
+
+const ACTIONS = [
+    { value: 'command', label: 'Send kommando' },
+    { value: 'power', label: 'Start, stop eller genstart' },
+    { value: 'backup', label: 'Lav backup' },
+];
+
+const POWER = [
+    { value: 'start', label: 'Start serveren' },
+    { value: 'restart', label: 'Genstart serveren' },
+    { value: 'stop', label: 'Stop serveren' },
+    { value: 'kill', label: 'Tving serveren til at stoppe' },
+];
+
+const FormikPickList = ({ name, label, options }: { name: string; label: string; options: typeof ACTIONS }) => {
+    const [{ value }, , { setValue }] = useField<string>(name);
+
+    return (
+        <Field as={'div'}>
+            <span>{label}</span>
+            <PickList value={value} options={options} onChange={setValue} label={label} />
+        </Field>
+    );
 };
 
 const TaskDetailsModal = ({ schedule, task }: Props) => {
@@ -83,7 +112,7 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
         if (backupLimit === 0 && values.action === 'backup') {
             setSubmitting(false);
             addError({
-                message: "A backup task cannot be created when the server's backup limit is set to 0.",
+                message: 'Serveren har ikke plads til backups, så der kan ikke laves en backup-opgave.',
                 key: 'schedule:task',
             });
         } else {
@@ -117,77 +146,69 @@ const TaskDetailsModal = ({ schedule, task }: Props) => {
             }}
         >
             {({ isSubmitting, values }) => (
-                <Form css={tw`m-0`}>
-                    <FlashMessageRender byKey={'schedule:task'} css={tw`mb-4`} />
-                    <h2 css={tw`text-2xl mb-6`}>{task ? 'Edit Task' : 'Create Task'}</h2>
-                    <div css={tw`flex`}>
-                        <div css={tw`mr-2 w-1/3`}>
-                            <Label>Action</Label>
-                            <ActionListener />
-                            <FormikFieldWrapper name={'action'}>
-                                <FormikField as={Select} name={'action'}>
-                                    <option value={'command'}>Send command</option>
-                                    <option value={'power'}>Send power action</option>
-                                    <option value={'backup'}>Create backup</option>
-                                </FormikField>
-                            </FormikFieldWrapper>
-                        </div>
-                        <div css={tw`flex-1 ml-6`}>
-                            <Field
+                <Form style={{ margin: 0 }}>
+                    <DialogTitle
+                        icon={<FontAwesomeIcon icon={faTasks} />}
+                        title={task ? 'Redigér opgave' : 'Ny opgave'}
+                        subtitle={'Hvad skal ske, når tidsplanen kører?'}
+                    />
+                    <FlashMessageRender byKey={'schedule:task'} css={{ marginBottom: 16 }} />
+                    <ActionListener />
+                    <FormStack>
+                        <div
+                            style={{
+                                display: 'grid',
+                                gap: 14,
+                                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+                            }}
+                        >
+                            <FormikPickList name={'action'} label={'Handling'} options={ACTIONS} />
+                            <FormField
                                 name={'timeOffset'}
-                                label={'Time offset (in seconds)'}
-                                description={
-                                    'The amount of time to wait after the previous task executes before running this one. If this is the first task on a schedule this will not be applied.'
-                                }
+                                label={'Vent (sekunder)'}
+                                type={'number'}
+                                min={0}
+                                max={900}
+                                description={'Ventetid efter forrige opgave. Bruges ikke på den første.'}
                             />
                         </div>
-                    </div>
-                    <div css={tw`mt-6`}>
                         {values.action === 'command' ? (
-                            <div>
-                                <Label>Payload</Label>
-                                <FormikFieldWrapper name={'payload'}>
-                                    <FormikField as={Textarea} name={'payload'} rows={6} />
-                                </FormikFieldWrapper>
-                            </div>
+                            <FormField
+                                name={'payload'}
+                                label={'Kommando'}
+                                multiline
+                                placeholder={'say Serveren genstarter om 5 minutter'}
+                                description={'Sendes til serverens konsol, præcis som hvis du skrev den selv.'}
+                            />
                         ) : values.action === 'power' ? (
-                            <div>
-                                <Label>Payload</Label>
-                                <FormikFieldWrapper name={'payload'}>
-                                    <FormikField as={Select} name={'payload'}>
-                                        <option value={'start'}>Start the server</option>
-                                        <option value={'restart'}>Restart the server</option>
-                                        <option value={'stop'}>Stop the server</option>
-                                        <option value={'kill'}>Terminate the server</option>
-                                    </FormikField>
-                                </FormikFieldWrapper>
-                            </div>
+                            <FormikPickList name={'payload'} label={'Hvad skal ske?'} options={POWER} />
                         ) : (
-                            <div>
-                                <Label>Ignored Files</Label>
-                                <FormikFieldWrapper
-                                    name={'payload'}
-                                    description={
-                                        'Optional. Include the files and folders to be excluded in this backup. By default, the contents of your .pteroignore file will be used. If you have reached your backup limit, the oldest backup will be rotated.'
-                                    }
-                                >
-                                    <FormikField as={Textarea} name={'payload'} rows={6} />
-                                </FormikFieldWrapper>
-                            </div>
+                            <FormField
+                                name={'payload'}
+                                label={'Filer der ikke skal med (valgfrit)'}
+                                multiline
+                                placeholder={'logs/\ncache/'}
+                                description={
+                                    'Én fil eller mappe pr. linje. Er backup-grænsen nået, slettes den ældste backup automatisk.'
+                                }
+                            />
                         )}
-                    </div>
-                    <div css={tw`mt-6 bg-neutral-700 border border-neutral-800 shadow-inner p-4 rounded`}>
+                    </FormStack>
+                    <ToggleBox style={{ marginTop: 16 }}>
                         <FormikSwitch
                             name={'continueOnFailure'}
-                            description={'Future tasks will be run when this task fails.'}
-                            label={'Continue on Failure'}
+                            label={'Fortsæt ved fejl'}
+                            description={'Kør de næste opgaver, selvom denne fejler.'}
                         />
-                    </div>
-                    <div css={tw`flex justify-end mt-6`}>
-                        <Button type={'submit'} disabled={isSubmitting}>
-                            {task ? 'Save Changes' : 'Create Task'}
-                        </Button>
-                    </div>
+                    </ToggleBox>
+                    <DialogActions>
+                        <Btn type={'button'} onClick={() => dismiss()}>
+                            Annuller
+                        </Btn>
+                        <Btn $variant={'primary'} type={'submit'} disabled={isSubmitting}>
+                            {task ? 'Gem ændringer' : 'Opret opgave'}
+                        </Btn>
+                    </DialogActions>
                 </Form>
             )}
         </Formik>

@@ -1,9 +1,10 @@
 import React, { useContext } from 'react';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faKey } from '@fortawesome/free-solid-svg-icons';
 import asModal from '@/hoc/asModal';
 import ModalContext from '@/context/ModalContext';
 import CopyOnClick from '@/components/elements/CopyOnClick';
+import { Btn, DialogActions, DialogTitle, Notice, c } from '@/components/server/v3ui';
 
 interface Props {
     apiKey: string;
@@ -14,21 +15,34 @@ const ApiKeyModal = ({ apiKey }: Props) => {
 
     return (
         <>
-            <h3 css={tw`mb-6 text-2xl`}>Your API Key</h3>
-            <p css={tw`text-sm mb-6`}>
-                The API key you have requested is shown below. Please store this in a safe location, it will not be
-                shown again.
-            </p>
-            <pre css={tw`overflow-x-scroll text-sm bg-neutral-900 rounded py-2 px-4 font-mono`}>
-                <CopyOnClick text={apiKey}>
-                    <code css={tw`font-mono`}>{apiKey}</code>
-                </CopyOnClick>
-            </pre>
-            <div css={tw`flex justify-end mt-6`}>
-                <Button type={'button'} onClick={() => dismiss()}>
-                    Close
-                </Button>
-            </div>
+            <DialogTitle
+                icon={<FontAwesomeIcon icon={faKey} />}
+                title={'Din nye API-nøgle'}
+                subtitle={'Tryk på nøglen for at kopiere den.'}
+            />
+            <CopyOnClick text={apiKey}>
+                <pre
+                    style={{
+                        margin: 0,
+                        padding: '12px 14px',
+                        overflowX: 'auto',
+                        borderRadius: 12,
+                        border: `1px solid ${c.border}`,
+                        background: c.bg,
+                        color: c.text,
+                        fontSize: 13,
+                        cursor: 'pointer',
+                    }}
+                >
+                    <code style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{apiKey}</code>
+                </pre>
+            </CopyOnClick>
+            <Notice style={{ marginTop: 12 }}>Gem nøglen et sikkert sted. Den vises ikke igen.</Notice>
+            <DialogActions>
+                <Btn $variant={'primary'} type={'button'} onClick={() => dismiss()}>
+                    Jeg har gemt nøglen
+                </Btn>
+            </DialogActions>
         </>
     );
 };

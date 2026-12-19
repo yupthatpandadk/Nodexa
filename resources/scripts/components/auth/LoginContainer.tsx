@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, RouteComponentProps } from 'react-router-dom';
 import login from '@/api/auth/login';
-import LoginFormContainer from '@/components/auth/LoginFormContainer';
+import LoginFormContainer, {
+    AuthFooterRow,
+    AuthLink,
+    AuthStack,
+    AuthSubmit,
+} from '@/components/auth/LoginFormContainer';
 import { useStoreState } from 'easy-peasy';
 import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
-import Field from '@/components/elements/Field';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { FormField } from '@/components/server/v3ui';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
 
@@ -69,21 +72,33 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
             onSubmit={onSubmit}
             initialValues={{ username: '', password: '' }}
             validationSchema={object().shape({
-                username: string().required('A username or email must be provided.'),
-                password: string().required('Please enter your account password.'),
+                username: string().required('Skriv dit brugernavn eller din e-mail.'),
+                password: string().required('Skriv din adgangskode.'),
             })}
         >
             {({ isSubmitting, setSubmitting, submitForm }) => (
-                <LoginFormContainer title={'Velkommen tilbage'} css={tw`w-full flex`}>
-                    <Field light type={'text'} label={'Username or Email'} name={'username'} disabled={isSubmitting} />
-                    <div css={tw`mt-6`}>
-                        <Field light type={'password'} label={'Password'} name={'password'} disabled={isSubmitting} />
-                    </div>
-                    <div css={tw`mt-6`}>
-                        <Button type={'submit'} size={'xlarge'} isLoading={isSubmitting} disabled={isSubmitting}>
-                            Login
-                        </Button>
-                    </div>
+                <LoginFormContainer title={'Velkommen tilbage'} subtitle={'Log ind for at styre dine servere.'}>
+                    <AuthStack>
+                        <FormField
+                            type={'text'}
+                            label={'Brugernavn eller e-mail'}
+                            name={'username'}
+                            autoComplete={'username'}
+                            autoFocus
+                            disabled={isSubmitting}
+                        />
+                        <FormField
+                            type={'password'}
+                            label={'Adgangskode'}
+                            name={'password'}
+                            autoComplete={'current-password'}
+                            disabled={isSubmitting}
+                        />
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: -6 }}>
+                            <AuthLink to={'/auth/password'}>Glemt adgangskode?</AuthLink>
+                        </div>
+                        <AuthSubmit disabled={isSubmitting}>{isSubmitting ? 'Logger ind…' : 'Log ind'}</AuthSubmit>
+                    </AuthStack>
                     {recaptchaEnabled && (
                         <Reaptcha
                             ref={ref}
@@ -99,20 +114,14 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                             }}
                         />
                     )}
-                    <div css={tw`mt-6 text-center`}>
-                        <Link
-                            to={'/auth/password'}
-                            css={tw`text-xs text-neutral-500 tracking-wide no-underline uppercase hover:text-neutral-600`}
-                        >
-                            Glemt adgangskode?
-                        </Link>
-                    </div>
-                    <div css={tw`mt-4 text-center text-sm text-neutral-400`}>
-                        Ny hos Nodexa?{' '}
-                        <Link to={'/auth/register'} css={tw`text-purple-400 no-underline hover:text-purple-300`}>
-                            Opret konto
-                        </Link>
-                    </div>
+                    <AuthFooterRow>
+                        <span>
+                            Ny hos Nodexa?{' '}
+                            <Link className={'accent'} to={'/auth/register'}>
+                                Opret konto
+                            </Link>
+                        </span>
+                    </AuthFooterRow>
                 </LoginFormContainer>
             )}
         </Formik>

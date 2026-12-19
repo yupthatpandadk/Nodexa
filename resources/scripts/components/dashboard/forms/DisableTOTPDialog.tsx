@@ -1,8 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import asDialog from '@/hoc/asDialog';
 import { Dialog, DialogWrapperContext } from '@/components/elements/dialog';
-import { Button } from '@/components/elements/button/index';
-import { Input } from '@/components/elements/inputs';
+import { Btn, Field, TextInput } from '@/components/server/v3ui';
 import Tooltip from '@/components/elements/tooltip/Tooltip';
 import disableAccountTwoFactor from '@/api/account/disableAccountTwoFactor';
 import { useFlashKey } from '@/plugins/useFlash';
@@ -40,22 +39,29 @@ const DisableTOTPDialog = () => {
     return (
         <form id={'disable-totp-form'} className={'mt-6'} onSubmit={submit}>
             <FlashMessageRender byKey={'account:two-step'} className={'-mt-2 mb-6'} />
-            <label className={'block pb-1'} htmlFor={'totp-password'}>
-                Adgangskode
-            </label>
-            <Input.Text
-                id={'totp-password'}
-                type={'password'}
-                variant={Input.Text.Variants.Loose}
-                value={password}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.currentTarget.value)}
-            />
+            <Field htmlFor={'totp-password'}>
+                <span>Adgangskode</span>
+                <TextInput
+                    id={'totp-password'}
+                    type={'password'}
+                    autoComplete={'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.currentTarget.value)}
+                />
+            </Field>
             <Dialog.Footer>
-                <Button.Text onClick={close}>Annuller</Button.Text>
+                <Btn type={'button'} onClick={close}>
+                    Annuller
+                </Btn>
                 <Tooltip delay={100} disabled={password.length > 0} content={'Skriv din adgangskode for at fortsætte.'}>
-                    <Button.Danger type={'submit'} form={'disable-totp-form'} disabled={submitting || !password.length}>
+                    <Btn
+                        $variant={'danger'}
+                        type={'submit'}
+                        form={'disable-totp-form'}
+                        disabled={submitting || !password.length}
+                    >
                         Slå fra
-                    </Button.Danger>
+                    </Btn>
                 </Tooltip>
             </Dialog.Footer>
         </form>

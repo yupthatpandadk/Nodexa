@@ -1,8 +1,7 @@
 import React from 'react';
 import { Dialog, DialogProps } from '@/components/elements/dialog';
-import { Button } from '@/components/elements/button/index';
+import { Btn, Notice, c } from '@/components/server/v3ui';
 import CopyOnClick from '@/components/elements/CopyOnClick';
-import { Alert } from '@/components/elements/alert';
 
 interface RecoveryTokenDialogProps extends DialogProps {
     tokens: string[];
@@ -29,7 +28,20 @@ export default ({ tokens, open, onClose }: RecoveryTokenDialogProps) => {
         >
             <Dialog.Icon position={'container'} type={'success'} />
             <CopyOnClick text={tokens.join('\n')} showInNotification={false}>
-                <pre className={'bg-gray-800 rounded p-2 mt-6'}>
+                <pre
+                    style={{
+                        marginTop: 22,
+                        padding: '12px 16px',
+                        borderRadius: 12,
+                        border: `1px solid ${c.border}`,
+                        background: c.bg,
+                        color: c.text,
+                        fontSize: 14,
+                        lineHeight: 1.8,
+                        cursor: 'pointer',
+                    }}
+                    title={'Kopiér alle koder'}
+                >
                     {grouped.map((value) => (
                         <span key={value.join('_')} className={'block'}>
                             {value[0]}
@@ -40,11 +52,13 @@ export default ({ tokens, open, onClose }: RecoveryTokenDialogProps) => {
                     ))}
                 </pre>
             </CopyOnClick>
-            <Alert type={'danger'} className={'mt-3'}>
-                These codes will not be shown again.
-            </Alert>
+            <Notice $tone={'bad'} style={{ marginTop: 12 }}>
+                Koderne vises ikke igen. Tryk på dem for at kopiere, og gem dem nu.
+            </Notice>
             <Dialog.Footer>
-                <Button.Text onClick={onClose}>Færdig</Button.Text>
+                <Btn $variant={'primary'} onClick={onClose}>
+                    Jeg har gemt koderne
+                </Btn>
             </Dialog.Footer>
         </Dialog>
     );

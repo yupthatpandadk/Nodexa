@@ -1,14 +1,12 @@
 import React from 'react';
 import { Actions, State, useStoreActions, useStoreState } from 'easy-peasy';
 import { Form, Formik, FormikHelpers } from 'formik';
-import Field from '@/components/elements/Field';
 import * as Yup from 'yup';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 import updateAccountPassword from '@/api/account/updateAccountPassword';
 import { httpErrorToHuman } from '@/api/http';
 import { ApplicationStore } from '@/state';
-import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
+import { Btn, FormField, FormStack } from '@/components/server/v3ui';
 
 interface Values {
     current: string;
@@ -60,16 +58,16 @@ export default () => {
                 {({ isSubmitting, isValid }) => (
                     <React.Fragment>
                         <SpinnerOverlay size={'large'} visible={isSubmitting} />
-                        <Form css={tw`m-0`}>
-                            <Field
-                                id={'current_password'}
-                                type={'password'}
-                                name={'current'}
-                                label={'Nuværende adgangskode'}
-                                autoComplete={'current-password'}
-                            />
-                            <div css={tw`mt-6`}>
-                                <Field
+                        <Form style={{ margin: 0 }}>
+                            <FormStack>
+                                <FormField
+                                    id={'current_password'}
+                                    type={'password'}
+                                    name={'current'}
+                                    label={'Nuværende adgangskode'}
+                                    autoComplete={'current-password'}
+                                />
+                                <FormField
                                     id={'new_password'}
                                     type={'password'}
                                     name={'password'}
@@ -79,19 +77,19 @@ export default () => {
                                         'Mindst 8 tegn. Brug en adgangskode, du ikke bruger andre steder. Du bliver logget ud bagefter.'
                                     }
                                 />
-                            </div>
-                            <div css={tw`mt-6`}>
-                                <Field
+                                <FormField
                                     id={'confirm_new_password'}
                                     type={'password'}
                                     name={'confirmPassword'}
                                     label={'Gentag ny adgangskode'}
                                     autoComplete={'new-password'}
                                 />
-                            </div>
-                            <div css={tw`mt-6`}>
-                                <Button disabled={isSubmitting || !isValid}>Skift adgangskode</Button>
-                            </div>
+                                <div>
+                                    <Btn $variant={'primary'} type={'submit'} disabled={isSubmitting || !isValid}>
+                                        Skift adgangskode
+                                    </Btn>
+                                </div>
+                            </FormStack>
                         </Form>
                     </React.Fragment>
                 )}

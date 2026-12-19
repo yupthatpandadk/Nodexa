@@ -1,5 +1,6 @@
 import React from 'react';
 import styled, { css } from 'styled-components/macro';
+import { Field as FormikField, FieldProps } from 'formik';
 
 /*
  * Shared Nodexa V3 building blocks for the server pages (console, files,
@@ -247,6 +248,7 @@ export const Meter = styled.div<{ $value: number }>`
 
 export const Field = styled.label`
     display: grid;
+    align-content: start;
     gap: 6px;
     min-width: 0;
 
@@ -282,6 +284,72 @@ export const inputStyles = css`
 
 export const TextInput = styled.input`
     ${inputStyles};
+`;
+
+export const TextArea = styled.textarea`
+    ${inputStyles};
+    height: auto;
+    min-height: 110px;
+    padding: 10px 12px;
+    line-height: 1.5;
+    resize: vertical;
+`;
+
+const FieldHelp = styled.small<{ $error?: boolean }>`
+    font-size: 12px;
+    line-height: 1.45;
+    color: ${({ $error }) => ($error ? '#fca5a5' : c.dim)};
+`;
+
+/**
+ * A labelled input bound to Formik, in the V3 style. Shows the validation
+ * error once the field has been touched, otherwise the description.
+ */
+export const FormField = ({
+    name,
+    label,
+    description,
+    multiline,
+    ...props
+}: {
+    name: string;
+    label: string;
+    description?: React.ReactNode;
+    multiline?: boolean;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'name'>) => (
+    <FormikField name={name}>
+        {({ field, meta }: FieldProps) => {
+            const error = meta.touched && meta.error ? String(meta.error) : null;
+            const id = props.id || `field-${name}`;
+            const invalid = error ? { ...props.style, borderColor: '#f87171' } : props.style;
+            return (
+                <Field htmlFor={id}>
+                    <span>{label}</span>
+                    {multiline ? (
+                        <TextArea
+                            id={id}
+                            {...field}
+                            placeholder={props.placeholder}
+                            style={invalid}
+                            aria-invalid={!!error}
+                        />
+                    ) : (
+                        <TextInput id={id} {...field} {...props} style={invalid} aria-invalid={!!error} />
+                    )}
+                    {error ? (
+                        <FieldHelp $error>{error.charAt(0).toUpperCase() + error.slice(1)}</FieldHelp>
+                    ) : description ? (
+                        <FieldHelp>{description}</FieldHelp>
+                    ) : null}
+                </Field>
+            );
+        }}
+    </FormikField>
+);
+
+export const FormStack = styled.div`
+    display: grid;
+    gap: 16px;
 `;
 
 /* ------------------------------------------------------------------ page header */

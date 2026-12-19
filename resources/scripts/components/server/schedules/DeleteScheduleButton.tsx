@@ -4,7 +4,9 @@ import { ServerContext } from '@/state/server';
 import { Actions, useStoreActions } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import { httpErrorToHuman } from '@/api/http';
-import { Button } from '@/components/elements/button/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import { Btn } from '@/components/server/v3ui';
 import { Dialog } from '@/components/elements/dialog';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
 
@@ -41,20 +43,16 @@ export default ({ scheduleId, onDeleted }: Props) => {
             <Dialog.Confirm
                 open={visible}
                 onClose={() => setVisible(false)}
-                title={'Delete Schedule'}
-                confirm={'Delete'}
+                title={'Slet planlægning?'}
+                confirm={'Slet'}
                 onConfirmed={onDelete}
             >
                 <SpinnerOverlay visible={isLoading} />
-                All tasks will be removed and any running processes will be terminated.
+                Alle opgaver i planlægningen slettes, og en kørsel i gang bliver stoppet.
             </Dialog.Confirm>
-            <Button.Danger
-                variant={Button.Variants.Secondary}
-                className={'flex-1 sm:flex-none mr-4 border-transparent'}
-                onClick={() => setVisible(true)}
-            >
-                Delete
-            </Button.Danger>
+            <Btn $variant={'danger'} type={'button'} onClick={() => setVisible(true)}>
+                <FontAwesomeIcon icon={faTrashAlt} /> Slet
+            </Btn>
         </>
     );
 };

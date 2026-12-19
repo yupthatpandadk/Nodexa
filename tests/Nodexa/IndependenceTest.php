@@ -189,4 +189,17 @@ class IndependenceTest extends TestCase
         $this->assertFileDoesNotExist($this->root('docker-compose.example.yml'));
         $this->assertSame('nodexa-panel', json_decode($this->source('package.json'), true)['name']);
     }
+
+    public function testCustomerPagesUseTheV3DesignInDanish(): void
+    {
+        foreach (glob($this->root('resources/scripts/components/auth/*Container.tsx')) as $file) {
+            $src = (string) file_get_contents($file);
+            $this->assertDoesNotMatchRegularExpression('/<Field\s+light/', $src, $file);
+            $this->assertDoesNotMatchRegularExpression("/'(Return to Login|Continue|Reset Password|Send Email)'|>\\s*(Login|Continue)\\s*</", $src, $file);
+        }
+        foreach (['dashboard/AccountApiContainer.tsx', 'dashboard/ssh/AccountSSHContainer.tsx', 'dashboard/activity/ActivityLogContainer.tsx', 'server/schedules/ScheduleEditContainer.tsx'] as $page) {
+            $this->assertStringContainsString("from '@/components/server/v3ui'", $this->source('resources/scripts/components/' . $page), $page);
+        }
+        $this->assertStringContainsString('Annuller', $this->source('resources/scripts/components/elements/ConfirmationModal.tsx'));
+    }
 }
