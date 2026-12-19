@@ -73,7 +73,7 @@ class SoftwareVersionService
      */
     public function isLatestDaemon(string $version): bool
     {
-        if ($version === 'develop') {
+        if ($version === 'develop' || $version === 'nodexa-develop') {
             return true;
         }
 

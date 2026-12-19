@@ -19,7 +19,7 @@
         <section class="nx-st-card">
             <div class="nx-st-card-head">
                 <span class="nx-st-card-icon"><i class="fa fa-file-code-o"></i></span>
-                <div><h2>config.yml</h2><p>Læg filen i <code>/etc/pterodactyl/config.yml</code> på noden.</p></div>
+                <div><h2>config.yml</h2><p>Læg filen i <code>/etc/nodexa/config.yml</code> på noden (Wings: <code>/etc/pterodactyl/config.yml</code>).</p></div>
             </div>
             <div class="nx-st-card-body">
                 <div class="nx-st-alert nx-st-alert--warn" style="margin-bottom:12px"><i class="fa fa-lock"></i><p>Filen indeholder nodens hemmelige token. Den er skjult her, men med når du kopierer eller downloader.</p></div>
@@ -36,13 +36,13 @@
         <section class="nx-st-card">
             <div class="nx-st-card-head">
                 <span class="nx-st-card-icon"><i class="fa fa-rocket"></i></span>
-                <div><h2>Auto-deploy</h2><p>Opsæt Wings med én kommando.</p></div>
+                <div><h2>Auto-deploy</h2><p>Opsæt Nodexa Engine med én kommando.</p></div>
             </div>
             <div class="nx-st-card-body">
                 <ol class="nx-nv-steps">
-                    <li>Installér Wings på noden.</li>
+                    <li>Installér Nodexa Engine på noden (install.sh → <em>Install Nodexa Engine</em>).</li>
                     <li>Lav en kommando herunder. Den virker kun i kort tid.</li>
-                    <li>Kør den som root på noden, og start Wings.</li>
+                    <li>Kør den som root på noden, og start Engine med <code>systemctl restart nodexa-engine</code>.</li>
                 </ol>
                 <button type="button" id="configTokenBtn" class="nx-st-btn nx-st-btn--primary" style="width:100%;margin-top:14px"><i class="fa fa-magic"></i> Lav deploy-kommando</button>
                 <div id="nx-deploy" hidden style="margin-top:14px">
@@ -87,7 +87,7 @@
                 url: @json(route('admin.nodes.view.configuration.token', $node->id)),
                 headers: { 'X-CSRF-TOKEN': @json(csrf_token()) },
             }).done(function (data) {
-                var cmd = 'cd /etc/pterodactyl && sudo wings configure --panel-url ' + @json(config('app.url')) + ' --token ' + data.token + ' --node ' + data.node + @json(config('app.debug') ? ' --allow-insecure' : '');
+                var cmd = 'sudo nodexa-engine configure --panel-url ' + @json(config('app.url')) + ' --token ' + data.token + ' --node ' + data.node + @json(config('app.debug') ? ' --allow-insecure' : '');
                 $('#deployCommand').text(cmd);
                 $('#nx-deploy').prop('hidden', false);
                 btn.html('<i class="fa fa-refresh"></i> Lav ny kommando');

@@ -1,0 +1,4 @@
+Nodexa Engine is forked from https://github.com/pterodactyl/wings
+upstream tag:    v1.13.6
+upstream commit: 4ff4cae99a0c84c3823013ec91d381701d232a2d (2026-11-30)
+license:         MIT (see LICENSE)

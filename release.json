@@ -1,13 +1,13 @@
 {
     "name": "Nodexa",
-    "panel": "1.30.0",
-    "engine": null,
+    "panel": "1.31.0",
+    "engine": "1.0.0",
     "released_at": "2026-12-19",
-    "release_url": "https://github.com/yupthatpandadk/Nodexa/releases/tag/v1.30.0",
+    "release_url": "https://github.com/yupthatpandadk/Nodexa/releases/tag/v1.31.0",
     "support": "https://github.com/yupthatpandadk/Nodexa/issues",
     "upstream": {
         "panel": "Pterodactyl Panel 1.11.x",
-        "daemon": "Pterodactyl Wings 1.11.x",
+        "daemon": "Pterodactyl Wings 1.13.6",
         "license": "MIT"
     }
 }

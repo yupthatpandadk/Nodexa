@@ -112,9 +112,6 @@ class IndependenceTest extends TestCase
         preg_match_all('/run_remote ([a-z_]+\.sh)/', $this->source('install.sh'), $m);
         $this->assertNotEmpty($m[1]);
         foreach (array_unique($m[1]) as $script) {
-            if (str_contains($script, 'wings')) {
-                continue; // Engine installers arrive with Nodexa Engine.
-            }
             $this->assertFileExists($this->root('installers/' . $script), "install.sh offers missing installers/$script");
         }
         $this->assertStringContainsString('migrate.sh', $this->source('install.sh'));
@@ -130,5 +127,28 @@ class IndependenceTest extends TestCase
         $migrate = $this->source('installers/migrate.sh');
         $this->assertStringContainsString('mysqldump', $migrate, 'Migration must back up the database first.');
         $this->assertStringContainsString('--rollback', $migrate);
+    }
+
+    public function testNodexaEngineIsAnIndependentWingsCompatibleFork(): void
+    {
+        $this->assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', trim($this->source('engine/VERSION')));
+        $this->assertStringContainsString('module github.com/yupthatpandadk/Nodexa/engine', $this->source('engine/go.mod'));
+        $this->assertStringContainsString('var Version = "nodexa-develop"', $this->source('engine/system/const.go'));
+        $this->assertStringContainsString('system.Version=nodexa-$(VERSION)', $this->source('engine/Makefile'));
+
+        // MIT notice of the upstream Wings authors is kept.
+        $license = $this->source('engine/LICENSE');
+        $this->assertStringContainsString('Dane Everitt', $license);
+        $this->assertStringContainsString('Permission is hereby granted, free of charge', $license);
+
+        // No upstream service is contacted by default.
+        $this->assertStringContainsString('DefaultHastebinUrl = ""', $this->source('engine/cmd/diagnostics.go'));
+
+        // Existing Wings nodes and servers keep working.
+        $config = $this->source('engine/config/config.go');
+        $this->assertStringContainsString('LegacyLocation = "/etc/pterodactyl/config.yml"', $config);
+        $this->assertStringContainsString('default:"/var/lib/pterodactyl/volumes"', $config);
+        $this->assertStringContainsString('labels["Service"] = "Pterodactyl"', $this->source('engine/environment/docker/container.go'));
+        $this->assertStringContainsString('Requires=docker.service', $this->source('installers/wings.sh'));
     }
 }

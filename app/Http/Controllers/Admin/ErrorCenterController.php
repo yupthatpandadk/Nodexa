@@ -23,7 +23,7 @@ class ErrorCenterController extends Controller {
   $t=microtime(true);
   $writable=is_writable(storage_path())&&is_writable(base_path('bootstrap/cache'));
   $out[]=($writable?$this->ok('permissions','Storage & cache','Laravel kan skrive til storage og bootstrap/cache.'):$this->bad('permissions','Storage & cache','En eller flere Laravel-mapper er ikke skrivbare.','Ret ejerskab/rettigheder på storage og bootstrap/cache.'))+['type'=>'storage','ms'=>$this->ms($t)];
-  foreach(Node::query()->get() as $node){$t=microtime(true);try{$info=$this->wings->setNode($node)->getSystemInformation();$out[]=$this->ok('node-'.$node->id,'Node: '.$node->name,'Wings '.($info['version']??''). ' svarer.')+['type'=>'node','ms'=>$this->ms($t)];}catch(\Throwable $e){$out[]=$this->bad('node-'.$node->id,'Node: '.$node->name,$this->reason($e->getMessage()),'Kontrollér Wings service, node FQDN, SSL, port '.$node->daemonListen.' og firewall.')+['type'=>'node','ms'=>$this->ms($t)];}}
+  foreach(Node::query()->get() as $node){$t=microtime(true);try{$info=$this->wings->setNode($node)->getSystemInformation();$out[]=$this->ok('node-'.$node->id,'Node: '.$node->name,(str_starts_with((string)($info['version']??''),'nodexa-')?'Nodexa Engine '.substr((string)$info['version'],7):'Wings '.($info['version']??'')).' svarer.')+['type'=>'node','ms'=>$this->ms($t)];}catch(\Throwable $e){$out[]=$this->bad('node-'.$node->id,'Node: '.$node->name,$this->reason($e->getMessage()),'Kontrollér nodexa-engine/wings service, node FQDN, SSL, port '.$node->daemonListen.' og firewall.')+['type'=>'node','ms'=>$this->ms($t)];}}
   return $out;
  }
  private function ms(float $start): int {return (int) round((microtime(true)-$start)*1000);}

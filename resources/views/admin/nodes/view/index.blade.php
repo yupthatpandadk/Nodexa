@@ -106,7 +106,7 @@
         var esc = function (s) { var d = document.createElement('div'); d.appendChild(document.createTextNode(String(s))); return d.innerHTML; };
         $.ajax({ method: 'GET', url: '/admin/nodes/view/{{ $node->id }}/system-information', timeout: 5000 })
             .done(function (data) {
-                $('[data-attr="info-version"]').html(esc(data.version));
+                $('[data-attr="info-version"]').html(esc(String(data.version).indexOf('nodexa-') === 0 ? 'Nodexa Engine ' + String(data.version).slice(7) : 'Wings ' + data.version));
                 $('[data-attr="info-system"]').html(esc(data.system.type) + ' (' + esc(data.system.arch) + ') <span class="nx-st-mono">' + esc(data.system.release) + '</span>');
                 $('[data-attr="info-cpus"]').html(esc(data.system.cpus));
             })
