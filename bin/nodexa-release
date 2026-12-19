@@ -54,7 +54,7 @@ php -r '
     "released_at" => gmdate("Y-m-d"),
     "release_url" => "https://github.com/$repo/releases/tag/v$panel",
     "support" => "https://github.com/$repo/issues",
-    "upstream" => ["panel" => "Pterodactyl Panel 1.11.x", "daemon" => "Pterodactyl Wings 1.11.x", "license" => "MIT"],
+    "upstream" => ["panel" => "Pterodactyl Panel 1.11.x", "daemon" => "Pterodactyl Wings 1.13.6", "license" => "MIT"],
   ];
   $old = @json_decode((string) @file_get_contents("release.json"), true);
   if (is_array($old) && ($old["panel"] ?? null) === $panel && ($old["engine"] ?? null) === $manifest["engine"]) {

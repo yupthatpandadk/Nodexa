@@ -20,7 +20,7 @@
         <div>
             <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.nodes') }}">Noder</a><i class="fa fa-angle-right"></i><span>Ny</span></div>
             <h1>Ny node</h1>
-            <p>Tilføj en maskine, der kører Wings. Bagefter får du konfigurationen til Wings.</p>
+            <p>Tilføj en maskine, der kører Nodexa Engine eller Wings. Bagefter får du konfigurationen til noden.</p>
         </div>
         <a href="{{ route('admin.nodes') }}" class="nx-st-btn"><i class="fa fa-arrow-left"></i> Tilbage</a>
     </div>
@@ -166,7 +166,7 @@
                     <div class="nx-st-card-body">
                         <ol style="margin:0;padding-left:18px;display:grid;gap:6px;color:var(--st-muted);line-height:1.55">
                             <li>Opret noden her.</li>
-                            <li>Kopiér konfigurationen fra fanen <strong>Konfiguration</strong> til Wings.</li>
+                            <li>Kopiér konfigurationen fra fanen <strong>Konfiguration</strong> til noden.</li>
                             <li>Tilføj IP'er og porte under <strong>Porte</strong>.</li>
                         </ol>
                     </div>

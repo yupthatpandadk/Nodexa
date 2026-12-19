@@ -24,7 +24,7 @@
         <div>
             <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Nodes</span></div>
             <h1>Nodes</h1>
-            <p>Maskinerne der kører Wings og kundernes servere.</p>
+            <p>Maskinerne der kører Nodexa Engine (eller Wings) og kundernes servere.</p>
         </div>
         <a href="{{ route('admin.nodes.new') }}" class="nx-st-btn nx-st-btn--primary"><i class="fa fa-plus"></i> Ny node</a>
     </div>
@@ -98,11 +98,17 @@
                     .done(function (data) {
                         up++;
                         dot.className = 'nx-mg-dot is-ok';
-                        cell.title = data.version ? 'Online · Wings v' + data.version : 'Online';
-                        text.textContent = fqdn + (data.version ? ' · Wings ' + data.version : '');
+                        var daemon = '';
+                        if (data.version) {
+                            daemon = String(data.version).indexOf('nodexa-') === 0
+                                ? 'Engine ' + String(data.version).slice(7)
+                                : 'Wings ' + data.version;
+                        }
+                        cell.title = daemon ? 'Online · ' + daemon : 'Online';
+                        text.textContent = fqdn + (daemon ? ' · ' + daemon : '');
                     })
                     .fail(function (error) {
-                        var msg = 'Offline · panelet kan ikke nå Wings.';
+                        var msg = 'Offline · panelet kan ikke nå noden.';
                         try { msg = error.responseJSON.errors[0].detail || msg; } catch (e) {}
                         dot.className = 'nx-mg-dot is-bad';
                         cell.title = msg;

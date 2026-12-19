@@ -172,14 +172,14 @@ menu() {
   while true; do
     banner
     echo "  1) Install Nodexa Panel"
-    echo "  2) Install Wings"
+    echo "  2) Install Nodexa Engine (node)"
     echo "  3) Install PHPMyAdmin"
     echo "  4) Update Nodexa Panel"
-    echo "  5) Update Wings"
+    echo "  5) Update Nodexa Engine"
     echo "  6) Repair Nodexa Panel"
     echo "  7) Switch Domain"
     echo "  8) Remove PHPMyAdmin"
-    echo "  9) Remove Wings"
+    echo "  9) Remove Nodexa Engine / Wings"
     echo " 10) Remove Nodexa Panel"
     echo " 11) Fix www/Storefront domain"
     echo " 12) Use nordicnode.org only"
@@ -213,13 +213,13 @@ menu() {
 case "${1:-}" in
   update|--update) update_panel ;;
   panel|install|--install) run_remote panel.sh ;;
-  wings) run_remote wings.sh ;;
+  wings|engine) run_remote wings.sh ;;
   phpmyadmin) run_remote phpmyadmin.sh ;;
-  update-wings) run_remote updatewings.sh ;;
+  update-wings|update-engine) run_remote updatewings.sh ;;
   repair) run_remote repair.sh ;;
   switch-domain) run_remote switch_domains.sh ;;
   remove-panel) run_remote remove_panel.sh ;;
-  remove-wings) run_remote remove_wings.sh ;;
+  remove-wings|remove-engine) run_remote remove_wings.sh ;;
   remove-phpmyadmin) run_remote remove_phpmyadmin.sh ;;
   single-domain) run_remote single_domain.sh ;;
   push) run_remote ntfy.sh ;;

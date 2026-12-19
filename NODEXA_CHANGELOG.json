@@ -1,6 +1,23 @@
 {
-  "latest": "1.30.0",
+  "latest": "1.31.0",
   "releases": [
+    {
+      "version": "1.31.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Nodexa Engine: vores egen node-daemon",
+      "changes": [
+        "Nyt: Nodexa Engine 1.0.0, Nodexas egen version af Wings. Den kører på noderne og styrer game-serverne.",
+        "Engine taler samme sprog som Wings, så alle Eggs og eksisterende servere virker uændret, og noder med Wings og Engine kan køre side om side.",
+        "Skift en node fra Wings til Engine med install.sh → \"Install Nodexa Engine\". Serverne og Wings' konfiguration genbruges, og Wings startes igen automatisk, hvis Engine ikke kan starte.",
+        "Engine bygges direkte fra Nodexa-koden på noden; Go hentes fra go.dev og kontrolleres med SHA-256.",
+        "Engine læser /etc/nodexa/config.yml og bruger /etc/pterodactyl/config.yml, hvis noden kommer fra Wings.",
+        "Engine sender ingen diagnosedata til Pterodactyls tjenester; rapporten gemmes kun lokalt.",
+        "Nodeoversigten, nodesiden og Fejlcenter viser nu \"Engine 1.0.0\" eller \"Wings 1.x\", og panelet kan se, om en node kører nyeste Engine.",
+        "Fanen Konfiguration bruger nu /etc/nodexa/config.yml og kommandoen nodexa-engine configure.",
+        "Menupunkterne \"Update Nodexa Engine\" og \"Remove Nodexa Engine / Wings\" virker nu (fjern beholder server-filerne, medmindre du selv vælger andet)."
+      ]
+    },
     {
       "version": "1.30.0",
       "date": "2026-12-19",

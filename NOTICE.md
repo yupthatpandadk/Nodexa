@@ -7,7 +7,7 @@ notices are kept in full, as the MIT License requires.
 | Nodexa component | Based on | License | Copyright |
 | --- | --- | --- | --- |
 | Nodexa Panel (this repository) | [Pterodactyl Panel](https://github.com/pterodactyl/panel) 1.11.x | MIT | © Dane Everitt and contributors |
-| Nodexa Engine (`engine/`) | [Pterodactyl Wings](https://github.com/pterodactyl/wings) 1.11.x | MIT | © Dane Everitt and contributors; see `engine/LICENSE` |
+| Nodexa Engine (`engine/`) | [Pterodactyl Wings](https://github.com/pterodactyl/wings) 1.13.6 (see `engine/UPSTREAM`) | MIT | © Dane Everitt and contributors; see `engine/LICENSE` |
 
 The full license text is in [LICENSE.md](LICENSE.md). Files copied from the
 upstream projects keep their original notices where they have them.
