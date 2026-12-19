@@ -2,9 +2,12 @@
 
 namespace Pterodactyl\Services\Nodexa;
 
+use Carbon\Carbon;
 use RuntimeException;
 use Illuminate\Support\Str;
+use Pterodactyl\Models\Server;
 use Illuminate\Support\Facades\DB;
+use Pterodactyl\Services\Servers\BuildModificationService;
 
 /**
  * Quotes like in WHMCS: an admin writes a quote with lines, sends it, and
@@ -138,7 +141,7 @@ class QuoteService
     /** "måned", "kvartal", ... for invoice line text. */
     public static function periodName(string $cycle): string
     {
-        return ['monthly' => 'måned', 'quarterly' => 'kvartal', 'semiannually' => 'halvår', 'annually' => 'år', 'biennially' => '2 år'][$cycle] ?? 'periode';
+        return ['monthly' => 'måned', 'quarterly' => 'kvartal', 'semiannually' => 'halvår', 'annually' => 'år', 'yearly' => 'år', 'biennially' => '2 år'][$cycle] ?? 'måned';
     }
 
     private static function size(int $mb): string
@@ -153,8 +156,13 @@ class QuoteService
     /**
      * @param array<int, array{description: string, quantity: float|int|string, unit_price: float|int|string}> $items
      */
-    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null, ?string $product = null): int
+    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null, ?string $product = null, array $upgrade = []): int
     {
+        $upgradeValues = [
+            'upgrade_memory' => max(0, min(1048576, (int) ($upgrade['memory'] ?? 0))),
+            'upgrade_cpu' => max(0, min(10000, (int) ($upgrade['cpu'] ?? 0))),
+            'upgrade_disk' => max(0, min(10485760, (int) ($upgrade['disk'] ?? 0))),
+        ];
         [$serviceType, $serviceId] = $this->parseService($userId, $service);
         [$productType, $productId] = $this->parseProduct($product);
         $lines = [];
@@ -182,13 +190,17 @@ class QuoteService
             throw new RuntimeException('Tilbuddets total skal være over 0.');
         }
 
-        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId, $productType, $productId) {
+        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId, $productType, $productId, $upgradeValues) {
             $values = [
                 'user_id' => $userId,
                 'service_type' => $serviceType,
                 'service_id' => $serviceId,
                 'product_type' => $productType,
                 'product_id' => $productId,
+                // Resources can only be added to a game server (VPS plans are fixed upstream).
+                'upgrade_memory' => $serviceType === 'server' ? $upgradeValues['upgrade_memory'] : 0,
+                'upgrade_cpu' => $serviceType === 'server' ? $upgradeValues['upgrade_cpu'] : 0,
+                'upgrade_disk' => $serviceType === 'server' ? $upgradeValues['upgrade_disk'] : 0,
                 'subject' => mb_substr($subject, 0, 160),
                 'notes' => $notes,
                 'valid_until' => $validUntil,
@@ -337,26 +349,27 @@ class QuoteService
                 throw new RuntimeException('Tilbuddet er udløbet. Kontakt os for et nyt tilbud.');
             }
 
+            $items = DB::table('nodexa_quote_items')->where('quote_id', $quoteId)->orderBy('id')->get();
+            $plan = self::billingPlan($quote, $items);
             $invoiceId = DB::table('nodexa_invoices')->insertGetId([
                 'user_id' => $userId,
                 'number' => 'NX-' . now()->format('Ym') . '-' . strtoupper(Str::random(8)),
                 'status' => 'unpaid',
-                'subtotal' => $quote->subtotal,
+                'subtotal' => $plan['now'],
                 'tax' => 0,
-                'total' => $quote->total,
+                'total' => $plan['now'],
                 'currency' => $quote->currency,
                 'due_at' => now()->addDays(7),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
-            $items = DB::table('nodexa_quote_items')->where('quote_id', $quoteId)->orderBy('id')->get();
-            foreach ($items as $item) {
+            foreach ($plan['lines'] as $line) {
                 DB::table('nodexa_invoice_items')->insert([
                     'invoice_id' => $invoiceId,
-                    'description' => mb_substr($item->description . (($item->billing_cycle ?? 'one_time') !== 'one_time' ? ' (første ' . self::periodName($item->billing_cycle) . ')' : ''), 0, 255),
-                    'quantity' => $item->quantity,
-                    'unit_price' => $item->unit_price,
-                    'total' => $item->total,
+                    'description' => mb_substr($line['description'], 0, 255),
+                    'quantity' => $line['quantity'],
+                    'unit_price' => $line['unit_price'],
+                    'total' => $line['total'],
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -379,6 +392,206 @@ class QuoteService
         }
 
         return $result['invoice'];
+    }
+
+    /** Months per subscription interval; unknown intervals count as monthly. */
+    public static function intervalMonths(?string $interval): int
+    {
+        return match ((string) $interval) {
+            'quarterly' => 3,
+            'semiannually', 'semi_annually', 'semiannual' => 6,
+            'annually', 'annual', 'yearly' => 12,
+            'biennially' => 24,
+            default => 1,
+        };
+    }
+
+    /** "/md.", "/år" … for a subscription interval. */
+    public static function intervalSuffix(?string $interval): string
+    {
+        $key = match (self::intervalMonths($interval)) { 3 => 'quarterly', 6 => 'semiannually', 12 => 'annually', 24 => 'biennially', default => 'monthly' };
+
+        return self::CYCLES[$key][1];
+    }
+
+    /** The active subscription of the existing server a quote is linked to, or null. */
+    public static function subscriptionFor(object $quote): ?object
+    {
+        if (empty($quote->service_type) || empty($quote->service_id)) {
+            return null;
+        }
+        $query = DB::table('nodexa_subscriptions')->where('user_id', $quote->user_id)->whereIn('status', ['active', 'cancel_pending']);
+        $query = $quote->service_type === 'vps'
+            ? $query->where('service_type', 'flax_vps')->where('service_reference', $quote->service_id)
+            : $query->where('server_id', $quote->service_id);
+
+        return $query->orderByDesc('id')->first();
+    }
+
+    /**
+     * What accepting the quote costs right now.
+     *
+     * Recurring lines on a quote for a server the customer already pays for are
+     * added to that server's subscription. The first invoice only charges the rest
+     * of the period that is already paid (e.g. paid 1 April, accepted 13 April:
+     * 18 of 30 days), and every renewal after that includes the new price.
+     * Without such a subscription, recurring lines are charged for a full first period.
+     *
+     * @return array{lines: list<array{description: string, quantity: float, unit_price: float, total: float}>,
+     *               now: float, prorated: bool, subscription: ?object, increase: float, interval: ?string,
+     *               period_end: ?Carbon, remaining_days: int, period_days: int}
+     */
+    public static function billingPlan(object $quote, iterable $items, ?Carbon $at = null): array
+    {
+        $at = $at ?? now();
+        $sub = self::subscriptionFor($quote);
+        $periodMonths = $sub ? self::intervalMonths($sub->interval) : 1;
+        $end = $sub && $sub->next_invoice_at ? Carbon::parse($sub->next_invoice_at) : null;
+        $prorate = $end && $end->gt($at);
+        $periodDays = $remaining = 0;
+        if ($prorate) {
+            $start = $end->copy()->subMonthsNoOverflow($periodMonths);
+            $periodDays = max(1, (int) round($start->diffInSeconds($end) / 86400));
+            $remaining = (int) min($periodDays, max(1, (int) ceil($at->diffInSeconds($end) / 86400)));
+        }
+        $fmt = fn (Carbon $d) => $d->format('d.m.');
+
+        $lines = [];
+        $increase = 0.0;
+        foreach ($items as $item) {
+            $cycle = $item->billing_cycle ?? 'one_time';
+            if ($cycle === 'one_time' || !isset(self::CYCLES[$cycle])) {
+                $lines[] = ['description' => $item->description, 'quantity' => (float) $item->quantity, 'unit_price' => (float) $item->unit_price, 'total' => (float) $item->total];
+                continue;
+            }
+            if ($sub) {
+                // Convert the line to the subscription's billing period (e.g. yearly line, monthly subscription).
+                $perPeriod = round((float) $item->total / self::CYCLES[$cycle][2] * $periodMonths, 2);
+                $increase += $perPeriod;
+                if ($prorate) {
+                    $amount = round($perPeriod * $remaining / $periodDays, 2);
+                    $lines[] = [
+                        'description' => $item->description . ' (' . $fmt($at) . '–' . $fmt($end) . ', ' . $remaining . ' af ' . $periodDays . ' dage)',
+                        'quantity' => 1.0, 'unit_price' => $amount, 'total' => $amount,
+                    ];
+                    continue;
+                }
+                $lines[] = ['description' => $item->description . ' (første ' . self::periodName($sub->interval) . ')', 'quantity' => 1.0, 'unit_price' => $perPeriod, 'total' => $perPeriod];
+                continue;
+            }
+            $lines[] = [
+                'description' => $item->description . ' (første ' . self::periodName($cycle) . ')',
+                'quantity' => (float) $item->quantity, 'unit_price' => (float) $item->unit_price, 'total' => (float) $item->total,
+            ];
+        }
+
+        return [
+            'lines' => $lines,
+            'now' => round(array_sum(array_column($lines, 'total')), 2),
+            'prorated' => (bool) $prorate,
+            'subscription' => $sub,
+            'increase' => round($increase, 2),
+            'interval' => $sub->interval ?? null,
+            'period_end' => $end,
+            'remaining_days' => $remaining,
+            'period_days' => $periodDays,
+        ];
+    }
+
+    /** "+4 GB RAM, +50 % CPU" for the quote's server upgrade, or null. */
+    public static function upgradeText(object $quote): ?string
+    {
+        $gb = fn (int $mb) => rtrim(rtrim(number_format($mb / 1024, 1, ',', ''), '0'), ',') . ' GB';
+        $parts = array_filter([
+            ($quote->upgrade_memory ?? 0) > 0 ? '+' . $gb((int) $quote->upgrade_memory) . ' RAM' : null,
+            ($quote->upgrade_cpu ?? 0) > 0 ? '+' . (int) $quote->upgrade_cpu . ' % CPU' : null,
+            ($quote->upgrade_disk ?? 0) > 0 ? '+' . $gb((int) $quote->upgrade_disk) . ' disk' : null,
+        ]);
+
+        return $parts ? implode(', ', $parts) : null;
+    }
+
+    /**
+     * Called when an invoice is paid. If it came from a quote on an existing server,
+     * the recurring lines are added to the server's subscription and the extra
+     * resources are applied. Runs once per quote. Returns a warning if the server
+     * could not be changed (the payment and the new price stand).
+     */
+    public function applyPaidInvoice(int $invoiceId): ?string
+    {
+        $claimed = DB::transaction(function () use ($invoiceId) {
+            $quote = DB::table('nodexa_quotes')->where('invoice_id', $invoiceId)->whereNull('applied_at')->lockForUpdate()->first();
+            if (!$quote) {
+                return null;
+            }
+            $items = DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->get();
+            $plan = self::billingPlan($quote, $items);
+            if ($plan['subscription'] && $plan['increase'] > 0) {
+                DB::table('nodexa_subscriptions')->where('id', $plan['subscription']->id)->update([
+                    'amount' => round((float) $plan['subscription']->amount + $plan['increase'], 2),
+                    'updated_at' => now(),
+                ]);
+            }
+            DB::table('nodexa_quotes')->where('id', $quote->id)->update(['applied_at' => now(), 'apply_error' => null, 'updated_at' => now()]);
+
+            return ['quote' => $quote, 'plan' => $plan];
+        });
+        if (!$claimed) {
+            return null;
+        }
+        $quote = $claimed['quote'];
+        $plan = $claimed['plan'];
+        $warning = null;
+
+        $hasUpgrade = ($quote->upgrade_memory + $quote->upgrade_cpu + $quote->upgrade_disk) > 0;
+        if ($hasUpgrade && $quote->service_type === 'server') {
+            $expected = null;
+            $failure = null;
+            try {
+                $server = Server::query()->findOrFail($quote->service_id);
+                // 0 means unlimited in the panel, so unlimited CPU/disk stays unlimited.
+                $expected = [
+                    'memory' => $server->memory > 0 ? $server->memory + (int) $quote->upgrade_memory : 0,
+                    'cpu' => $server->cpu > 0 ? $server->cpu + (int) $quote->upgrade_cpu : 0,
+                    'disk' => $server->disk > 0 ? $server->disk + (int) $quote->upgrade_disk : 0,
+                ];
+                app(BuildModificationService::class)->handle($server, $expected + [
+                    'swap' => $server->swap,
+                    'io' => $server->io,
+                    'threads' => $server->threads,
+                    'allocation_id' => $server->allocation_id,
+                    'database_limit' => $server->database_limit,
+                    'allocation_limit' => $server->allocation_limit,
+                    'backup_limit' => $server->backup_limit,
+                    'oom_disabled' => $server->oom_disabled,
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+                // The new limits are saved before Wings is told about them. If only that
+                // last step failed, Wings picks the limits up on the next server restart.
+                $now = $expected ? DB::table('servers')->where('id', $quote->service_id)->first(['memory', 'cpu', 'disk']) : null;
+                $saved = $now && (int) $now->memory === $expected['memory'] && (int) $now->cpu === $expected['cpu'] && (int) $now->disk === $expected['disk'];
+                $failure = $saved ? null : $e;
+            }
+            if ($failure) {
+                $warning = 'Fakturaen er betalt, men serveren kunne ikke opgraderes automatisk: ' . $failure->getMessage();
+                DB::table('nodexa_quotes')->where('id', $quote->id)->update(['apply_error' => mb_substr($warning, 0, 500)]);
+                PushService::pingAdmins('store');
+            }
+        }
+
+        $what = array_filter([
+            self::upgradeText($quote),
+            $plan['subscription'] && $plan['increase'] > 0
+                ? 'nyt abonnement ' . number_format((float) $plan['subscription']->amount + $plan['increase'], 2, ',', '.') . ' ' . ($plan['subscription']->currency ?: 'DKK') . self::intervalSuffix($plan['interval'])
+                : null,
+        ]);
+        $this->events->audit($quote->user_id, 'billing', 'quote.applied', 'Tilbud ' . $quote->number . ' er aktiveret' . ($what ? ': ' . implode(', ', $what) : ''), 'quote', $quote->id, ['invoice_id' => $invoiceId, 'error' => $warning]);
+        if ($what && !$warning) {
+            $this->events->notify((int) $quote->user_id, 'Opgradering aktiveret', ucfirst(implode(', ', $what)) . '.', 'billing', '/client/quotes/' . $quote->id);
+        }
+
+        return $warning;
     }
 
     public function decline(int $quoteId, int $userId, ?string $reason): void

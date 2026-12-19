@@ -164,6 +164,9 @@ class QuoteController extends Controller
             'send' => 'nullable|boolean',
             'service' => 'nullable|string|max:30',
             'product' => 'nullable|string|max:30',
+            'upgrade_memory_gb' => 'nullable|numeric|min:0|max:1024',
+            'upgrade_cpu' => 'nullable|integer|min:0|max:10000',
+            'upgrade_disk_gb' => 'nullable|numeric|min:0|max:10240',
             'items.*.billing_cycle' => 'nullable|in:' . implode(',', array_keys(QuoteService::CYCLES)),
         ]);
         $lookup = trim($data['customer']);
@@ -174,7 +177,11 @@ class QuoteController extends Controller
         }
 
         try {
-            $id = $this->quotes->save($quoteId, (int) $user->id, $data['subject'], $data['notes'] ?? null, $data['valid_until'] ?? null, $data['items'], $request->user()->id, $data['service'] ?? null, $data['product'] ?? null);
+            $id = $this->quotes->save($quoteId, (int) $user->id, $data['subject'], $data['notes'] ?? null, $data['valid_until'] ?? null, $data['items'], $request->user()->id, $data['service'] ?? null, $data['product'] ?? null, [
+                'memory' => (int) round(((float) ($data['upgrade_memory_gb'] ?? 0)) * 1024),
+                'cpu' => (int) ($data['upgrade_cpu'] ?? 0),
+                'disk' => (int) round(((float) ($data['upgrade_disk_gb'] ?? 0)) * 1024),
+            ]);
         } catch (RuntimeException $e) {
             return back()->withInput()->withErrors(['items' => $e->getMessage()]);
         }

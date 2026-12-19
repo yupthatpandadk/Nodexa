@@ -92,9 +92,20 @@ class InvoiceMailService
         $items = DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->orderBy('id')->get();
         $totals = QuoteService::totals($items);
         $recurring = QuoteService::recurringText($totals['recurring'], $quote->currency ?: 'DKK');
-        $details[$recurring ? 'Første betaling' : 'Pris i alt'] = $money($quote->total);
-        if ($recurring) {
-            $details['Derefter'] = $recurring;
+        if ($upgrade = QuoteService::upgradeText($quote)) {
+            $details['Opgradering'] = $upgrade;
+        }
+        $plan = QuoteService::billingPlan($quote, $items);
+        if ($plan['subscription'] && $plan['increase'] > 0) {
+            // Upgrade of a server the customer already pays for: prorated now, new price after.
+            $details['Betales nu'] = $money($plan['now']) . ($plan['prorated'] ? ' (hvis du accepterer i dag)' : '');
+            $details['Nyt abonnement'] = $money((float) $plan['subscription']->amount + $plan['increase']) . QuoteService::intervalSuffix($plan['interval'])
+                . ' (i dag ' . $money($plan['subscription']->amount) . ')';
+        } else {
+            $details[$recurring ? 'Første betaling' : 'Pris i alt'] = $money($quote->total);
+            if ($recurring) {
+                $details['Derefter'] = $recurring;
+            }
         }
         if ($valid) {
             $details['Gælder til'] = $valid;
@@ -109,12 +120,14 @@ class InvoiceMailService
             'details' => $details,
             'items' => $items,
             'total' => $money($quote->total),
-            'totalLabel' => $recurring ? 'Første betaling' : 'Total',
+            'totalLabel' => $plan['subscription'] && $plan['increase'] > 0 ? 'Fuld pris' : ($recurring ? 'Første betaling' : 'Total'),
             'cycles' => QuoteService::CYCLES,
             'notes' => $quote->notes,
             'money' => $money,
             'button' => ['label' => 'Se tilbuddet', 'url' => url('/client/quotes/' . $quote->id)],
-            'outro' => 'Accepterer du tilbuddet, får du en faktura med det samme.' . ($valid ? ' Tilbuddet gælder til ' . $valid . '.' : ''),
+            'outro' => ($plan['prorated'] && $plan['increase'] > 0
+                    ? 'Du betaler kun for resten af den periode, du allerede har betalt for. Beløbet beregnes den dag, du accepterer.'
+                    : 'Accepterer du tilbuddet, får du en faktura med det samme.') . ($valid ? ' Tilbuddet gælder til ' . $valid . '.' : ''),
         ]);
     }
 
