@@ -47,4 +47,35 @@ class DaemonConfigurationRepository extends DaemonRepository
             throw new DaemonConnectionException($exception);
         }
     }
+
+    /**
+     * Update status of a Nodexa Engine node: whether it can update itself, whether
+     * an update is running, and the end of the last update's log.
+     *
+     * @throws DaemonConnectionException
+     */
+    public function getEngineUpdate(): array
+    {
+        try {
+            $response = $this->getHttpClient()->get('/api/nodexa/update');
+        } catch (TransferException $exception) {
+            throw new DaemonConnectionException($exception);
+        }
+
+        return json_decode($response->getBody()->__toString(), true) ?? [];
+    }
+
+    /**
+     * Asks a Nodexa Engine node to update itself to the latest Engine release.
+     *
+     * @throws DaemonConnectionException
+     */
+    public function startEngineUpdate(): ResponseInterface
+    {
+        try {
+            return $this->getHttpClient()->post('/api/nodexa/update');
+        } catch (TransferException $exception) {
+            throw new DaemonConnectionException($exception);
+        }
+    }
 }

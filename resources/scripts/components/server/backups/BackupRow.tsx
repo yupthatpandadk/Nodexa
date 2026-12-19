@@ -26,20 +26,21 @@ export default ({ backup, className }: Props) => {
             const parsed = JSON.parse(data);
 
             mutate(
-                (data) => ({
-                    ...data,
-                    items: data.items.map((b) =>
-                        b.uuid !== backup.uuid
-                            ? b
-                            : {
-                                  ...b,
-                                  isSuccessful: parsed.is_successful || true,
-                                  checksum: (parsed.checksum_type || '') + ':' + (parsed.checksum || ''),
-                                  bytes: parsed.file_size || 0,
-                                  completedAt: new Date(),
-                              }
-                    ),
-                }),
+                (data) =>
+                    data && {
+                        ...data,
+                        items: data.items.map((b) =>
+                            b.uuid !== backup.uuid
+                                ? b
+                                : {
+                                      ...b,
+                                      isSuccessful: parsed.is_successful || true,
+                                      checksum: (parsed.checksum_type || '') + ':' + (parsed.checksum || ''),
+                                      bytes: parsed.file_size || 0,
+                                      completedAt: new Date(),
+                                  }
+                        ),
+                    },
                 false
             );
         } catch (e) {
@@ -53,7 +54,11 @@ export default ({ backup, className }: Props) => {
     return (
         <RowCard className={className}>
             <IconBadge $tone={failed ? 'bad' : backup.isLocked ? 'warn' : done ? 'accent' : 'mute'}>
-                {done ? <FontAwesomeIcon icon={failed ? faExclamationTriangle : backup.isLocked ? faLock : faArchive} /> : <Spinner size={'small'} />}
+                {done ? (
+                    <FontAwesomeIcon icon={failed ? faExclamationTriangle : backup.isLocked ? faLock : faArchive} />
+                ) : (
+                    <Spinner size={'small'} />
+                )}
             </IconBadge>
             <div className={'grow'}>
                 <span className={'title'}>{backup.name}</span>

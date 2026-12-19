@@ -148,7 +148,11 @@ export default ({ className }: WithClassname) => {
                 }}
                 multiple
             />
-            <Btn $variant={'soft'} className={className} onClick={() => fileUploadInput.current && fileUploadInput.current.click()}>
+            <Btn
+                $variant={'soft'}
+                className={className}
+                onClick={() => fileUploadInput.current && fileUploadInput.current.click()}
+            >
                 <FontAwesomeIcon icon={faUpload} /> Upload
             </Btn>
         </>

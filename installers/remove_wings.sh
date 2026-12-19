@@ -23,7 +23,8 @@ read -rp "Skriv FJERN for at fortsætte: " confirm
 if [[ "$HAS_ENGINE" == "1" ]]; then
     log "Fjerner Nodexa Engine..."
     systemctl disable --now nodexa-engine >/dev/null 2>&1 || true
-    rm -f /etc/systemd/system/nodexa-engine.service /usr/local/bin/nodexa-engine
+    rm -f /etc/systemd/system/nodexa-engine.service /usr/local/bin/nodexa-engine \
+          /usr/local/sbin/nodexa-engine-update /var/log/nodexa-engine-update.log
     rm -rf /opt/nodexa-engine
 fi
 if [[ "$HAS_WINGS" == "1" ]]; then

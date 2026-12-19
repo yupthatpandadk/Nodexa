@@ -293,8 +293,7 @@ const HeaderBox = styled.div`
     padding: 18px;
     border-radius: 16px;
     border: 1px solid ${c.border};
-    background:
-        radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${c.accent} 12%, transparent), transparent 55%),
+    background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${c.accent} 12%, transparent), transparent 55%),
         ${c.card};
 
     @media (min-width: 768px) {
@@ -411,7 +410,9 @@ export const RowCard = styled.div<{ $clickable?: boolean }>`
 
 export const MetaItem = ({ label, children }: { label: string; children: React.ReactNode }) => (
     <div style={{ minWidth: 0, textAlign: 'left' }}>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: c.dim }}>
+        <div
+            style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: c.dim }}
+        >
             {label}
         </div>
         <div style={{ marginTop: 3, fontSize: 13, color: c.text, whiteSpace: 'nowrap' }}>{children}</div>
@@ -448,7 +449,17 @@ const DialogHeadBox = styled.div`
     }
 `;
 
-export const DialogTitle = ({ icon, title, subtitle, children }: { icon: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; children?: React.ReactNode }) => (
+export const DialogTitle = ({
+    icon,
+    title,
+    subtitle,
+    children,
+}: {
+    icon: React.ReactNode;
+    title: React.ReactNode;
+    subtitle?: React.ReactNode;
+    children?: React.ReactNode;
+}) => (
     <DialogHeadBox>
         <IconBadge $size={42}>{icon}</IconBadge>
         <div style={{ minWidth: 0, flex: 1 }}>
@@ -583,10 +594,29 @@ export const PickList = ({
 
     return (
         <PickBox ref={ref}>
-            <button type={'button'} disabled={disabled} aria-haspopup={'listbox'} aria-expanded={open} aria-label={label} onClick={() => setOpen(!open)}>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{current?.label ?? value}</span>
-                <svg width={12} height={12} viewBox={'0 0 20 20'} fill={'currentColor'} style={{ flex: 'none', color: c.muted, transform: open ? 'rotate(180deg)' : undefined }}>
-                    <path d={'M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'} />
+            <button
+                type={'button'}
+                disabled={disabled}
+                aria-haspopup={'listbox'}
+                aria-expanded={open}
+                aria-label={label}
+                onClick={() => setOpen(!open)}
+            >
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {current?.label ?? value}
+                </span>
+                <svg
+                    width={12}
+                    height={12}
+                    viewBox={'0 0 20 20'}
+                    fill={'currentColor'}
+                    style={{ flex: 'none', color: c.muted, transform: open ? 'rotate(180deg)' : undefined }}
+                >
+                    <path
+                        d={
+                            'M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'
+                        }
+                    />
                 </svg>
             </button>
             {open && (
@@ -605,7 +635,11 @@ export const PickList = ({
                                 <span>{o.label}</span>
                                 {o.value === value && (
                                     <svg width={14} height={14} viewBox={'0 0 20 20'} fill={'currentColor'}>
-                                        <path d={'M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0z'} />
+                                        <path
+                                            d={
+                                                'M16.7 5.3a1 1 0 0 1 0 1.4l-8 8a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.4L8 12.6l7.3-7.3a1 1 0 0 1 1.4 0z'
+                                            }
+                                        />
                                     </svg>
                                 )}
                             </button>

@@ -7,7 +7,11 @@ const Card = styled.div`
     padding: 14px;
     border-radius: 14px;
     border: 1px solid var(--nodexa-panel-border, #23232a);
-    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 14%, transparent), transparent 60%),
+    background: radial-gradient(
+            120% 90% at 100% 0%,
+            color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 14%, transparent),
+            transparent 60%
+        ),
         var(--nodexa-panel-card, #111114);
 
     & strong {
@@ -67,8 +71,9 @@ const states: Record<string, { label: string; color: string; bg: string }> = {
 export default () => {
     const name = ServerContext.useStoreState((state) => state.server.data?.name);
     const node = ServerContext.useStoreState((state) => state.server.data?.node);
-    const allocation = ServerContext.useStoreState((state) =>
-        state.server.data?.allocations.filter((a) => a.isDefault).map((a) => `${a.alias || a.ip}:${a.port}`)[0]
+    const allocation = ServerContext.useStoreState(
+        (state) =>
+            state.server.data?.allocations.filter((a) => a.isDefault).map((a) => `${a.alias || a.ip}:${a.port}`)[0]
     );
     const status = ServerContext.useStoreState((state) => state.status.value);
     const state = states[status || 'offline'] || states.offline;

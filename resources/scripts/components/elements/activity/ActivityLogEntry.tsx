@@ -57,7 +57,10 @@ export default ({ activity, children }: Props) => {
                         <span className={style.actor}>{actor?.username || 'System'}</span>
                     </Tooltip>
                     <span className={style.dot} />
-                    <Tooltip placement={'top'} content={format(activity.timestamp, 'd. MMMM yyyy HH:mm:ss', { locale: da })}>
+                    <Tooltip
+                        placement={'top'}
+                        content={format(activity.timestamp, 'd. MMMM yyyy HH:mm:ss', { locale: da })}
+                    >
                         <span>{formatDistanceToNowStrict(activity.timestamp, { addSuffix: true, locale: da })}</span>
                     </Tooltip>
                     {activity.ip && (
@@ -69,7 +72,11 @@ export default ({ activity, children }: Props) => {
                         </>
                     )}
                     <span className={style.dot} />
-                    <Link to={`#${pathTo({ event: activity.event })}`} className={style.event} title={'Vis kun denne type'}>
+                    <Link
+                        to={`#${pathTo({ event: activity.event })}`}
+                        className={style.event}
+                        title={'Vis kun denne type'}
+                    >
                         {activity.event}
                     </Link>
                     <span className={style.icons}>

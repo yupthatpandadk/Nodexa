@@ -43,7 +43,9 @@ export default () => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
     const node = ServerContext.useStoreState((state) => state.server.data!.node);
     const sftp = ServerContext.useStoreState((state) => state.server.data!.sftpDetails, isEqual);
-    const minecraftEggSwitchingAvailable = ServerContext.useStoreState((state) => state.server.data!.minecraftEggSwitchingAvailable);
+    const minecraftEggSwitchingAvailable = ServerContext.useStoreState(
+        (state) => state.server.data!.minecraftEggSwitchingAvailable
+    );
 
     const address = `sftp://${ip(sftp.ip)}:${sftp.port}`;
     const login = `${username}.${id}`;
@@ -82,7 +84,10 @@ export default () => {
                                         <FontAwesomeIcon icon={faKey} style={{ marginTop: 2, color: c.good }} />
                                         <span>Adgangskoden er den samme, som du logger ind på panelet med.</span>
                                     </Notice>
-                                    <a href={`sftp://${login}@${ip(sftp.ip)}:${sftp.port}`} style={{ textDecoration: 'none' }}>
+                                    <a
+                                        href={`sftp://${login}@${ip(sftp.ip)}:${sftp.port}`}
+                                        style={{ textDecoration: 'none' }}
+                                    >
                                         <Btn $variant={'soft'} $block type={'button'}>
                                             <FontAwesomeIcon icon={faExternalLinkAlt} /> Åbn i SFTP-program
                                         </Btn>

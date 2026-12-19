@@ -25,8 +25,7 @@ const Hero = styled.div`
     padding: 18px;
     border-radius: 16px;
     border: 1px solid ${c.border};
-    background:
-        radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${c.accent} 14%, transparent), transparent 55%),
+    background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, ${c.accent} 14%, transparent), transparent 55%),
         ${c.card};
 
     @media (min-width: 768px) {
@@ -108,7 +107,15 @@ const ServerConsoleContainer = () => {
     const connected = ServerContext.useStoreState((state) => state.socket.connected);
 
     const statusLabel =
-        status === 'running' ? 'Online' : status === 'offline' ? 'Offline' : status === 'starting' ? 'Starter' : status === 'stopping' ? 'Stopper' : 'Forbinder';
+        status === 'running'
+            ? 'Online'
+            : status === 'offline'
+            ? 'Offline'
+            : status === 'starting'
+            ? 'Starter'
+            : status === 'stopping'
+            ? 'Stopper'
+            : 'Forbinder';
     const statusTone = status === 'running' ? 'good' : status === 'offline' ? 'bad' : 'warn';
 
     if (isFiveM) {

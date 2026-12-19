@@ -190,7 +190,8 @@ const EditSubuserModal = ({ subuser }: Props) => {
                 <Can action={subuser ? 'user.update' : 'user.create'}>
                     <Sticky>
                         <Btn $variant={'primary'} type={'submit'}>
-                            <FontAwesomeIcon icon={subuser ? faCheck : faPaperPlane} /> {subuser ? 'Gem rettigheder' : 'Send invitation'}
+                            <FontAwesomeIcon icon={subuser ? faCheck : faPaperPlane} />{' '}
+                            {subuser ? 'Gem rettigheder' : 'Send invitation'}
                         </Btn>
                     </Sticky>
                 </Can>

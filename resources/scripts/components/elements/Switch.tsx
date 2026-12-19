@@ -71,11 +71,19 @@ const Switch = ({ name, label, description, defaultChecked, readOnly, onChange, 
             {(label || description) && (
                 <div css={tw`ml-4 w-full`}>
                     {label && (
-                        <Label css={[tw`cursor-pointer`, !!description && tw`mb-0`]} style={{ fontSize: 14, color: '#fafafa' }} htmlFor={uuid}>
+                        <Label
+                            css={[tw`cursor-pointer`, !!description && tw`mb-0`]}
+                            style={{ fontSize: 14, color: '#fafafa' }}
+                            htmlFor={uuid}
+                        >
                             {label}
                         </Label>
                     )}
-                    {description && <p css={tw`text-sm mt-1`} style={{ color: '#a1a1aa' }}>{description}</p>}
+                    {description && (
+                        <p css={tw`text-sm mt-1`} style={{ color: '#a1a1aa' }}>
+                            {description}
+                        </p>
+                    )}
                 </div>
             )}
         </div>

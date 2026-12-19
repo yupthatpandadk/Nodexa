@@ -54,6 +54,21 @@
                     </dl>
                 </div>
             </section>
+            <section class="nx-st-card" id="nx-engine-update" hidden>
+                <div class="nx-st-card-head">
+                    <span class="nx-st-card-icon"><i class="fa fa-cloud-download"></i></span>
+                    <div><h2>Nodexa Engine</h2><p id="nx-eu-status">Henter status…</p></div>
+                </div>
+                <div class="nx-st-card-body">
+                    <p class="nx-st-hint" id="nx-eu-hint" hidden></p>
+                    <div class="nx-st-actions">
+                        <button type="button" class="nx-st-btn nx-st-btn--primary" id="nx-eu-start" hidden><i class="fa fa-refresh"></i> Opdater Engine</button>
+                        <button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-eu-toggle" hidden><i class="fa fa-terminal"></i> Vis log</button>
+                    </div>
+                    <p class="nx-st-hint" style="margin-top:10px"><i class="fa fa-info-circle"></i> Serverne kører videre under opdateringen; konsollen er kort væk, mens Engine genstarter.</p>
+                    <pre class="nx-nv-code" id="nx-eu-log" hidden style="margin-top:12px;max-height:320px;overflow:auto"></pre>
+                </div>
+            </section>
             @if($node->description)
                 <section class="nx-st-card">
                     <div class="nx-st-card-head">
@@ -102,6 +117,72 @@
     @parent
     @stack('nx-node-scripts')
     <script>
+    (function () {
+        var url = '/admin/nodes/view/{{ $node->id }}/engine-update';
+        var card = document.getElementById('nx-engine-update');
+        var status = document.getElementById('nx-eu-status');
+        var hint = document.getElementById('nx-eu-hint');
+        var start = document.getElementById('nx-eu-start');
+        var toggle = document.getElementById('nx-eu-toggle');
+        var log = document.getElementById('nx-eu-log');
+        var timer = null, wasRunning = false;
+
+        function setHint(text) { hint.hidden = !text; hint.textContent = text || ''; }
+        function poll(ms) { clearTimeout(timer); timer = setTimeout(refresh, ms); }
+
+        function render(d) {
+            if (!d.supported && d.reason !== 'manual' && d.reason !== 'unsupported') { card.hidden = true; poll(15000); return; }
+            card.hidden = false;
+            if (d.reason === 'unsupported') {
+                status.textContent = d.latest ? 'Nyeste Nodexa Engine: ' + d.latest : 'Nodexa Engine';
+                setHint('Noden kører Wings eller en Engine-version, der ikke kan opdateres herfra. Kør install.sh på noden og vælg "Install Nodexa Engine" eller "Update Nodexa Engine" én gang; derefter kan du opdatere her.');
+                start.hidden = true; toggle.hidden = true;
+                return;
+            }
+            if (d.reason === 'manual') {
+                status.textContent = 'Version ' + (d.current || '?');
+                setHint('Noden er ikke installeret med Nodexa-installeren, så den skal opdateres manuelt.');
+                start.hidden = true;
+            } else if (d.running) {
+                status.innerHTML = '<i class="fa fa-refresh fa-spin"></i> Opdaterer…';
+                setHint('');
+                start.hidden = true;
+            } else {
+                status.textContent = d.outdated
+                    ? 'Version ' + d.current + ' · ny version ' + d.latest + ' er klar'
+                    : 'Version ' + (d.current || '?') + (d.latest ? ' · nyeste' : '');
+                setHint('');
+                start.hidden = false;
+                start.disabled = false;
+                start.innerHTML = '<i class="fa fa-refresh"></i> ' + (d.outdated ? 'Opdater Engine til ' + d.latest : 'Byg Engine igen');
+            }
+            var lines = d.log || [];
+            toggle.hidden = !lines.length;
+            log.textContent = lines.join('\n');
+            if (d.running) { log.hidden = false; log.scrollTop = log.scrollHeight; }
+            wasRunning = d.running;
+            poll(d.running ? 3000 : 30000);
+        }
+
+        function refresh() {
+            $.ajax({ method: 'GET', url: url, timeout: 8000 })
+                .done(render)
+                // While Engine restarts the node is briefly unreachable; keep polling.
+                .fail(function () { if (wasRunning) { status.innerHTML = '<i class="fa fa-refresh fa-spin"></i> Engine genstarter…'; poll(3000); } else { poll(15000); } });
+        }
+
+        start.addEventListener('click', function () {
+            if (!confirm('Opdatere Nodexa Engine på denne node nu?')) { return; }
+            start.disabled = true;
+            $.ajax({ method: 'POST', url: url, headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }, timeout: 15000 })
+                .done(function () { wasRunning = true; log.hidden = false; log.textContent = 'Starter opdateringen…'; poll(1500); })
+                .fail(function (x) { start.disabled = false; setHint((x.responseJSON && x.responseJSON.error) || 'Opdateringen kunne ikke startes.'); });
+        });
+        toggle.addEventListener('click', function () { log.hidden = !log.hidden; });
+
+        refresh();
+    })();
+
     (function getInformation() {
         var esc = function (s) { var d = document.createElement('div'); d.appendChild(document.createTextNode(String(s))); return d.innerHTML; };
         $.ajax({ method: 'GET', url: '/admin/nodes/view/{{ $node->id }}/system-information', timeout: 5000 })

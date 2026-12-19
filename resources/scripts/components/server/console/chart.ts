@@ -18,9 +18,10 @@ ChartJS.register(LineElement, PointElement, Filler, LinearScale);
 
 /** The site theme's accent colour, read at runtime so charts follow theme changes. */
 export function accent(alpha = 1): string {
-    const raw = typeof window === 'undefined'
-        ? ''
-        : getComputedStyle(document.documentElement).getPropertyValue('--nodexa-panel-accent').trim();
+    const raw =
+        typeof window === 'undefined'
+            ? ''
+            : getComputedStyle(document.documentElement).getPropertyValue('--nodexa-panel-accent').trim();
     const hex = /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : '#f97316';
 
     return alpha >= 1 ? hex : hexToRgba(hex, alpha);

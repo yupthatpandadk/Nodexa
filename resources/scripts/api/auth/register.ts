@@ -1,8 +1,13 @@
 import http from '@/api/http';
 
 export interface RegisterData {
-    username: string; email: string; name_first: string; name_last: string;
-    password: string; password_confirmation: string; recaptchaData?: string;
+    username: string;
+    email: string;
+    name_first: string;
+    name_last: string;
+    password: string;
+    password_confirmation: string;
+    recaptchaData?: string;
 }
 
 export default (data: RegisterData): Promise<void> =>
@@ -10,5 +15,7 @@ export default (data: RegisterData): Promise<void> =>
         http.post('/auth/register', {
             ...data,
             'g-recaptcha-response': data.recaptchaData,
-        }).then(() => resolve()).catch(reject);
+        })
+            .then(() => resolve())
+            .catch(reject);
     });

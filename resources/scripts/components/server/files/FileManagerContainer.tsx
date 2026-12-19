@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { httpErrorToHuman } from '@/api/http';
 import { CSSTransition } from 'react-transition-group';
 import Spinner from '@/components/elements/Spinner';
@@ -51,6 +51,7 @@ const sortFiles = (files: FileObject[]): FileObject[] => {
 };
 
 export default () => {
+    const listRef = useRef<HTMLDivElement>(null);
     const id = ServerContext.useStoreState((state) => state.server.data!.id);
     const { hash } = useLocation();
     const { data: files, error, mutate } = useFileManagerSwr();
@@ -111,8 +112,8 @@ export default () => {
                                 Mappen er tom.
                             </Empty>
                         ) : (
-                            <CSSTransition classNames={'fade'} timeout={150} appear in>
-                                <div>
+                            <CSSTransition nodeRef={listRef} classNames={'fade'} timeout={150} appear in>
+                                <div ref={listRef}>
                                     {files.length > 250 && (
                                         <Notice $tone={'warn'} style={{ margin: 12 }}>
                                             Mappen indeholder for mange filer til browseren. Kun de første 250 vises.

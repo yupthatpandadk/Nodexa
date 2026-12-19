@@ -28,6 +28,16 @@ if [[ -f engine/VERSION ]]; then
   [[ "$engine" =~ $semver ]] || fail "engine/VERSION ($engine) is not X.Y.Z."
 fi
 
+# Nodes build Engine from the commit that last changed engine/VERSION, so any
+# Engine change needs a version bump or it would never reach the nodes.
+if [[ -f engine/VERSION ]]; then
+  engine_commit="$(git log -1 --format=%H -- engine/VERSION)"
+  if [[ -n "$engine_commit" ]] && git diff --quiet "$engine_commit" -- engine/VERSION \
+     && ! git diff --quiet "$engine_commit" -- engine; then
+    fail "engine/ changed since Engine $(cat engine/VERSION) was released. Bump engine/VERSION (in the last commit that touches engine/)."
+  fi
+fi
+
 # Changelog must describe this exact version.
 php -r '
   $log = json_decode(file_get_contents("NODEXA_CHANGELOG.json"), true);

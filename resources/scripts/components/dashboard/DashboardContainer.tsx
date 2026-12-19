@@ -62,7 +62,11 @@ const StatCard = styled.div`
     padding: 18px 20px;
     border-radius: 16px;
     border: 1px solid var(--nodexa-panel-border, #23232a);
-    background: radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 13%, transparent), transparent 55%),
+    background: radial-gradient(
+            120% 90% at 100% 0%,
+            color-mix(in srgb, var(--nodexa-panel-accent, #f97316) 13%, transparent),
+            transparent 55%
+        ),
         var(--nodexa-panel-card, #111114);
     & span {
         display: block;
@@ -178,7 +182,9 @@ export default () => {
                     <StatCard>
                         <span>Viser side</span>
                         <strong>
-                            {servers ? `${servers.pagination.currentPage} af ${Math.max(1, servers.pagination.totalPages)}` : '—'}
+                            {servers
+                                ? `${servers.pagination.currentPage} af ${Math.max(1, servers.pagination.totalPages)}`
+                                : '—'}
                         </strong>
                     </StatCard>
                     <StatCard>
@@ -192,7 +198,11 @@ export default () => {
                     {rootAdmin && (
                         <AdminFilter>
                             {showOnlyAdmin ? 'Viser alle servere' : 'Kun dine servere'}
-                            <Switch name={'show_all_servers'} defaultChecked={showOnlyAdmin} onChange={() => setShowOnlyAdmin((s) => !s)} />
+                            <Switch
+                                name={'show_all_servers'}
+                                defaultChecked={showOnlyAdmin}
+                                onChange={() => setShowOnlyAdmin((s) => !s)}
+                            />
                         </AdminFilter>
                     )}
                 </Toolbar>

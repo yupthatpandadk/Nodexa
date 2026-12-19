@@ -81,6 +81,7 @@ export default () => {
         }
 
         const clean = line
+            // eslint-disable-next-line no-control-regex -- strips terminal colour codes
             .replace(/\u001b\[[0-9;]*m/g, '')
             .replace(/§[0-9A-FK-OR]/gi, '')
             .trim();
@@ -88,7 +89,9 @@ export default () => {
         return (
             /CONSOLE issued server command:\s*\/?list\s*$/i.test(clean) ||
             /There are\s+\d+\s+of a max of\s+\d+\s+players online(?:\s*:\s*.*)?[.!]?$/i.test(clean) ||
-            /There are\s+\d+\s+out of\s+(?:a\s+)?maximum(?:\s+of)?\s+\d+\s+players online(?:[.!])?(?:\s*:\s*.*)?$/i.test(clean) ||
+            /There are\s+\d+\s+out of\s+(?:a\s+)?maximum(?:\s+of)?\s+\d+\s+players online(?:[.!])?(?:\s*:\s*.*)?$/i.test(
+                clean
+            ) ||
             /There are\s+\d+\s*\/\s*\d+\s+players online(?:\s*:\s*.*)?[.!]?$/i.test(clean)
         );
     };
@@ -247,9 +250,7 @@ export default () => {
                         autoCorrect={'off'}
                         autoCapitalize={'none'}
                     />
-                    <div
-                        className={styles.command_icon}
-                    >
+                    <div className={styles.command_icon}>
                         <ChevronDoubleRightIcon className={'w-4 h-4'} />
                     </div>
                 </div>

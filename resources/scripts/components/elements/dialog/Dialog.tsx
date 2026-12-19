@@ -72,7 +72,10 @@ export default ({
                         open={open}
                         onClose={onDialogClose}
                     >
-                        <div className={'fixed inset-0 z-40'} style={{ background: 'rgba(0, 0, 0, 0.72)', backdropFilter: 'blur(3px)' }} />
+                        <div
+                            className={'fixed inset-0 z-40'}
+                            style={{ background: 'rgba(0, 0, 0, 0.72)', backdropFilter: 'blur(3px)' }}
+                        />
                         <div className={'fixed inset-0 overflow-y-auto z-50'}>
                             <div
                                 ref={container}
@@ -98,7 +101,9 @@ export default ({
                                                         <HDialog.Title className={styles.title}>{title}</HDialog.Title>
                                                     )}
                                                     {description && (
-                                                        <HDialog.Description style={{ fontSize: 14, lineHeight: 1.55, color: '#a1a1aa' }}>
+                                                        <HDialog.Description
+                                                            style={{ fontSize: 14, lineHeight: 1.55, color: '#a1a1aa' }}
+                                                        >
                                                             {description}
                                                         </HDialog.Description>
                                                     )}

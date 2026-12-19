@@ -10,7 +10,13 @@ import { CloudDownloadIcon, CloudUploadIcon } from '@heroicons/react/solid';
 import ChartBlock from '@/components/server/console/ChartBlock';
 import Tooltip from '@/components/elements/tooltip/Tooltip';
 
-export default ({ activeMetric = 'all', compact = false }: { activeMetric?: 'cpu' | 'memory' | 'network' | 'all'; compact?: boolean }) => {
+export default ({
+    activeMetric = 'all',
+    compact = false,
+}: {
+    activeMetric?: 'cpu' | 'memory' | 'network' | 'all';
+    compact?: boolean;
+}) => {
     const status = ServerContext.useStoreState((state) => state.status.value);
     const limits = ServerContext.useStoreState((state) => state.server.data!.limits);
     const previous = useRef<Record<'tx' | 'rx', number>>({ tx: -1, rx: -1 });
@@ -67,37 +73,67 @@ export default ({ activeMetric = 'all', compact = false }: { activeMetric?: 'cpu
 
     return (
         <>
-            {(activeMetric === 'all' || activeMetric === 'cpu') && <ChartBlock title={'CPU'}>
-                <div className={compact ? 'relative h-[155px]' : undefined}>
-                    <Line {...cpu.props} options={compact ? { ...cpu.props.options, maintainAspectRatio: false } : cpu.props.options} />
-                </div>
-            </ChartBlock>}
-            {(activeMetric === 'all' || activeMetric === 'memory') && <ChartBlock title={'Hukommelse'}>
-                <div className={compact ? 'relative h-[155px]' : undefined}>
-                    <Line {...memory.props} options={compact ? { ...memory.props.options, maintainAspectRatio: false } : memory.props.options} />
-                </div>
-            </ChartBlock>}
-            {(activeMetric === 'all' || activeMetric === 'network') && <ChartBlock
-                title={'Netværk'}
-                legend={
-                    <>
-                        <Tooltip arrow content={'Ind'}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#a1a1aa' }}>
-                                <CloudDownloadIcon style={{ width: 15, height: 15 }} /> Ind
-                            </span>
-                        </Tooltip>
-                        <Tooltip arrow content={'Ud'}>
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--nodexa-panel-accent, #f97316)' }}>
-                                <CloudUploadIcon style={{ width: 15, height: 15 }} /> Ud
-                            </span>
-                        </Tooltip>
-                    </>
-                }
-            >
-                <div className={compact ? 'relative h-[155px]' : undefined}>
-                    <Line {...network.props} options={compact ? { ...network.props.options, maintainAspectRatio: false } : network.props.options} />
-                </div>
-            </ChartBlock>}
+            {(activeMetric === 'all' || activeMetric === 'cpu') && (
+                <ChartBlock title={'CPU'}>
+                    <div className={compact ? 'relative h-[155px]' : undefined}>
+                        <Line
+                            {...cpu.props}
+                            options={compact ? { ...cpu.props.options, maintainAspectRatio: false } : cpu.props.options}
+                        />
+                    </div>
+                </ChartBlock>
+            )}
+            {(activeMetric === 'all' || activeMetric === 'memory') && (
+                <ChartBlock title={'Hukommelse'}>
+                    <div className={compact ? 'relative h-[155px]' : undefined}>
+                        <Line
+                            {...memory.props}
+                            options={
+                                compact ? { ...memory.props.options, maintainAspectRatio: false } : memory.props.options
+                            }
+                        />
+                    </div>
+                </ChartBlock>
+            )}
+            {(activeMetric === 'all' || activeMetric === 'network') && (
+                <ChartBlock
+                    title={'Netværk'}
+                    legend={
+                        <>
+                            <Tooltip arrow content={'Ind'}>
+                                <span
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#a1a1aa' }}
+                                >
+                                    <CloudDownloadIcon style={{ width: 15, height: 15 }} /> Ind
+                                </span>
+                            </Tooltip>
+                            <Tooltip arrow content={'Ud'}>
+                                <span
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: 5,
+                                        color: 'var(--nodexa-panel-accent, #f97316)',
+                                    }}
+                                >
+                                    <CloudUploadIcon style={{ width: 15, height: 15 }} /> Ud
+                                </span>
+                            </Tooltip>
+                        </>
+                    }
+                >
+                    <div className={compact ? 'relative h-[155px]' : undefined}>
+                        <Line
+                            {...network.props}
+                            options={
+                                compact
+                                    ? { ...network.props.options, maintainAspectRatio: false }
+                                    : network.props.options
+                            }
+                        />
+                    </div>
+                </ChartBlock>
+            )}
         </>
     );
 };

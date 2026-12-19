@@ -1,5 +1,5 @@
 {
-    "name": "pterodactyl-panel",
+    "name": "nodexa-panel",
     "engines": {
         "node": ">=22"
     },
@@ -42,7 +42,7 @@
         "sockette": "^2.0.6",
         "styled-components": "^5.3.0",
         "styled-components-breakpoint": "^3.0.0-preview.20",
-        "swr": "^0.2.3",
+        "swr": "^2.3.6",
         "tailwindcss": "^3.0.24",
         "use-fit-text": "^2.4.0",
         "uuid": "^13.0.0",

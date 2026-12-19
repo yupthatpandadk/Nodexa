@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faCopy, faDatabase, faEye, faEyeSlash, faPlug, faTable, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
+import {
+    faCheck,
+    faCopy,
+    faDatabase,
+    faEye,
+    faEyeSlash,
+    faPlug,
+    faTable,
+    faTrashAlt,
+} from '@fortawesome/free-solid-svg-icons';
 import Modal from '@/components/elements/Modal';
 import { Form, Formik, FormikHelpers } from 'formik';
 import Field from '@/components/elements/Field';
@@ -99,7 +108,9 @@ const Row = styled.div`
 
 const Meta = ({ label, value }: { label: string; value: string }) => (
     <div style={{ minWidth: 0 }}>
-        <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: c.dim }}>
+        <div
+            style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', color: c.dim }}
+        >
             {label}
         </div>
         <div style={{ marginTop: 3, fontSize: 13, color: c.text, whiteSpace: 'nowrap' }}>{value}</div>
@@ -153,7 +164,19 @@ const FieldBox = styled.div`
     }
 `;
 
-const CopyField = ({ label, value, secret, wide, copy: canCopy = true }: { label: string; value: string; secret?: boolean; wide?: boolean; copy?: boolean }) => {
+const CopyField = ({
+    label,
+    value,
+    secret,
+    wide,
+    copy: canCopy = true,
+}: {
+    label: string;
+    value: string;
+    secret?: boolean;
+    wide?: boolean;
+    copy?: boolean;
+}) => {
     const [shown, setShown] = useState(!secret);
     const [copied, setCopied] = useState(false);
 
@@ -167,15 +190,37 @@ const CopyField = ({ label, value, secret, wide, copy: canCopy = true }: { label
         <div className={wide ? 'wide' : undefined} style={{ display: 'grid', gap: 6, minWidth: 0 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: c.muted }}>{label}</span>
             <FieldBox>
-                <input type={shown ? 'text' : 'password'} readOnly value={value} onFocus={(e) => e.currentTarget.select()} />
+                <input
+                    type={shown ? 'text' : 'password'}
+                    readOnly
+                    value={value}
+                    onFocus={(e) => e.currentTarget.select()}
+                />
                 {secret && (
-                    <Btn type={'button'} $variant={'soft'} $icon onClick={() => setShown(!shown)} aria-label={shown ? 'Skjul' : 'Vis'} title={shown ? 'Skjul' : 'Vis'}>
+                    <Btn
+                        type={'button'}
+                        $variant={'soft'}
+                        $icon
+                        onClick={() => setShown(!shown)}
+                        aria-label={shown ? 'Skjul' : 'Vis'}
+                        title={shown ? 'Skjul' : 'Vis'}
+                    >
                         <FontAwesomeIcon icon={shown ? faEyeSlash : faEye} />
                     </Btn>
                 )}
                 {canCopy && (
-                    <Btn type={'button'} $variant={'soft'} $icon onClick={onCopy} aria-label={'Kopiér'} title={'Kopiér'}>
-                        <FontAwesomeIcon icon={copied ? faCheck : faCopy} style={copied ? { color: c.good } : undefined} />
+                    <Btn
+                        type={'button'}
+                        $variant={'soft'}
+                        $icon
+                        onClick={onCopy}
+                        aria-label={'Kopiér'}
+                        title={'Kopiér'}
+                    >
+                        <FontAwesomeIcon
+                            icon={copied ? faCheck : faCopy}
+                            style={copied ? { color: c.good } : undefined}
+                        />
                     </Btn>
                 )}
             </FieldBox>
@@ -307,7 +352,10 @@ export default ({ database, className, onManage }: Props) => {
                 </div>
                 <div className={'meta'}>
                     <Meta label={'Endpoint'} value={database.connectionString} />
-                    <Meta label={'Forbindelser fra'} value={database.allowConnectionsFrom === '%' ? 'Alle' : database.allowConnectionsFrom} />
+                    <Meta
+                        label={'Forbindelser fra'}
+                        value={database.allowConnectionsFrom === '%' ? 'Alle' : database.allowConnectionsFrom}
+                    />
                     <Meta label={'Brugernavn'} value={database.username} />
                 </div>
                 <div className={'actions'}>
@@ -326,7 +374,13 @@ export default ({ database, className, onManage }: Props) => {
                         <FontAwesomeIcon icon={faPlug} /> <span className={'label'}>Forbindelse</span>
                     </Btn>
                     <Can action={'database.delete'}>
-                        <Btn $variant={'danger'} $icon onClick={() => setVisible(true)} title={'Slet database'} aria-label={'Slet database'}>
+                        <Btn
+                            $variant={'danger'}
+                            $icon
+                            onClick={() => setVisible(true)}
+                            title={'Slet database'}
+                            aria-label={'Slet database'}
+                        >
                             <FontAwesomeIcon icon={faTrashAlt} />
                         </Btn>
                     </Can>

@@ -15,12 +15,18 @@ export default ({ schedule }: { schedule: Schedule }) => (
         <div className={'grow'}>
             <span className={'title'}>{schedule.name}</span>
             <span className={'sub'}>
-                Sidst kørt: {schedule.lastRunAt ? format(schedule.lastRunAt, "d. MMM 'kl.' HH:mm", { locale: da }) : 'aldrig'}
-                {schedule.nextRunAt ? ` · Næste: ${format(schedule.nextRunAt, "d. MMM 'kl.' HH:mm", { locale: da })}` : ''}
+                Sidst kørt:{' '}
+                {schedule.lastRunAt ? format(schedule.lastRunAt, "d. MMM 'kl.' HH:mm", { locale: da }) : 'aldrig'}
+                {schedule.nextRunAt
+                    ? ` · Næste: ${format(schedule.nextRunAt, "d. MMM 'kl.' HH:mm", { locale: da })}`
+                    : ''}
             </span>
         </div>
         <ScheduleCronRow cron={schedule.cron} />
-        <Pill $tone={schedule.isProcessing ? 'warn' : schedule.isActive ? 'good' : 'mute'} $pulse={schedule.isProcessing}>
+        <Pill
+            $tone={schedule.isProcessing ? 'warn' : schedule.isActive ? 'good' : 'mute'}
+            $pulse={schedule.isProcessing}
+        >
             {schedule.isProcessing ? 'Kører nu' : schedule.isActive ? 'Aktiv' : 'Slået fra'}
         </Pill>
     </>

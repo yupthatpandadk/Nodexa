@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import ContentContainer from '@/components/elements/ContentContainer';
 import { CSSTransition } from 'react-transition-group';
 import tw from 'twin.macro';
@@ -16,13 +16,14 @@ const PageContentBlock: React.FC<React.PropsWithChildren<PageContentBlockProps>>
     className,
     children,
 }) => {
+    const contentRef = useRef<HTMLDivElement>(null);
     useEffect(() => {
         document.title = title ? `${title} · Nodexa` : 'Nodexa';
     }, [title]);
     return (
-        <CSSTransition timeout={150} classNames={'fade'} appear in>
+        <CSSTransition nodeRef={contentRef} timeout={150} classNames={'fade'} appear in>
             <>
-                <ContentContainer css={tw`my-5 sm:my-8`} className={className}>
+                <ContentContainer ref={contentRef} css={tw`my-5 sm:my-8`} className={className}>
                     {showFlashKey && <FlashMessageRender byKey={showFlashKey} css={tw`mb-4`} />}
                     {children}
                 </ContentContainer>

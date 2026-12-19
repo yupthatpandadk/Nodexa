@@ -187,7 +187,13 @@ export default () => {
                             type={'button'}
                             aria-label={'Tilbage til mappen'}
                             title={'Tilbage til mappen'}
-                            onClick={() => history.push(`/server/${id}/files${folder && folder !== '/' ? `#${encodePathSegments(folder)}` : ''}`)}
+                            onClick={() =>
+                                history.push(
+                                    `/server/${id}/files${
+                                        folder && folder !== '/' ? `#${encodePathSegments(folder)}` : ''
+                                    }`
+                                )
+                            }
                         >
                             <FontAwesomeIcon icon={faArrowLeft} />
                         </Btn>

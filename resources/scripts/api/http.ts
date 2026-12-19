@@ -1,8 +1,7 @@
 import axios, { AxiosInstance } from 'axios';
 import { store } from '@/state';
 
-const csrfToken = (): string | undefined =>
-    document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+const csrfToken = (): string | undefined => document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
 
 const setCsrfToken = (token: string): void => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');

@@ -3,7 +3,15 @@ import { NavLink, useLocation } from 'react-router-dom';
 import styled from 'styled-components/macro';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
-import { faBars, faCogs, faExternalLinkAlt, faSearch, faSignOutAlt, faTimes, faUserCog } from '@fortawesome/free-solid-svg-icons';
+import {
+    faBars,
+    faCogs,
+    faExternalLinkAlt,
+    faSearch,
+    faSignOutAlt,
+    faTimes,
+    faUserCog,
+} from '@fortawesome/free-solid-svg-icons';
 import { useStoreState } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import http from '@/api/http';
@@ -347,7 +355,12 @@ const PanelShell: React.FC<React.PropsWithChildren<Props>> = ({ sidebar, crumb, 
 
     useEventListener('keydown', (e: KeyboardEvent) => {
         const tag = ((e.target as HTMLElement).tagName || 'input').toLowerCase();
-        if (['input', 'textarea'].indexOf(tag) < 0 && !search && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (
+            ['input', 'textarea'].indexOf(tag) < 0 &&
+            !search &&
+            (e.metaKey || e.ctrlKey) &&
+            e.key.toLowerCase() === 'k'
+        ) {
             e.preventDefault();
             setSearch(true);
         }

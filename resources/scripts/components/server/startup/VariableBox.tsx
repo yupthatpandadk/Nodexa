@@ -73,13 +73,14 @@ const VariableBox = ({ variable }: Props) => {
         updateStartupVariable(uuid, variable.envVariable, value)
             .then(([response, invocation]) =>
                 mutate(
-                    (data) => ({
-                        ...data,
-                        invocation,
-                        variables: (data.variables || []).map((v) =>
-                            v.envVariable === response.envVariable ? response : v
-                        ),
-                    }),
+                    (data) =>
+                        data && {
+                            ...data,
+                            invocation,
+                            variables: (data.variables || []).map((v) =>
+                                v.envVariable === response.envVariable ? response : v
+                            ),
+                        },
                     false
                 )
             )
@@ -111,7 +112,11 @@ const VariableBox = ({ variable }: Props) => {
                     <Switch
                         readOnly={locked}
                         name={variable.envVariable}
-                        label={(isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1') ? 'Til' : 'Fra'}
+                        label={
+                            (isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1')
+                                ? 'Til'
+                                : 'Fra'
+                        }
                         defaultChecked={isStringSwitch ? variable.serverValue === 'true' : variable.serverValue === '1'}
                         onChange={() => {
                             if (!locked) {
@@ -132,7 +137,10 @@ const VariableBox = ({ variable }: Props) => {
                             setPicked(value);
                             setVariableValue(value);
                         }}
-                        options={selectValues.map((v) => ({ value: v.replace('in:', ''), label: v.replace('in:', '') }))}
+                        options={selectValues.map((v) => ({
+                            value: v.replace('in:', ''),
+                            label: v.replace('in:', ''),
+                        }))}
                     />
                 ) : (
                     <TextInput
