@@ -25,13 +25,17 @@ class InvoicePdf
      * @param object $customer user row (name_first, name_last, username, email)
      * @param array{name: string, pay_to: string, footer: string} $company
      */
-    public function render(object $invoice, iterable $items, object $customer, array $company): string
+    /**
+     * @param array{title?: string, statuses?: array<string, string>, to?: string, date_label?: string, date?: mixed, due_label?: string, due?: mixed, notes?: ?string, footer?: string} $doc
+     *        Overrides used to render other documents, such as quotes.
+     */
+    public function render(object $invoice, iterable $items, object $customer, array $company, array $doc = []): string
     {
         $this->pages = [];
         $this->page = '';
         $money = fn ($v) => number_format((float) $v, 2, ',', '.') . ' ' . ($invoice->currency ?: 'DKK');
         $date = fn ($v) => $v ? Carbon::parse($v)->format('d.m.Y') : '–';
-        $statusLabels = ['unpaid' => 'UBETALT', 'overdue' => 'FORFALDEN', 'paid' => 'BETALT', 'cancelled' => 'ANNULLERET', 'refunded' => 'REFUNDERET'];
+        $statusLabels = array_merge(['unpaid' => 'UBETALT', 'overdue' => 'FORFALDEN', 'paid' => 'BETALT', 'cancelled' => 'ANNULLERET', 'refunded' => 'REFUNDERET'], $doc['statuses'] ?? []);
 
         // Header
         $this->text(self::M, 790, $company['name'], 22, true);
@@ -41,13 +45,13 @@ class InvoicePdf
             $y -= 12;
         }
 
-        $this->textRight(self::W - self::M, 790, 'FAKTURA', 22, true);
+        $this->textRight(self::W - self::M, 790, $doc['title'] ?? 'FAKTURA', 22, true);
         $this->textRight(self::W - self::M, 770, $invoice->number, 10);
         $status = $statusLabels[$invoice->status] ?? strtoupper((string) $invoice->status);
         $color = match ($invoice->status) {
-            'paid' => [0.09, 0.55, 0.3],
-            'overdue' => [0.75, 0.15, 0.15],
-            'unpaid' => [0.8, 0.45, 0.05],
+            'paid', 'accepted' => [0.09, 0.55, 0.3],
+            'overdue', 'declined' => [0.75, 0.15, 0.15],
+            'unpaid', 'sent' => [0.8, 0.45, 0.05],
             default => [0.4, 0.4, 0.45],
         };
         $this->textRight(self::W - self::M, 752, $status, 12, true, $color);
@@ -57,14 +61,14 @@ class InvoicePdf
 
         // Billed to + dates
         $y -= 22;
-        $this->text(self::M, $y, 'FAKTURERES TIL', 8, true, [0.4, 0.4, 0.45]);
-        $this->text(330, $y, 'FAKTURADATO', 8, true, [0.4, 0.4, 0.45]);
-        $this->text(440, $y, 'FORFALDSDATO', 8, true, [0.4, 0.4, 0.45]);
+        $this->text(self::M, $y, $doc['to'] ?? 'FAKTURERES TIL', 8, true, [0.4, 0.4, 0.45]);
+        $this->text(330, $y, $doc['date_label'] ?? 'FAKTURADATO', 8, true, [0.4, 0.4, 0.45]);
+        $this->text(440, $y, $doc['due_label'] ?? 'FORFALDSDATO', 8, true, [0.4, 0.4, 0.45]);
         $name = trim(($customer->name_first ?? '') . ' ' . ($customer->name_last ?? '')) ?: ($customer->username ?? '');
         $this->text(self::M, $y - 15, $name, 11, true);
         $this->text(self::M, $y - 29, (string) ($customer->email ?? ''), 10);
-        $this->text(330, $y - 15, $date($invoice->created_at), 11);
-        $this->text(440, $y - 15, $date($invoice->due_at), 11);
+        $this->text(330, $y - 15, $date(array_key_exists('date', $doc) ? $doc['date'] : $invoice->created_at), 11);
+        $this->text(440, $y - 15, $date(array_key_exists('due', $doc) ? $doc['due'] : ($invoice->due_at ?? null)), 11);
         if ($invoice->status === 'paid' && $invoice->paid_at) {
             $this->text(330, $y - 31, 'BETALT', 8, true, [0.4, 0.4, 0.45]);
             $this->text(330, $y - 44, $date($invoice->paid_at), 11);
@@ -122,8 +126,24 @@ class InvoicePdf
             $this->text(self::M, $y, 'Betalt ' . $date($invoice->paid_at) . ' med ' . ($methods[$invoice->payment_method] ?? ($invoice->payment_method ?: 'ukendt metode')) . '.', 10, false, [0.09, 0.55, 0.3]);
         }
 
+        if (!empty($doc['notes'])) {
+            $y -= 34;
+            $this->text(self::M, $y, 'BEMÆRKNINGER', 8, true, [0.4, 0.4, 0.45]);
+            $y -= 15;
+            foreach ($this->lines((string) $doc['notes']) as $paragraph) {
+                foreach ($this->wrap($paragraph, self::W - 2 * self::M, 10) as $line) {
+                    if ($y < 90) {
+                        $this->newPage();
+                        $y = 790;
+                    }
+                    $this->text(self::M, $y, $line, 10);
+                    $y -= 14;
+                }
+            }
+        }
+
         // Footer
-        $footer = $company['footer'] !== '' ? $company['footer'] : 'Tak for din betaling.';
+        $footer = $company['footer'] !== '' ? $company['footer'] : ($doc['footer'] ?? 'Tak for din betaling.');
         $fy = 60;
         foreach (array_slice($this->lines($footer), 0, 3) as $line) {
             $this->textCenter(self::W / 2, $fy, $line, 8, false, [0.45, 0.45, 0.5]);

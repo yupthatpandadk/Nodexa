@@ -116,6 +116,7 @@ class ServerCreationService
 
                 Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user, $server) {
                     $mail->to($user->email)->subject('Your Nodexa server is ready: ' . $server->name);
+                    \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'services');
                 });
             }
         } catch (\Throwable $exception) {

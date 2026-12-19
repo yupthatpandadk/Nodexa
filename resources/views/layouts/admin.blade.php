@@ -188,6 +188,16 @@
                             <a href="{{ route('admin.knowledgebase') }}"><i class="fa fa-book"></i> <span>Knowledgebase</span></a>
                         </li>
                         @endif
+                        @if(Auth::user()->hasPermission('announcements.view'))
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.announcements') ?: 'active' }}">
+                            <a href="{{ route('admin.announcements') }}"><i class="fa fa-bullhorn"></i> <span>Meddelelser</span></a>
+                        </li>
+                        @endif
+                        @if(Auth::user()->hasPermission('store.view'))
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.quotes') ?: 'active' }}">
+                            <a href="{{ route('admin.quotes') }}"><i class="fa fa-file-text-o"></i> <span>Tilbud</span></a>
+                        </li>
+                        @endif
                         @if(Auth::user()->hasPermission('operations.view'))
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.operations') ?: 'active' }}">
                             <a href="{{ route('admin.operations') }}"><i class="fa fa-heartbeat"></i> <span>Operations Center</span></a>

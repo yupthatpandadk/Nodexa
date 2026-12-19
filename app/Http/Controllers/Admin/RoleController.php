@@ -28,6 +28,7 @@ class RoleController extends Controller
         'Roles & Permissions' => ['roles.view'],
         'Website Access' => ['site_access.view', 'site_access.manage', 'site_access.bypass_countdown', 'site_access.bypass_maintenance'],
         'Knowledgebase' => ['knowledgebase.view', 'knowledgebase.manage'],
+        'Announcements' => ['announcements.view', 'announcements.manage'],
         'Operations Center' => ['operations.view', 'operations.manage'],
         'Wallet & Credit' => ['wallet.view', 'wallet.manage'],
         'CFX EUP Keys' => ['cfx_eup.view', 'cfx_eup.manage'],

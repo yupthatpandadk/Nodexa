@@ -56,6 +56,14 @@
                 </a>
             </div>
 
+            @if($pendingQuoteCount > 0)
+                <a class="nw-flash nw-flash-warn nw-flash-link" href="{{ route('store.client.quotes') }}">
+                    @include('store.client.dashboard.icon', ['icon' => 'quote'])
+                    <span>{{ $pendingQuoteCount === 1 ? 'Du har et tilbud, der venter på dit svar.' : 'Du har ' . $pendingQuoteCount . ' tilbud, der venter på dit svar.' }}</span>
+                    <strong>Se tilbud →</strong>
+                </a>
+            @endif
+
             <div class="nd-metrics" aria-label="Kontooverblik">
                 @foreach($metrics as [$icon, $label, $value, $url])
                     <a class="nd-metric" href="{{ $url }}">
@@ -172,6 +180,31 @@
                         </ul>
                     @else
                         <p class="nd-empty">Du har endnu ingen supporttickets.</p>
+                    @endif
+                </section>
+
+                <section class="nd-panel nd-news" aria-labelledby="client-announcements-title">
+                    <div class="nd-panel-heading">
+                        <h2 id="client-announcements-title">Meddelelser</h2>
+                        <a href="{{ route('store.client.announcements') }}">Alle</a>
+                    </div>
+                    @if($announcements->isNotEmpty())
+                        <ul class="nd-rows">
+                            @foreach($announcements as $announcement)
+                                <li>
+                                    <a class="nd-row" href="{{ route('store.client.announcements.show', $announcement->id) }}">
+                                        <span class="nd-row-copy"><strong>{{ $announcement->title }}</strong><small>{{ $date($announcement->published_at) }}</small></span>
+                                        @if($announcement->pinned)
+                                            <span class="nd-badge nd-badge-warn">Fastgjort</span>
+                                        @elseif(\Illuminate\Support\Carbon::parse($announcement->published_at)->gt(now()->subDays(14)))
+                                            <span class="nd-badge nd-badge-good">Ny</span>
+                                        @endif
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="nd-empty">Der er ingen meddelelser.</p>
                     @endif
                 </section>
 

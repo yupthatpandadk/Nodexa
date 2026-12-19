@@ -1,6 +1,21 @@
 {
-  "latest": "1.36.0",
+  "latest": "1.37.0",
   "releases": [
+    {
+      "version": "1.37.0",
+      "date": "2026-12-19",
+      "type": "minor",
+      "title": "Kundeområdet som i WHMCS: meddelelser, e-mailhistorik, kontakter og tilbud",
+      "changes": [
+        "Meddelelser: skriv nyheder og vedligeholdsbeskeder under Admin → Meddelelser. Kunderne ser dem under Support → Meddelelser og på forsiden. De kan fastgøres og planlægges til senere.",
+        "E-mailhistorik: kunderne kan se alle mails, vi har sendt til dem, under Konto → E-mailhistorik. Mails med adgangskoder eller links til at logge ind vises ikke. Indholdet gemmes krypteret og slettes efter 365 dage (NODEXA_EMAIL_LOG_DAYS).",
+        "Kontakter: kunderne kan tilføje op til 10 kontakter, fx en bogholder, der får en kopi af faktura-, support- eller service-mails. Mails med adgangskoder sendes kun til kontoejeren. Siden linker også til teams, så kolleger kan få deres eget login til servere.",
+        "Tilbud: opret et tilbud med linjer under Admin → Tilbud, og send det til kunden. Kunden accepterer det, så der straks oprettes en faktura, eller afviser det med en begrundelse. Tilbud kan downloades som PDF og udløber automatisk efter gyldighedsdatoen.",
+        "Fakturamails: kunderne får nu en mail om nye fakturaer, påmindelser, forfaldne fakturaer og kvitteringer. Slå dem fra med NODEXA_INVOICE_EMAILS=false.",
+        "Forsiden viser de seneste meddelelser og en besked, når et tilbud venter på svar.",
+        "Ny rettighed til administratorer: Announcements. Tilbud hører under Storefront & Billing."
+      ]
+    },
     {
       "version": "1.36.0",
       "date": "2026-12-19",

@@ -134,7 +134,7 @@
             @endif
         </section>
 
-        <section class="hubCard">
+        <section class="hubCard" id="teams">
             <div class="hubTitle"><h2>Teams & organisationer</h2><span>Del administration</span></div>
             <form method="POST" action="{{ route('store.client.hub.organizations.create') }}" class="inlineActions">@csrf<div class="field" style="flex:1"><input name="name" required placeholder="Organisationens navn"></div><button class="btn primary">Opret</button></form>
             <div class="sectionSep"></div>
