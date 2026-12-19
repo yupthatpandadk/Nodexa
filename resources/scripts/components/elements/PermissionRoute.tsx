@@ -18,9 +18,7 @@ export default ({ permission, children, ...props }: Props) => (
             <Can
                 matchAny
                 action={permission}
-                renderOnError={
-                    <ServerError title={'Access Denied'} message={'You do not have permission to access this page.'} />
-                }
+                renderOnError={<ServerError title={'Ingen adgang'} message={'Du har ikke adgang til denne side.'} />}
             >
                 {children}
             </Can>

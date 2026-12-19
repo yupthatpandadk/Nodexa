@@ -3,11 +3,9 @@ import { Actions, State, useStoreActions, useStoreState } from 'easy-peasy';
 import { Form, Formik, FormikHelpers } from 'formik';
 import * as Yup from 'yup';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
-import Field from '@/components/elements/Field';
 import { httpErrorToHuman } from '@/api/http';
 import { ApplicationStore } from '@/state';
-import tw from 'twin.macro';
-import { Button } from '@/components/elements/button/index';
+import { Btn, FormField, FormStack } from '@/components/server/v3ui';
 
 interface Values {
     email: string;
@@ -55,26 +53,28 @@ export default () => {
             {({ isSubmitting, isValid }) => (
                 <React.Fragment>
                     <SpinnerOverlay size={'large'} visible={isSubmitting} />
-                    <Form css={tw`m-0`}>
-                        <Field
-                            id={'current_email'}
-                            type={'email'}
-                            name={'email'}
-                            label={'E-mailadresse'}
-                            autoComplete={'email'}
-                        />
-                        <div css={tw`mt-6`}>
-                            <Field
+                    <Form style={{ margin: 0 }}>
+                        <FormStack>
+                            <FormField
+                                id={'current_email'}
+                                type={'email'}
+                                name={'email'}
+                                label={'E-mailadresse'}
+                                autoComplete={'email'}
+                            />
+                            <FormField
                                 id={'confirm_password'}
                                 type={'password'}
                                 name={'password'}
                                 label={'Bekræft med adgangskode'}
                                 autoComplete={'current-password'}
                             />
-                        </div>
-                        <div css={tw`mt-6`}>
-                            <Button disabled={isSubmitting || !isValid}>Gem e-mail</Button>
-                        </div>
+                            <div>
+                                <Btn $variant={'primary'} type={'submit'} disabled={isSubmitting || !isValid}>
+                                    Gem e-mail
+                                </Btn>
+                            </div>
+                        </FormStack>
                     </Form>
                 </React.Fragment>
             )}

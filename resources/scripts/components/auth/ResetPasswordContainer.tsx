@@ -1,17 +1,13 @@
 import React, { useState } from 'react';
 import { RouteComponentProps } from 'react-router';
-import { Link } from 'react-router-dom';
 import performPasswordReset from '@/api/auth/performPasswordReset';
 import { httpErrorToHuman } from '@/api/http';
-import LoginFormContainer from '@/components/auth/LoginFormContainer';
+import LoginFormContainer, { AuthLink, AuthStack, AuthSubmit } from '@/components/auth/LoginFormContainer';
 import { Actions, useStoreActions } from 'easy-peasy';
 import { ApplicationStore } from '@/state';
 import { Formik, FormikHelpers } from 'formik';
 import { object, ref, string } from 'yup';
-import Field from '@/components/elements/Field';
-import Input from '@/components/elements/Input';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Field, FormField, TextInput } from '@/components/server/v3ui';
 
 interface Values {
     password: string;
@@ -39,7 +35,7 @@ export default ({ match, location }: RouteComponentProps<{ token: string }>) => 
                 console.error(error);
 
                 setSubmitting(false);
-                addFlash({ type: 'error', title: 'Error', message: httpErrorToHuman(error) });
+                addFlash({ type: 'error', title: 'Fejl', message: httpErrorToHuman(error) });
             });
     };
 
@@ -51,45 +47,40 @@ export default ({ match, location }: RouteComponentProps<{ token: string }>) => 
                 passwordConfirmation: '',
             }}
             validationSchema={object().shape({
-                password: string()
-                    .required('A new password is required.')
-                    .min(8, 'Your new password should be at least 8 characters in length.'),
+                password: string().required('Skriv en ny adgangskode.').min(8, 'Adgangskoden skal være mindst 8 tegn.'),
                 passwordConfirmation: string()
-                    .required('Your new password does not match.')
+                    .required('Gentag den nye adgangskode.')
                     // @ts-expect-error this is valid
-                    .oneOf([ref('password'), null], 'Your new password does not match.'),
+                    .oneOf([ref('password'), null], 'De to adgangskoder er ikke ens.'),
             })}
         >
             {({ isSubmitting }) => (
-                <LoginFormContainer title={'Reset Password'} css={tw`w-full flex`}>
-                    <div>
-                        <label>Email</label>
-                        <Input value={email} isLight disabled />
-                    </div>
-                    <div css={tw`mt-6`}>
-                        <Field
-                            light
-                            label={'New Password'}
+                <LoginFormContainer title={'Vælg ny adgangskode'} subtitle={'Du bliver logget ind bagefter.'}>
+                    <AuthStack>
+                        <Field>
+                            <span>E-mail</span>
+                            <TextInput value={email} disabled readOnly style={{ opacity: 0.7 }} />
+                        </Field>
+                        <FormField
+                            label={'Ny adgangskode'}
                             name={'password'}
                             type={'password'}
-                            description={'Passwords must be at least 8 characters in length.'}
+                            autoComplete={'new-password'}
+                            description={'Mindst 8 tegn.'}
+                            autoFocus
                         />
-                    </div>
-                    <div css={tw`mt-6`}>
-                        <Field light label={'Confirm New Password'} name={'passwordConfirmation'} type={'password'} />
-                    </div>
-                    <div css={tw`mt-6`}>
-                        <Button size={'xlarge'} type={'submit'} disabled={isSubmitting} isLoading={isSubmitting}>
-                            Reset Password
-                        </Button>
-                    </div>
-                    <div css={tw`mt-6 text-center`}>
-                        <Link
-                            to={'/auth/login'}
-                            css={tw`text-xs text-neutral-500 tracking-wide no-underline uppercase hover:text-neutral-600`}
-                        >
-                            Return to Login
-                        </Link>
+                        <FormField
+                            label={'Gentag ny adgangskode'}
+                            name={'passwordConfirmation'}
+                            type={'password'}
+                            autoComplete={'new-password'}
+                        />
+                        <AuthSubmit disabled={isSubmitting}>
+                            {isSubmitting ? 'Gemmer…' : 'Gem ny adgangskode'}
+                        </AuthSubmit>
+                    </AuthStack>
+                    <div style={{ marginTop: 20, textAlign: 'center' }}>
+                        <AuthLink to={'/auth/login'}>← Tilbage til login</AuthLink>
                     </div>
                 </LoginFormContainer>
             )}

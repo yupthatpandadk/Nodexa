@@ -1,6 +1,5 @@
 import React, { useContext } from 'react';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
+import { Btn, DialogActions, c } from '@/components/server/v3ui';
 import asModal from '@/hoc/asModal';
 import ModalContext from '@/context/ModalContext';
 
@@ -16,16 +15,16 @@ const ConfirmationModal: React.FC<React.PropsWithChildren<Props>> = ({ title, ch
 
     return (
         <>
-            <h2 css={tw`text-2xl mb-6`}>{title}</h2>
-            <div css={tw`text-neutral-300`}>{children}</div>
-            <div css={tw`flex flex-wrap items-center justify-end mt-8`}>
-                <Button isSecondary onClick={() => dismiss()} css={tw`w-full sm:w-auto border-transparent`}>
-                    Cancel
-                </Button>
-                <Button color={'red'} css={tw`w-full sm:w-auto mt-4 sm:mt-0 sm:ml-4`} onClick={() => onConfirmed()}>
+            <h2 style={{ margin: '0 0 10px', fontSize: 18, fontWeight: 700, color: c.text }}>{title}</h2>
+            <div style={{ fontSize: 14, lineHeight: 1.55, color: c.muted }}>{children}</div>
+            <DialogActions>
+                <Btn type={'button'} onClick={() => dismiss()}>
+                    Annuller
+                </Btn>
+                <Btn $variant={'danger'} type={'button'} onClick={() => onConfirmed()}>
                     {buttonText}
-                </Button>
-            </div>
+                </Btn>
+            </DialogActions>
         </>
     );
 };

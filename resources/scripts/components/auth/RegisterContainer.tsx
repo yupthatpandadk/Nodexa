@@ -3,13 +3,11 @@ import { Link, RouteComponentProps } from 'react-router-dom';
 import { Formik, FormikHelpers } from 'formik';
 import { object, ref, string } from 'yup';
 import register, { RegisterData } from '@/api/auth/register';
-import LoginFormContainer from '@/components/auth/LoginFormContainer';
-import Field from '@/components/elements/Field';
-import Button from '@/components/elements/Button';
+import LoginFormContainer, { AuthFooterRow, AuthStack, AuthSubmit } from '@/components/auth/LoginFormContainer';
+import { FormField } from '@/components/server/v3ui';
 import useFlash from '@/plugins/useFlash';
 import { useStoreState } from 'easy-peasy';
 import Reaptcha from 'reaptcha';
-import tw from 'twin.macro';
 
 const RegisterContainer = ({ history }: RouteComponentProps) => {
     const captchaRef = useRef<Reaptcha>(null);
@@ -65,8 +63,8 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
             validationSchema={object().shape({
                 name_first: string().required('Fornavn er påkrævet.'),
                 name_last: string().required('Efternavn er påkrævet.'),
-                username: string().min(3).required('Brugernavn er påkrævet.'),
-                email: string().email().required('Email er påkrævet.'),
+                username: string().min(3, 'Mindst 3 tegn.').required('Brugernavn er påkrævet.'),
+                email: string().email('Skriv en gyldig e-mailadresse.').required('E-mail er påkrævet.'),
                 password: string().min(8, 'Mindst 8 tegn.').required('Adgangskode er påkrævet.'),
                 password_confirmation: string()
                     .oneOf([ref('password')], 'Adgangskoderne matcher ikke.')
@@ -74,40 +72,54 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
             })}
         >
             {({ isSubmitting, setSubmitting, submitForm }) => (
-                <LoginFormContainer title={'Opret din konto'} css={tw`w-full flex`}>
-                    <div css={tw`grid grid-cols-2 gap-3`}>
-                        <Field light name={'name_first'} label={'Fornavn'} disabled={isSubmitting} />
-                        <Field light name={'name_last'} label={'Efternavn'} disabled={isSubmitting} />
-                    </div>
-                    <div css={tw`mt-4`}>
-                        <Field light name={'username'} label={'Brugernavn'} disabled={isSubmitting} />
-                    </div>
-                    <div css={tw`mt-4`}>
-                        <Field light type={'email'} name={'email'} label={'Email'} disabled={isSubmitting} />
-                    </div>
-                    <div css={tw`mt-4`}>
-                        <Field
-                            light
+                <LoginFormContainer title={'Opret din konto'} subtitle={'Det tager under et minut.'}>
+                    <AuthStack>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                            <FormField
+                                name={'name_first'}
+                                label={'Fornavn'}
+                                autoComplete={'given-name'}
+                                disabled={isSubmitting}
+                            />
+                            <FormField
+                                name={'name_last'}
+                                label={'Efternavn'}
+                                autoComplete={'family-name'}
+                                disabled={isSubmitting}
+                            />
+                        </div>
+                        <FormField
+                            name={'username'}
+                            label={'Brugernavn'}
+                            autoComplete={'username'}
+                            disabled={isSubmitting}
+                        />
+                        <FormField
+                            type={'email'}
+                            name={'email'}
+                            label={'E-mail'}
+                            autoComplete={'email'}
+                            disabled={isSubmitting}
+                        />
+                        <FormField
                             type={'password'}
                             name={'password'}
                             label={'Adgangskode'}
+                            autoComplete={'new-password'}
+                            description={'Mindst 8 tegn.'}
                             disabled={isSubmitting}
                         />
-                    </div>
-                    <div css={tw`mt-4`}>
-                        <Field
-                            light
+                        <FormField
                             type={'password'}
                             name={'password_confirmation'}
                             label={'Gentag adgangskode'}
+                            autoComplete={'new-password'}
                             disabled={isSubmitting}
                         />
-                    </div>
-                    <div css={tw`mt-6`}>
-                        <Button type={'submit'} size={'xlarge'} isLoading={isSubmitting} disabled={isSubmitting}>
-                            Opret konto
-                        </Button>
-                    </div>
+                        <AuthSubmit disabled={isSubmitting}>
+                            {isSubmitting ? 'Opretter konto…' : 'Opret konto'}
+                        </AuthSubmit>
+                    </AuthStack>
 
                     {recaptchaEnabled && (
                         <Reaptcha
@@ -125,12 +137,14 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
                         />
                     )}
 
-                    <div css={tw`mt-6 text-center text-sm text-neutral-400`}>
-                        Har du allerede en konto?{' '}
-                        <Link to={'/auth/login'} css={tw`text-purple-400 no-underline hover:text-purple-300`}>
-                            Log ind
-                        </Link>
-                    </div>
+                    <AuthFooterRow>
+                        <span>
+                            Har du allerede en konto?{' '}
+                            <Link className={'accent'} to={'/auth/login'}>
+                                Log ind
+                            </Link>
+                        </span>
+                    </AuthFooterRow>
                 </LoginFormContainer>
             )}
         </Formik>

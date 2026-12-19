@@ -36,7 +36,7 @@ export default ({ subuser }: { subuser: Subuser }) => {
     return (
         <>
             <ConfirmationModal
-                title={'Delete this subuser?'}
+                title={'Fjern brugeren?'}
                 buttonText={'Ja, fjern brugeren'}
                 visible={showConfirmation}
                 showSpinnerOverlay={loading}

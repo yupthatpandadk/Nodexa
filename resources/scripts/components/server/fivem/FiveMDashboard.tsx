@@ -131,7 +131,7 @@ const FiveMDashboard = () => {
                                 <span>01 / LIVE CONSOLE</span>
                                 <h2>FXServer Console</h2>
                             </div>
-                            <small>Realtime output</small>
+                            <small>Live output fra serveren</small>
                         </div>
                         <Spinner.Suspense>
                             <Console />
@@ -170,8 +170,8 @@ const FiveMDashboard = () => {
                     <div className={styles.panel}>
                         <div className={styles.panelHead}>
                             <div>
-                                <span>RESOURCE INVENTORY</span>
-                                <h2>Server resources</h2>
+                                <span>RESOURCES</span>
+                                <h2>Serverens resources</h2>
                             </div>
                         </div>
                         <div className={styles.inventory}>

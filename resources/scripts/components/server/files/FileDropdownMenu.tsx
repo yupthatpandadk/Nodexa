@@ -132,12 +132,12 @@ const FileDropdownMenu = ({ file }: { file: FileObject }) => {
             <Dialog.Confirm
                 open={showConfirmation}
                 onClose={() => setShowConfirmation(false)}
-                title={`Delete ${file.isFile ? 'File' : 'Directory'}`}
-                confirm={'Delete'}
+                title={`Slet ${file.isFile ? 'fil' : 'mappe'}?`}
+                confirm={'Slet'}
                 onConfirmed={doDeletion}
             >
-                You will not be able to recover the contents of&nbsp;
-                <span className={'font-semibold text-gray-50'}>{file.name}</span> once deleted.
+                <span className={'font-semibold text-gray-50'}>{file.name}</span> slettes permanent og kan ikke
+                gendannes.
             </Dialog.Confirm>
             <DropdownMenu
                 ref={onClickRef}

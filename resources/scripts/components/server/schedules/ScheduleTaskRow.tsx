@@ -1,15 +1,7 @@
 import React, { useState } from 'react';
 import { Schedule, Task } from '@/api/server/schedules/getServerSchedules';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import {
-    faArrowCircleDown,
-    faClock,
-    faCode,
-    faFileArchive,
-    faPencilAlt,
-    faToggleOn,
-    faTrashAlt,
-} from '@fortawesome/free-solid-svg-icons';
+import { faCode, faFileArchive, faPencilAlt, faToggleOn, faTrashAlt } from '@fortawesome/free-solid-svg-icons';
 import deleteScheduleTask from '@/api/server/schedules/deleteScheduleTask';
 import { httpErrorToHuman } from '@/api/http';
 import SpinnerOverlay from '@/components/elements/SpinnerOverlay';
@@ -17,9 +9,9 @@ import TaskDetailsModal from '@/components/server/schedules/TaskDetailsModal';
 import Can from '@/components/elements/Can';
 import useFlash from '@/plugins/useFlash';
 import { ServerContext } from '@/state/server';
-import tw from 'twin.macro';
 import ConfirmationModal from '@/components/elements/ConfirmationModal';
-import Icon from '@/components/elements/Icon';
+import styled from 'styled-components/macro';
+import { Btn, IconBadge, Pill, c } from '@/components/server/v3ui';
 
 interface Props {
     schedule: Schedule;
@@ -29,15 +21,77 @@ interface Props {
 const getActionDetails = (action: string): [string, any] => {
     switch (action) {
         case 'command':
-            return ['Send Command', faCode];
+            return ['Send kommando', faCode];
         case 'power':
-            return ['Send Power Action', faToggleOn];
+            return ['Start, stop eller genstart', faToggleOn];
         case 'backup':
-            return ['Create Backup', faFileArchive];
+            return ['Lav backup', faFileArchive];
         default:
-            return ['Unknown Action', faCode];
+            return ['Ukendt handling', faCode];
     }
 };
+
+const POWER: Record<string, string> = {
+    start: 'Start serveren',
+    restart: 'Genstart serveren',
+    stop: 'Stop serveren',
+    kill: 'Tving serveren til at stoppe',
+};
+
+const Row = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 16px;
+    padding: 14px 18px;
+    border-top: 1px solid ${c.border};
+
+    &:first-child {
+        border-top: 0;
+    }
+
+    & .grow {
+        flex: 1;
+        min-width: 200px;
+    }
+
+    & .step {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: ${c.dim};
+    }
+
+    & .title {
+        display: block;
+        margin-top: 1px;
+        font-size: 14px;
+        font-weight: 600;
+        color: ${c.text};
+    }
+
+    & code {
+        display: inline-block;
+        max-width: 100%;
+        margin-top: 6px;
+        padding: 4px 8px;
+        border-radius: 7px;
+        border: 1px solid ${c.border};
+        background: ${c.bg};
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+        color: ${c.muted};
+        white-space: pre-wrap;
+        word-break: break-all;
+    }
+
+    & .actions {
+        display: flex;
+        gap: 6px;
+        margin-left: auto;
+    }
+`;
 
 export default ({ schedule, task }: Props) => {
     const uuid = ServerContext.useStoreState((state) => state.server.data!.uuid);
@@ -66,8 +120,10 @@ export default ({ schedule, task }: Props) => {
 
     const [title, icon] = getActionDetails(task.action);
 
+    const payload = task.action === 'power' ? POWER[task.payload] || task.payload : task.payload;
+
     return (
-        <div css={tw`sm:flex items-center p-3 sm:p-6 border-b border-neutral-800`}>
+        <Row>
             <SpinnerOverlay visible={isLoading} fixed size={'large'} />
             <TaskDetailsModal
                 schedule={schedule}
@@ -76,68 +132,49 @@ export default ({ schedule, task }: Props) => {
                 onModalDismissed={() => setIsEditing(false)}
             />
             <ConfirmationModal
-                title={'Confirm task deletion'}
-                buttonText={'Delete Task'}
+                title={'Slet opgave?'}
+                buttonText={'Slet opgave'}
                 onConfirmed={onConfirmDeletion}
                 visible={visible}
                 onModalDismissed={() => setVisible(false)}
             >
-                Are you sure you want to delete this task? This action cannot be undone.
+                Opgaven fjernes fra planlægningen. Det kan ikke fortrydes.
             </ConfirmationModal>
-            <FontAwesomeIcon icon={icon} css={tw`text-lg text-white hidden md:block`} />
-            <div css={tw`flex-none sm:flex-1 w-full sm:w-auto overflow-x-auto`}>
-                <p css={tw`md:ml-6 text-neutral-200 uppercase text-sm`}>{title}</p>
-                {task.payload && (
-                    <div css={tw`md:ml-6 mt-2`}>
-                        {task.action === 'backup' && (
-                            <p css={tw`text-xs uppercase text-neutral-400 mb-1`}>Ignoring files & folders:</p>
-                        )}
-                        <div
-                            css={tw`font-mono bg-neutral-800 rounded py-1 px-2 text-sm w-auto inline-block whitespace-pre-wrap break-all`}
-                        >
-                            {task.payload}
-                        </div>
-                    </div>
-                )}
+            <IconBadge>
+                <FontAwesomeIcon icon={icon} />
+            </IconBadge>
+            <div className={'grow'}>
+                <span className={'step'}>Trin {task.sequenceId}</span>
+                <span className={'title'}>{title}</span>
+                {task.action === 'backup' && !task.payload ? null : payload ? (
+                    <code title={task.action === 'backup' ? 'Filer der ikke kommer med' : undefined}>{payload}</code>
+                ) : null}
             </div>
-            <div css={tw`mt-3 sm:mt-0 flex items-center w-full sm:w-auto`}>
-                {task.continueOnFailure && (
-                    <div css={tw`mr-6`}>
-                        <div css={tw`flex items-center px-2 py-1 bg-yellow-500 text-yellow-800 text-sm rounded-full`}>
-                            <Icon icon={faArrowCircleDown} css={tw`w-3 h-3 mr-2`} />
-                            Continues on Failure
-                        </div>
-                    </div>
-                )}
-                {task.sequenceId > 1 && task.timeOffset > 0 && (
-                    <div css={tw`mr-6`}>
-                        <div css={tw`flex items-center px-2 py-1 bg-neutral-500 text-sm rounded-full`}>
-                            <Icon icon={faClock} css={tw`w-3 h-3 mr-2`} />
-                            {task.timeOffset}s later
-                        </div>
-                    </div>
-                )}
-                <Can action={'schedule.update'}>
-                    <button
+            {task.sequenceId > 1 && task.timeOffset > 0 && <Pill $tone={'mute'}>{task.timeOffset} sek. efter</Pill>}
+            {task.continueOnFailure && <Pill $tone={'warn'}>Fortsætter ved fejl</Pill>}
+            <Can action={'schedule.update'}>
+                <div className={'actions'}>
+                    <Btn
+                        $icon
                         type={'button'}
-                        aria-label={'Edit scheduled task'}
-                        css={tw`block text-sm p-2 text-neutral-500 hover:text-neutral-100 transition-colors duration-150 mr-4 ml-auto sm:ml-0`}
+                        aria-label={'Redigér opgave'}
+                        title={'Redigér'}
                         onClick={() => setIsEditing(true)}
                     >
                         <FontAwesomeIcon icon={faPencilAlt} />
-                    </button>
-                </Can>
-                <Can action={'schedule.update'}>
-                    <button
+                    </Btn>
+                    <Btn
+                        $icon
+                        $variant={'danger'}
                         type={'button'}
-                        aria-label={'Delete scheduled task'}
-                        css={tw`block text-sm p-2 text-neutral-500 hover:text-red-600 transition-colors duration-150`}
+                        aria-label={'Slet opgave'}
+                        title={'Slet'}
                         onClick={() => setVisible(true)}
                     >
                         <FontAwesomeIcon icon={faTrashAlt} />
-                    </button>
-                </Can>
-            </div>
-        </div>
+                    </Btn>
+                </div>
+            </Can>
+        </Row>
     );
 };

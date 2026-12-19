@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { Schedule } from '@/api/server/schedules/getServerSchedules';
 import TaskDetailsModal from '@/components/server/schedules/TaskDetailsModal';
-import { Button } from '@/components/elements/button/index';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faPlus } from '@fortawesome/free-solid-svg-icons';
+import { Btn } from '@/components/server/v3ui';
 
 interface Props {
     schedule: Schedule;
@@ -13,9 +15,9 @@ export default ({ schedule }: Props) => {
     return (
         <>
             <TaskDetailsModal schedule={schedule} visible={visible} onModalDismissed={() => setVisible(false)} />
-            <Button onClick={() => setVisible(true)} className={'flex-1'}>
-                New Task
-            </Button>
+            <Btn $variant={'primary'} type={'button'} onClick={() => setVisible(true)}>
+                <FontAwesomeIcon icon={faPlus} /> Ny opgave
+            </Btn>
         </>
     );
 };

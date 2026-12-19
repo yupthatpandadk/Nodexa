@@ -1,15 +1,12 @@
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import requestPasswordResetEmail from '@/api/auth/requestPasswordResetEmail';
 import { httpErrorToHuman } from '@/api/http';
-import LoginFormContainer from '@/components/auth/LoginFormContainer';
+import LoginFormContainer, { AuthLink, AuthStack, AuthSubmit } from '@/components/auth/LoginFormContainer';
 import { useStoreState } from 'easy-peasy';
-import Field from '@/components/elements/Field';
+import { FormField } from '@/components/server/v3ui';
 import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
-import tw from 'twin.macro';
-import Button from '@/components/elements/Button';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
 
@@ -38,20 +35,24 @@ export default () => {
                 console.error(error);
 
                 setSubmitting(false);
-                addFlash({ type: 'error', title: 'Error', message: httpErrorToHuman(error) });
+                addFlash({ type: 'error', title: 'Fejl', message: httpErrorToHuman(error) });
             });
 
             return;
         }
 
         requestPasswordResetEmail(email, token)
-            .then((response) => {
+            .then(() => {
                 resetForm();
-                addFlash({ type: 'success', title: 'Success', message: response });
+                addFlash({
+                    type: 'success',
+                    title: 'Tjek din e-mail',
+                    message: 'Findes adressen hos os, har vi sendt et link til at vælge en ny adgangskode.',
+                });
             })
             .catch((error) => {
                 console.error(error);
-                addFlash({ type: 'error', title: 'Error', message: httpErrorToHuman(error) });
+                addFlash({ type: 'error', title: 'Fejl', message: httpErrorToHuman(error) });
             })
             .then(() => {
                 setToken('');
@@ -66,27 +67,25 @@ export default () => {
             onSubmit={handleSubmission}
             initialValues={{ email: '' }}
             validationSchema={object().shape({
-                email: string()
-                    .email('A valid email address must be provided to continue.')
-                    .required('A valid email address must be provided to continue.'),
+                email: string().email('Skriv en gyldig e-mailadresse.').required('Skriv din e-mailadresse.'),
             })}
         >
             {({ isSubmitting, setSubmitting, submitForm }) => (
-                <LoginFormContainer title={'Request Password Reset'} css={tw`w-full flex`}>
-                    <Field
-                        light
-                        label={'Email'}
-                        description={
-                            'Enter your account email address to receive instructions on resetting your password.'
-                        }
-                        name={'email'}
-                        type={'email'}
-                    />
-                    <div css={tw`mt-6`}>
-                        <Button type={'submit'} size={'xlarge'} disabled={isSubmitting} isLoading={isSubmitting}>
-                            Send Email
-                        </Button>
-                    </div>
+                <LoginFormContainer
+                    title={'Glemt adgangskode'}
+                    subtitle={'Vi sender dig et link, så du kan vælge en ny adgangskode.'}
+                >
+                    <AuthStack>
+                        <FormField
+                            label={'E-mail'}
+                            description={'Den e-mailadresse, din konto er oprettet med.'}
+                            name={'email'}
+                            type={'email'}
+                            autoComplete={'email'}
+                            autoFocus
+                        />
+                        <AuthSubmit disabled={isSubmitting}>{isSubmitting ? 'Sender…' : 'Send link'}</AuthSubmit>
+                    </AuthStack>
                     {recaptchaEnabled && (
                         <Reaptcha
                             ref={ref}
@@ -102,13 +101,8 @@ export default () => {
                             }}
                         />
                     )}
-                    <div css={tw`mt-6 text-center`}>
-                        <Link
-                            to={'/auth/login'}
-                            css={tw`text-xs text-neutral-500 tracking-wide uppercase no-underline hover:text-neutral-700`}
-                        >
-                            Return to Login
-                        </Link>
+                    <div style={{ marginTop: 20, textAlign: 'center' }}>
+                        <AuthLink to={'/auth/login'}>← Tilbage til login</AuthLink>
                     </div>
                 </LoginFormContainer>
             )}
