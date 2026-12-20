@@ -1,6 +1,19 @@
 {
-  "latest": "1.45.0",
+  "latest": "1.46.0",
   "releases": [
+    {
+      "version": "1.46.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Nye servere fra tilbud oprettes automatisk, og automatiske tests af fakturering",
+      "changes": [
+        "Tilbud på en ny gameserver (fx Minecraft Gold): når fakturaen er betalt, oprettes serveren automatisk med et månedligt abonnement. Kunden vælger selv navnet på serveren, når de accepterer.",
+        "Hvis serveren ikke kan oprettes (fx ingen ledig node), vises en advarsel på tilbuddet med en \"Prøv igen\"-knap. Der oprettes ikke en ekstra ordre, når du prøver igen.",
+        "Tilbud på en ny VPS markeres som betalt og vises på tilbuddet, så du kan levere den under Flax VPS Reseller.",
+        "Nye automatiske tests af betaling med kredit, tilbud, opgraderinger, nye servere, moms og mails. De kører sammen med de øvrige tests på GitHub.",
+        "Rettelse: kundeområdet går ikke længere ned, hvis faktureringstabellerne mangler (fx under en installation)."
+      ]
+    },
     {
       "version": "1.45.0",
       "date": "2026-12-20",

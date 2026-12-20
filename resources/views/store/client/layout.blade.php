@@ -28,12 +28,17 @@
     } catch (\Throwable $exception) {
         report($exception);
     }
-    $nwOpenInvoices = \Illuminate\Support\Facades\DB::table('nodexa_invoices')
-        ->where('user_id', $nwUser->id)
-        ->whereIn('status', ['unpaid', 'overdue'])
-        ->where(fn ($q) => $q->whereNull('hidden_from_client')->orWhere('hidden_from_client', false))
-        ->orderByRaw("CASE WHEN status = 'overdue' THEN 0 ELSE 1 END")->orderBy('due_at')
-        ->get(['id', 'number', 'status', 'total', 'currency', 'due_at']);
+    try {
+        $nwOpenInvoices = \Illuminate\Support\Facades\DB::table('nodexa_invoices')
+            ->where('user_id', $nwUser->id)
+            ->whereIn('status', ['unpaid', 'overdue'])
+            ->where(fn ($q) => $q->whereNull('hidden_from_client')->orWhere('hidden_from_client', false))
+            ->orderByRaw("CASE WHEN status = 'overdue' THEN 0 ELSE 1 END")->orderBy('due_at')
+            ->get(['id', 'number', 'status', 'total', 'currency', 'due_at']);
+    } catch (\Throwable) {
+        // Billing tables are optional (e.g. a fresh install before migrations).
+        $nwOpenInvoices = collect();
+    }
     $nwUnpaid = $nwOpenInvoices->count();
     $nwOverdue = $nwOpenInvoices->where('status', 'overdue')->count();
     $nwSum = fn ($rows) => $rows->groupBy(fn ($i) => $i->currency ?: 'DKK')

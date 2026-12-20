@@ -150,6 +150,18 @@ class QuoteController extends Controller
         return redirect()->route('admin.quotes');
     }
 
+    public function retry(int $quote): RedirectResponse
+    {
+        try {
+            $warning = $this->quotes->retryDelivery($quote);
+            $warning ? $this->alert->warning($warning)->flash() : $this->alert->success('Serveren er oprettet.')->flash();
+        } catch (RuntimeException $e) {
+            $this->alert->danger($e->getMessage())->flash();
+        }
+
+        return redirect()->route('admin.quotes.edit', $quote);
+    }
+
     private function save(Request $request, ?int $quoteId): RedirectResponse
     {
         $data = $request->validate([

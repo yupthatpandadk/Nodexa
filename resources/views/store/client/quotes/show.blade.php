@@ -42,6 +42,10 @@
             <div class="nw-pay-options">
                 <form method="POST" action="{{ route('store.client.quotes.accept', $quote->id) }}" class="nw-form">
                     @csrf
+                    @if($quote->product_type === 'game' && empty($quote->service_type))
+                        <label><span>Navn på din nye server</span><input name="server_name" maxlength="80" value="{{ old('server_name', $quote->server_name ?: $product) }}" placeholder="Fx Survival SMP"></label>
+                        <p class="nw-note" style="padding:0;margin-top:-6px">Serveren oprettes automatisk, så snart fakturaen er betalt.</p>
+                    @endif
                     <label class="nw-check"><input type="checkbox" name="confirm" value="1" required> <span>Jeg accepterer tilbuddet og de nævnte betingelser.</span></label>
                     <button class="nw-button nw-button-primary" type="submit">@include('store.client.dashboard.icon', ['icon' => 'check']) Accepter tilbud</button>
                 </form>

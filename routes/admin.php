@@ -404,3 +404,4 @@ Route::delete('/quotes/{quote}', [Admin\QuoteController::class, 'destroy'])->whe
 
 Route::get('/invoice-settings', [Admin\InvoiceSettingsController::class, 'index'])->name('admin.invoice-settings');
 Route::patch('/invoice-settings', [Admin\InvoiceSettingsController::class, 'update'])->name('admin.invoice-settings.update');
+Route::post('/quotes/{quote}/retry', [Admin\QuoteController::class, 'retry'])->whereNumber('quote')->name('admin.quotes.retry');

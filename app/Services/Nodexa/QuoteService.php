@@ -347,9 +347,9 @@ class QuoteService
      * Accept a sent quote: creates an unpaid invoice with the same lines.
      * Returns the invoice id.
      */
-    public function accept(int $quoteId, int $userId): int
+    public function accept(int $quoteId, int $userId, ?string $serverName = null): int
     {
-        $result = DB::transaction(function () use ($quoteId, $userId) {
+        $result = DB::transaction(function () use ($quoteId, $userId, $serverName) {
             $quote = DB::table('nodexa_quotes')->where('id', $quoteId)->where('user_id', $userId)->lockForUpdate()->first();
             if (!$quote) {
                 throw new RuntimeException('Tilbuddet blev ikke fundet.');
@@ -393,6 +393,7 @@ class QuoteService
             DB::table('nodexa_quotes')->where('id', $quoteId)->update([
                 'status' => 'accepted',
                 'accepted_at' => now(),
+                'server_name' => $serverName !== null && trim($serverName) !== '' ? mb_substr(trim($serverName), 0, 80) : ($quote->server_name ?? null),
                 'invoice_id' => $invoiceId,
                 'updated_at' => now(),
             ]);
@@ -420,6 +421,103 @@ class QuoteService
             'biennially' => 24,
             default => 1,
         };
+    }
+
+    /**
+     * Creates the game server (and its monthly subscription) a paid quote was for.
+     * VPS orders need a hostname and operating system, so those are flagged for an
+     * admin to deliver. Returns a warning for the admin, or null.
+     */
+    private function deliverNewService(object $quote, $items, int $invoiceId): ?string
+    {
+        // Monthly price: the recurring lines converted to a month (fallback: the package price).
+        $monthly = 0.0;
+        foreach ($items as $item) {
+            $cycle = $item->billing_cycle ?? 'one_time';
+            if ($cycle !== 'one_time' && isset(self::CYCLES[$cycle])) {
+                $monthly += (float) $item->total / self::CYCLES[$cycle][2];
+            }
+        }
+
+        if ($quote->product_type === 'vps') {
+            $warning = 'VPS’en skal leveres manuelt: vælg hostname og styresystem under Flax VPS Reseller.';
+            DB::table('nodexa_quotes')->where('id', $quote->id)->update(['apply_error' => $warning]);
+            PushService::pingAdmins('store');
+
+            return $warning;
+        }
+
+        try {
+            $product = \Pterodactyl\Models\StoreProduct::query()->findOrFail($quote->product_id);
+            $monthly = round($monthly > 0 ? $monthly : (float) $product->price_monthly, 2);
+            $order = $quote->order_id ? \Pterodactyl\Models\StoreOrder::query()->where('id', $quote->order_id)->where('user_id', $quote->user_id)->first() : null;
+            if (!$order) {
+                $order = \Pterodactyl\Models\StoreOrder::create([
+                    'user_id' => $quote->user_id,
+                    'product_id' => $product->id,
+                    'status' => 'paid',
+                    'amount' => $monthly,
+                    'subtotal' => $monthly,
+                    'discount' => 0,
+                    'currency' => $quote->currency ?: 'DKK',
+                    'server_name' => $quote->server_name ?: $product->name,
+                    'payment_method' => 'quote',
+                    'payment_reference' => $quote->number,
+                    'paid_at' => now(),
+                ]);
+                // Saved before provisioning, so a retry resumes the same order.
+                DB::table('nodexa_quotes')->where('id', $quote->id)->update(['order_id' => $order->id]);
+            }
+            if (!$order->server_id) {
+                app(\Pterodactyl\Services\Store\ProvisionStoreOrderService::class)->handle($order);
+                $order->refresh();
+            }
+            if (!$order->server_id) {
+                throw new RuntimeException('Serveren blev ikke oprettet.');
+            }
+            DB::table('nodexa_subscriptions')->updateOrInsert(['order_id' => $order->id], [
+                'user_id' => $order->user_id,
+                'server_id' => $order->server_id,
+                'status' => 'active',
+                'amount' => $monthly,
+                'currency' => $order->currency ?: 'DKK',
+                'interval' => 'monthly',
+                // The quote's invoice paid the first month.
+                'next_invoice_at' => now()->addMonth(),
+                'service_type' => 'game_server',
+                'description' => $product->name . ' · ' . ($order->server_name ?: 'Server'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+            DB::table('nodexa_quotes')->where('id', $quote->id)->update(['service_type' => 'server', 'service_id' => $order->server_id, 'apply_error' => null]);
+            $this->events->notify((int) $quote->user_id, 'Din server er klar', ($order->server_name ?: $product->name) . ' er oprettet.', 'services', '/client/services/server/' . $order->server_id);
+
+            return null;
+        } catch (\Throwable $e) {
+            report($e);
+            $warning = 'Fakturaen er betalt, men serveren kunne ikke oprettes automatisk: ' . $e->getMessage();
+            DB::table('nodexa_quotes')->where('id', $quote->id)->update(['apply_error' => mb_substr($warning, 0, 500)]);
+            PushService::pingAdmins('store');
+
+            return $warning;
+        }
+    }
+
+    /** Clears a failed delivery and runs it again (admin action). */
+    public function retryDelivery(int $quoteId): ?string
+    {
+        $quote = DB::table('nodexa_quotes')->where('id', $quoteId)->first();
+        if (!$quote || !$quote->invoice_id || !$quote->apply_error) {
+            return null;
+        }
+        if (!DB::table('nodexa_invoices')->where('id', $quote->invoice_id)->where('status', 'paid')->exists()) {
+            throw new RuntimeException('Fakturaen er ikke betalt endnu.');
+        }
+        if (empty($quote->service_type) && in_array($quote->product_type, ['game', 'vps'], true)) {
+            return $this->deliverNewService($quote, DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->get(), (int) $quote->invoice_id);
+        }
+
+        return $quote->apply_error;
     }
 
     /** "/md.", "/år" … for a subscription interval. */
@@ -627,6 +725,11 @@ class QuoteService
                 DB::table('nodexa_quotes')->where('id', $quote->id)->update(['apply_error' => mb_substr($warning, 0, 500)]);
                 PushService::pingAdmins('store');
             }
+        }
+
+        // A new server: create it now that it is paid.
+        if (empty($quote->service_type) && in_array($quote->product_type, ['game', 'vps'], true)) {
+            $warning = $this->deliverNewService($quote, DB::table('nodexa_quote_items')->where('quote_id', $quote->id)->get(), $invoiceId) ?? $warning;
         }
 
         $what = array_filter([

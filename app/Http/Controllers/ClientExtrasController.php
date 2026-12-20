@@ -224,9 +224,9 @@ class ClientExtrasController extends Controller
     public function acceptQuote(Request $request, int $quote, QuoteService $quotes): RedirectResponse
     {
         $this->findQuote($request, $quote);
-        $request->validate(['confirm' => 'accepted']);
+        $data = $request->validate(['confirm' => 'accepted', 'server_name' => 'nullable|string|max:80']);
         try {
-            $invoiceId = $quotes->accept($quote, (int) $request->user()->id);
+            $invoiceId = $quotes->accept($quote, (int) $request->user()->id, $data['server_name'] ?? null);
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
