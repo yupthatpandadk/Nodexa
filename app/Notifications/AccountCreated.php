@@ -30,7 +30,7 @@ class AccountCreated extends Notification implements ShouldQueue
             : "Gå til kundeområdet:\n" . url('/client');
         $texts = \Pterodactyl\Services\Nodexa\EmailTemplates::render('welcome', [
             'navn' => $name, 'brugernavn' => $this->user->username, 'email' => $this->user->email, 'link_tekst' => $link,
-        ]);
+        ], (int) $this->user->id);
         $body = $texts['body'];
 
         return (new \Illuminate\Notifications\Messages\MailMessage())

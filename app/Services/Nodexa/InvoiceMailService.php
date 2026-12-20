@@ -95,10 +95,15 @@ class InvoiceMailService
         if (!EmailTemplates::enabled('quote')) {
             return;
         }
+        $upgradeQuote = $plan['subscription'] && $plan['increase'] > 0;
         $texts = EmailTemplates::render('quote', [
-            'navn' => $this->customerName((int) $quote->user_id), 'tilbudsnummer' => $quote->number, 'emne' => $quote->subject,
+            'tilbudsnummer' => $quote->number, 'emne' => $quote->subject,
             'beløb' => $money($quote->total), 'gyldig_til' => $valid ?? '', 'link' => url('/client/quotes/' . $quote->id),
-        ]);
+            'betales_nu' => $money($upgradeQuote ? $plan['now'] : $quote->total),
+            'derefter' => $upgradeQuote
+                ? $money((float) $plan['subscription']->amount + $plan['increase']) . QuoteService::intervalSuffix($plan['interval'])
+                : ($recurring ?: ''),
+        ], (int) $quote->user_id);
         $this->send((int) $quote->user_id, [
             'subject' => $texts['subject'],
             'preheader' => 'Vi har lavet et tilbud til dig på ' . $money($quote->total) . ($valid ? '. Gælder til ' . $valid . '.' : '.'),
@@ -139,9 +144,13 @@ class InvoiceMailService
             'url' => url('/client/invoices/' . $invoice->id),
         ];
         $texts = EmailTemplates::render($template, [
-            'navn' => $this->customerName((int) $invoice->user_id), 'fakturanummer' => $invoice->number, 'beløb' => $vars['total'],
+            'fakturanummer' => $invoice->number, 'beløb' => $vars['total'], 'fakturadato' => $date($invoice->created_at) ?? '',
             'forfaldsdato' => $vars['due'], 'betalt_dato' => $vars['paid'], 'link' => $vars['url'],
-        ]);
+            'betalingsmetode' => $vars['method'] ?? '',
+            'rykkergebyr' => (float) ($invoice->late_fee ?? 0) > 0 ? $this->money($invoice->late_fee, $invoice->currency) : '',
+            'dage_forfalden' => $invoice->due_at && Carbon::parse($invoice->due_at)->isPast() ? (string) (int) Carbon::parse($invoice->due_at)->diffInDays(now()) : '0',
+            'services' => $this->servicesFor($invoice),
+        ], (int) $invoice->user_id);
         $mail = $build($invoice, $vars) + [
             'subject' => $texts['subject'],
             'heading' => $texts['heading'] ?? $texts['subject'],
@@ -158,12 +167,20 @@ class InvoiceMailService
         $this->send((int) $invoice->user_id, $mail);
     }
 
-    private function customerName(int $userId): string
+    /** Names of the services an invoice covers, for {services}. */
+    private function servicesFor(object $invoice): string
     {
-        $user = DB::table('users')->where('id', $userId)->first(['username', 'name_first', 'name_last']);
+        if ($invoice->subscription_id) {
+            $sub = DB::table('nodexa_subscriptions as s')->leftJoin('servers as v', 'v.id', '=', 's.server_id')
+                ->where('s.id', $invoice->subscription_id)->first(['v.name as server_name', 's.description', 's.service_type']);
+            if ($sub && ($sub->server_name || $sub->description)) {
+                return (string) ($sub->server_name ?: $sub->description);
+            }
+        }
 
-        return $user ? (trim(($user->name_first ?? '') . ' ' . ($user->name_last ?? '')) ?: (string) $user->username) : '';
+        return DB::table('nodexa_invoice_items')->where('invoice_id', $invoice->id)->orderBy('id')->limit(3)->pluck('description')->implode(', ');
     }
+
 
     /** Everything the emails.nodexa-billing view needs. */
     public function viewData(array $mail, string $name): array

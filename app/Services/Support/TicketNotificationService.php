@@ -11,6 +11,23 @@ use Pterodactyl\Models\SupportTicket;
 
 class TicketNotificationService
 {
+    /** Sends a ticket mail from its editable template (Admin → Mail → Mailskabeloner). */
+    private function templateMail(SupportTicket $ticket, string $template, array $vars = []): void
+    {
+        if (!\Pterodactyl\Services\Nodexa\EmailTemplates::enabled($template)) {
+            return;
+        }
+        $texts = \Pterodactyl\Services\Nodexa\EmailTemplates::render($template, $vars + [
+            'ticketnummer' => (string) $ticket->ticket_number, 'emne' => (string) $ticket->subject,
+        ], $ticket->user_id ? (int) $ticket->user_id : null);
+        $subject = $texts['subject'];
+        // The ticket number keeps replies threaded and lets the importer find the ticket.
+        if (!str_contains($subject, (string) $ticket->ticket_number)) {
+            $subject = '[' . $ticket->ticket_number . '] ' . $subject;
+        }
+        $this->mail($ticket, $subject, (string) $texts['body']);
+    }
+
     private function mail(SupportTicket $ticket, string $subject, string $body): void
     {
         $ticket->loadMissing('user');
@@ -60,7 +77,7 @@ class TicketNotificationService
 
     public function created(SupportTicket $ticket): void
     {
-        $this->mail($ticket, "[{$ticket->ticket_number}] Vi har modtaget din ticket", "Tak for din henvendelse. Vi har modtaget din ticket og svarer så hurtigt som muligt.\n\nTicket: {$ticket->ticket_number}\nEmne: {$ticket->subject}");
+        $this->templateMail($ticket, 'ticket_created');
         $this->discord('New ticket · ' . $ticket->ticket_number, $ticket->subject . "\nDepartment: " . $ticket->department . "\n" . route('admin.tickets.show', $ticket), 15105570);
         \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::ticket($ticket, 'created');
     }
@@ -74,12 +91,12 @@ class TicketNotificationService
     public function staffReply(SupportTicket $ticket): void
     {
         $message = $ticket->messages()->where('staff', true)->where('internal', false)->latest('id')->value('message');
-        $this->mail($ticket, "[{$ticket->ticket_number}] Nyt svar fra " . \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company') . " Support", "Der er et nyt svar på din ticket \"{$ticket->subject}\":\n\n" . $message);
+        $this->templateMail($ticket, 'ticket_reply', ['besked' => (string) $message]);
     }
 
     public function closed(SupportTicket $ticket): void
     {
-        $this->mail($ticket, "[{$ticket->ticket_number}] Din ticket er lukket", "Din ticket {$ticket->ticket_number} · {$ticket->subject} er nu lukket.\n\nHvordan var din oplevelse? Åbn ticketen, og giv os en bedømmelse fra 1 til 5.");
+        $this->templateMail($ticket, 'ticket_closed');
     }
 
     public function escalated(SupportTicket $ticket): void

@@ -589,4 +589,42 @@ class BillingTest extends TestCase
         $domains->runRenewals();
         $this->assertSame('expired', DB::table('nodexa_domains')->where('id', $d->id)->value('status'));
     }
+
+    public function test_more_placeholders_and_template_mails(): void
+    {
+        $T = \Pterodactyl\Services\Nodexa\EmailTemplates::class;
+        // Common placeholders come from the customer.
+        $T::save('service_closed', ['enabled' => true, 'body' => 'Hej {fornavn} ({email}) {service} {support}']);
+        $body = $T::render('service_closed', ['service' => 'SMP', 'fakturanummer' => 'X'], $this->userId)['body'];
+        $this->assertSame('Hej Mikkel (kunde@example.com) SMP ' . url('/client/tickets/create'), $body);
+        // Every template lists the common placeholders.
+        foreach ($T::all() as $t) {
+            $this->assertArrayHasKey('fornavn', $t['vars']);
+        }
+        // A ticket reply always contains the reply.
+        $T::save('ticket_reply', ['enabled' => true, 'body' => 'Nyt svar']);
+        $this->assertSame("Nyt svar\n\nSvaret", $T::render('ticket_reply', ['besked' => 'Svaret', 'ticketnummer' => 'T', 'emne' => 'E'])['body']);
+
+        $sent = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($e) use (&$sent) { $sent[] = [$e->message->getSubject(), $e->message->getHtmlBody()]; });
+        \Illuminate\Support\Facades\Mail::swap(new \Illuminate\Mail\MailManager($this->app));
+        config(['mail.default' => 'array']);
+
+        // Credit notes now send a mail.
+        $paid = $this->invoice(100, 'paid');
+        $this->app->make(\Pterodactyl\Services\Nodexa\CreditNoteService::class)->issue($paid, [['description' => 'X', 'unit_price' => 20]], 'none', 'Test', null);
+        $this->assertStringStartsWith('Kreditnota CN-', $sent[0][0]);
+        $this->assertStringContainsString('Ingen (rettelse af fakturaen)', $sent[0][1]);
+
+        // Invoice mails fill the new invoice placeholders.
+        $T::save('invoice_overdue', ['enabled' => true, 'intro' => '{services}: {dage_forfalden} dage, gebyr {rykkergebyr}, dato {fakturadato}']);
+        $id = $this->invoice(125, 'overdue');
+        DB::table('nodexa_invoices')->where('id', $id)->update(['subscription_id' => $this->subscriptionId, 'due_at' => now()->subDays(5), 'late_fee' => 100]);
+        $this->app->make(\Pterodactyl\Services\Nodexa\InvoiceMailService::class)->overdue($id);
+        $this->assertStringContainsString('Survival SMP: 5 dage, gebyr 100,00 DKK', html_entity_decode(end($sent)[1]));
+
+        // Switched-off template mails are not sent.
+        $T::save('domain_expired', ['enabled' => false]);
+        $this->assertFalse($T::sendMessage('domain_expired', $this->userId, ['domæne' => 'a.dk', 'udløber' => '', 'link' => '']));
+    }
 }
