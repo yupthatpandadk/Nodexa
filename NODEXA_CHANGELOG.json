@@ -1,6 +1,17 @@
 {
-  "latest": "1.56.0",
+  "latest": "1.56.1",
   "releases": [
+    {
+      "version": "1.56.1",
+      "date": "2026-12-20",
+      "type": "patch",
+      "title": "Hurtigere sider",
+      "changes": [
+        "Admin-sider venter ikke længere på GitHub for at tjekke efter opdateringer. Tjekket sker i baggrunden højst hver 30. minut.",
+        "Valutaer slås kun op én gang pr. side i stedet for én gang pr. pris.",
+        "Opdateringen gemmer nu ruter, visninger og events i cache, så hver side skal lave mindre arbejde."
+      ]
+    },
     {
       "version": "1.56.0",
       "date": "2026-12-20",

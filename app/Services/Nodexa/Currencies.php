@@ -28,8 +28,29 @@ final class Currencies
         'PLN' => ['Polske zloty', 'zł', true], 'ISK' => ['Islandske kroner', 'kr', true], 'CAD' => ['Canadiske dollar', 'C$', false],
     ];
 
+    /** @var array{0: float, 1: array<string, object>}|null */
+    private static ?array $memo = null;
+
+    /** Forgets the remembered list, after an admin changed currencies. */
+    public static function flush(): void
+    {
+        self::$memo = null;
+    }
+
     /** @return array<string, object> enabled currencies by code, DKK first */
     public static function enabled(): array
+    {
+        // A page asks for this once per price, so keep it for a few seconds
+        // instead of querying the database every time.
+        if (self::$memo !== null && microtime(true) - self::$memo[0] < 30) {
+            return self::$memo[1];
+        }
+        self::$memo = [microtime(true), self::load()];
+
+        return self::$memo[1];
+    }
+
+    private static function load(): array
     {
         $out = [self::BASE => (object) ['code' => self::BASE, 'name' => 'Danske kroner', 'symbol' => 'kr', 'symbol_after' => true, 'rate' => 1.0]];
         try {
@@ -111,6 +132,7 @@ final class Currencies
             }
         }
         DB::table('settings')->updateOrInsert(['key' => 'nodexa:currencies:checked'], ['value' => now()->toIso8601String()]);
+        self::flush();
 
         return $updated;
     }

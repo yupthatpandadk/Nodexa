@@ -117,12 +117,30 @@ class UpdateController extends Controller
      */
     public function latestForBanner(): ?string
     {
+        // Never make an admin page wait for GitHub. The banner shows the last
+        // known result; when it is missing or old, it is refreshed after the
+        // response has been sent. One check per 30 minutes also keeps
+        // unauthenticated installs well inside GitHub's rate limit.
+        $cache = \Illuminate\Support\Facades\Cache::store();
         try {
-            $result = \Illuminate\Support\Facades\Cache::remember('nodexa.update.banner.v2', 60, function () {
-                [$latest] = $this->checkRelease();
-
-                return ['version' => $latest];
-            });
+            $result = $cache->get('nodexa.update.banner.v3');
+            if (!is_array($result) || ($result['checked_at'] ?? 0) < time() - 1800) {
+                if ($cache->add('nodexa.update.banner.lock', 1, 120)) {
+                    app()->terminating(function () use ($cache) {
+                        try {
+                            [$latest] = $this->checkRelease();
+                        } catch (\Throwable) {
+                            $latest = null;
+                        }
+                        $previous = $cache->get('nodexa.update.banner.v3');
+                        $cache->put('nodexa.update.banner.v3', [
+                            'version' => $latest ?? ($previous['version'] ?? null),
+                            'checked_at' => time(),
+                        ], 86400);
+                        $cache->forget('nodexa.update.banner.lock');
+                    });
+                }
+            }
 
             return $this->parseVersion($result['version'] ?? null);
         } catch (\Throwable $exception) {

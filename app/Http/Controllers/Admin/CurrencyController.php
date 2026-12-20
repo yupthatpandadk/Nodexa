@@ -48,6 +48,7 @@ class CurrencyController extends Controller
         } else {
             DB::table('nodexa_currencies')->where('code', $data['code'])->update(['enabled' => true]);
         }
+        Currencies::flush();
         $this->alert->success($message)->flash();
 
         return redirect()->route('admin.currencies');
@@ -60,6 +61,7 @@ class CurrencyController extends Controller
             'rate' => (float) $data['rate'], 'enabled' => (bool) ($data['enabled'] ?? false), 'auto_update' => (bool) ($data['auto_update'] ?? false),
             'rate_updated_at' => now(), 'updated_at' => now(),
         ]);
+        Currencies::flush();
         $this->alert->success($code . ' er gemt.')->flash();
 
         return redirect()->route('admin.currencies');
@@ -68,6 +70,7 @@ class CurrencyController extends Controller
     public function destroy(string $code): RedirectResponse
     {
         DB::table('nodexa_currencies')->where('code', $code)->delete();
+        Currencies::flush();
         $this->alert->success($code . ' er fjernet. Fakturaer i ' . $code . ' beholder deres beløb.')->flash();
 
         return redirect()->route('admin.currencies');
