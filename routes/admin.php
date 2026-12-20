@@ -421,6 +421,11 @@ Route::post('/currencies', [Admin\CurrencyController::class, 'store'])->name('ad
 Route::post('/currencies/refresh', [Admin\CurrencyController::class, 'refresh'])->name('admin.currencies.refresh');
 Route::patch('/currencies/{code}', [Admin\CurrencyController::class, 'update'])->where('code', '[A-Z]{3}')->name('admin.currencies.update');
 Route::delete('/currencies/{code}', [Admin\CurrencyController::class, 'destroy'])->where('code', '[A-Z]{3}')->name('admin.currencies.delete');
+Route::get('/domains', [Admin\DomainController::class, 'index'])->name('admin.domains');
+Route::patch('/domains/tlds', [Admin\DomainController::class, 'tlds'])->name('admin.domains.tlds');
+Route::post('/domains/{domain}/done', [Admin\DomainController::class, 'done'])->whereNumber('domain')->name('admin.domains.done');
+Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->whereNumber('domain')->name('admin.domains.epp');
+Route::patch('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('admin.domains.update');
 Route::get('/accounting', [Admin\AccountingReportController::class, 'index'])->name('admin.accounting');
 Route::get('/accounting/export', [Admin\AccountingReportController::class, 'export'])->name('admin.accounting.export');
 Route::get('/credit-notes', [Admin\CreditNoteController::class, 'index'])->name('admin.credit-notes');

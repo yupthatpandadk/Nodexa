@@ -206,6 +206,9 @@
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.fraud') ?: 'active' }}">
                             <a href="{{ route('admin.fraud') }}"><i class="fa fa-shield"></i> <span>Svindelkontrol</span>@php $nxReview = \Illuminate\Support\Facades\Schema::hasColumn('nodexa_cart_checkouts', 'fraud_status') ? \Illuminate\Support\Facades\DB::table('nodexa_cart_checkouts')->where('status', 'review')->count() : 0; @endphp @if($nxReview)<span class="label label-warning pull-right">{{ $nxReview }}</span>@endif</a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.domains') ?: 'active' }}">
+                            <a href="{{ route('admin.domains') }}"><i class="fa fa-globe"></i> <span>Domæner</span>@php $nxDomainTodo = \Illuminate\Support\Facades\Schema::hasTable('nodexa_domains') ? \Illuminate\Support\Facades\DB::table('nodexa_domains')->whereNotNull('action_required')->where('status', '!=', 'cancelled')->count() : 0; @endphp @if($nxDomainTodo)<span class="label label-warning pull-right">{{ $nxDomainTodo }}</span>@endif</a>
+                        </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.currencies') ?: 'active' }}">
                             <a href="{{ route('admin.currencies') }}"><i class="fa fa-money"></i> <span>Valutaer</span></a>
                         </li>

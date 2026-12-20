@@ -79,6 +79,11 @@ class InvoicePaymentService
         } catch (\Throwable $exception) {
             report($exception);
         }
+        try {
+            app(DomainService::class)->applyPaidInvoice($invoiceId);
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         $this->events->notify($row->user_id, 'Faktura betalt', 'Faktura ' . $row->number . ' er registreret som betalt.', 'billing', '/client/invoices/' . $invoiceId);
         $this->events->emit('invoice.paid', ['invoice_id' => $invoiceId, 'number' => $row->number, 'method' => $method], $row->user_id);

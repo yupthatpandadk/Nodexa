@@ -35,6 +35,7 @@ class AdminPermission
         'customer-groups' => 'store',
         'fraud' => 'store',
         'currencies' => 'store',
+        'domains' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',

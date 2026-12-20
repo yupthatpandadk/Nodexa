@@ -1,6 +1,19 @@
 {
-  "latest": "1.53.0",
+  "latest": "1.54.0",
   "releases": [
+    {
+      "version": "1.54.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Domæner",
+      "changes": [
+        "Kunderne kan søge efter ledige domæner, bestille dem for 1–5 år eller flytte et domæne hertil under Services → Domæner.",
+        "Admin → Domæner: priser pr. endelse (.dk, .com, .eu …), alle domæner og en liste over registreringer, flytninger og fornyelser, der skal laves hos registraren.",
+        "Fornyelsesfaktura 30 dage før udløb, og domænet forlænges, når den er betalt.",
+        "Kunderne kan selv slå automatisk fornyelse til og fra og sætte navneservere.",
+        "Registrering sker manuelt hos registraren, indtil en Openprovider- eller DK Hostmaster-forbindelse er sat op. Endelserne er slået fra, til du har sat priserne."
+      ]
+    },
     {
       "version": "1.53.0",
       "date": "2026-12-20",

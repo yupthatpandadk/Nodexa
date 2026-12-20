@@ -99,6 +99,9 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/contacts', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'storeContact'])->middleware(['auth', 'throttle:20,1'])->name('store.client.contacts.store');
     Route::patch('/client/contacts/{contact}', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'updateContact'])->whereNumber('contact')->middleware(['auth', 'throttle:20,1'])->name('store.client.contacts.update');
     Route::delete('/client/contacts/{contact}', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'destroyContact'])->whereNumber('contact')->middleware('auth')->name('store.client.contacts.delete');
+    Route::get('/client/domains', [\Pterodactyl\Http\Controllers\ClientDomainsController::class, 'index'])->middleware(['auth', 'throttle:40,1'])->name('store.client.domains');
+    Route::post('/client/domains', [\Pterodactyl\Http\Controllers\ClientDomainsController::class, 'order'])->middleware(['auth', 'throttle:10,1'])->name('store.client.domains.order');
+    Route::patch('/client/domains/{domain}', [\Pterodactyl\Http\Controllers\ClientDomainsController::class, 'update'])->whereNumber('domain')->middleware(['auth', 'throttle:20,1'])->name('store.client.domains.update');
     Route::get('/client/quotes', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'quotes'])->middleware('auth')->name('store.client.quotes');
     Route::get('/client/quotes/{quote}', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'quote'])->whereNumber('quote')->middleware('auth')->name('store.client.quotes.show');
     Route::get('/client/quotes/{quote}/pdf', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'quotePdf'])->whereNumber('quote')->middleware('auth')->name('store.client.quotes.pdf');

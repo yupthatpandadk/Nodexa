@@ -12,6 +12,7 @@
             ['server', 'Gameservere', route('store.client.servers')],
             ['cloud', 'VPS’er', route('store.client.vps')],
             ['key', 'CFX EUP Keys', route('store.client.eup-keys')],
+            $nwHas('store.client.domains') ? ['globe', 'Domæner', route('store.client.domains')] : null,
             null,
             ['plus', 'Bestil ny service', route('store.hosting')],
         ]],
