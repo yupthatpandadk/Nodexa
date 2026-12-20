@@ -438,50 +438,15 @@ class NodexaAutomationService
             $this->events->notify(
                 $invoice->user_id,
                 'Faktura forfalden ' . $invoice->number,
-                'Fakturaen er forfalden. Tilknyttede services kan blive suspenderet, indtil betalingen er registreret.',
+                $this->overdueText(),
                 'warning',
                 '/client/invoices/' . $invoice->id
             );
             app(InvoiceMailService::class)->overdue((int) $invoice->id);
 
-            $subscription = $invoice->subscription_id
-                ? DB::table('nodexa_subscriptions')->where('id', $invoice->subscription_id)->first()
-                : null;
-
-            if ($subscription?->server_id) {
-                $server = Server::query()->find($subscription->server_id);
-                if ($server && !$server->isSuspended()) {
-                    try {
-                        $this->suspension->toggle($server, SuspensionService::ACTION_SUSPEND);
-                        $this->events->notify(
-                            $invoice->user_id,
-                            'Service suspenderet',
-                            'Serveren ' . $server->name . ' er suspenderet på grund af en forfalden faktura.',
-                            'warning',
-                            '/client/billing'
-                        );
-                    } catch (\Throwable $exception) {
-                        report($exception);
-                    }
-                }
-            }
-
-            if (($subscription->service_type ?? null) === 'cfx_eup') {
-                try {
-                    $this->cfxEup->suspendSubscription($subscription->id);
-                } catch (\Throwable $exception) {
-                    report($exception);
-                }
-            }
-
-            if (($subscription->service_type ?? null) === 'flax_vps') {
-                try {
-                    $this->flaxReseller->suspendSubscription($subscription->id);
-                } catch (\Throwable $exception) {
-                    report($exception);
-                }
-            }
         }
+
+        $this->runDunning();
 
         // Re-activate CFX EUP entitlements automatically when payment has been
         // registered and no other invoice on the subscription remains overdue.
@@ -556,5 +521,157 @@ class NodexaAutomationService
         }
 
         return $created;
+    }
+
+    /**
+     * Dunning for overdue invoices, with the delays set under
+     * Admin → Fakturaindstillinger: suspend the service, add a late fee
+     * (rykkergebyr) and finally close the service (off by default).
+     */
+    private function runDunning(): void
+    {
+        $suspendDays = (int) InvoiceSettings::get('suspend_days');
+        $toSuspend = DB::table('nodexa_invoices')->where('status', 'overdue')->whereNull('suspended_at')
+            ->whereNotNull('subscription_id')->where('due_at', '<=', now()->subDays($suspendDays))->get();
+        foreach ($toSuspend as $invoice) {
+            if (DB::table('nodexa_invoices')->where('id', $invoice->id)->whereNull('suspended_at')->update(['suspended_at' => now()]) === 0) {
+                continue;
+            }
+            $this->suspendFor($invoice);
+        }
+
+        $fee = round((float) InvoiceSettings::get('late_fee'), 2);
+        if ($fee > 0) {
+            $feeDays = max(1, (int) InvoiceSettings::get('late_fee_days'));
+            $due = DB::table('nodexa_invoices')->where('status', 'overdue')->whereNull('late_fee')
+                ->where('due_at', '<=', now()->subDays($feeDays))->where('total', '>', 0)->get();
+            foreach ($due as $invoice) {
+                $added = DB::transaction(function () use ($invoice, $fee) {
+                    $claimed = DB::table('nodexa_invoices')->where('id', $invoice->id)->where('status', 'overdue')->whereNull('late_fee')->update([
+                        'late_fee' => $fee,
+                        'subtotal' => DB::raw('subtotal + ' . $fee),
+                        'total' => DB::raw('total + ' . $fee),
+                        'updated_at' => now(),
+                    ]);
+                    if ($claimed === 0) {
+                        return false;
+                    }
+                    DB::table('nodexa_invoice_items')->insert([
+                        'invoice_id' => $invoice->id, 'description' => 'Rykkergebyr (momsfrit)', 'quantity' => 1,
+                        'unit_price' => $fee, 'total' => $fee, 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+
+                    return true;
+                });
+                if (!$added) {
+                    continue;
+                }
+                $this->events->notify((int) $invoice->user_id, 'Rykker for faktura ' . $invoice->number,
+                    'Fakturaen er stadig ikke betalt, og der er lagt et rykkergebyr på ' . number_format($fee, 2, ',', '.') . ' ' . $invoice->currency . ' til.',
+                    'warning', '/client/invoices/' . $invoice->id);
+                $this->events->audit(null, 'billing', 'invoice.late_fee', 'Rykkergebyr på faktura ' . $invoice->number, 'invoice', (int) $invoice->id, ['fee' => $fee]);
+                app(InvoiceMailService::class)->overdue((int) $invoice->id);
+            }
+        }
+
+        $terminateDays = (int) InvoiceSettings::get('terminate_days');
+        if ($terminateDays <= 0) {
+            return;
+        }
+        $warnAt = now()->subDays(max(0, $terminateDays - 3));
+        $warn = DB::table('nodexa_invoices')->where('status', 'overdue')->whereNull('termination_warned_at')
+            ->whereNotNull('subscription_id')->where('due_at', '<=', $warnAt)->get();
+        foreach ($warn as $invoice) {
+            if (DB::table('nodexa_invoices')->where('id', $invoice->id)->whereNull('termination_warned_at')->update(['termination_warned_at' => now()]) === 0) {
+                continue;
+            }
+            $date = \Carbon\Carbon::parse($invoice->due_at)->addDays($terminateDays);
+            $this->events->notify((int) $invoice->user_id, 'Servicen lukkes snart',
+                'Faktura ' . $invoice->number . ' er ikke betalt. Servicen bliver lukket ' . $date->locale('da')->isoFormat('D. MMMM') . ', hvis fakturaen ikke er betalt inden.',
+                'warning', '/client/invoices/' . $invoice->id);
+        }
+
+        $terminated = 0;
+        $close = DB::table('nodexa_invoices')->where('status', 'overdue')->whereNotNull('subscription_id')
+            ->where('due_at', '<=', now()->subDays($terminateDays))->get();
+        foreach ($close as $invoice) {
+            $subscription = DB::table('nodexa_subscriptions')->where('id', $invoice->subscription_id)->first();
+            if (!$subscription || in_array($subscription->status, ['cancelled', 'cancel_pending'], true)) {
+                continue;
+            }
+            DB::transaction(function () use ($invoice, $subscription) {
+                DB::table('nodexa_subscriptions')->where('id', $subscription->id)->update([
+                    'status' => 'cancel_pending',
+                    'cancel_at' => now(),
+                    'cancellation_requested_at' => now(),
+                    'cancellation_reason' => 'Lukket automatisk: faktura ' . $invoice->number . ' blev ikke betalt',
+                    'updated_at' => now(),
+                ]);
+                DB::table('nodexa_invoices')->where('id', $invoice->id)->where('status', 'overdue')->update(['status' => 'cancelled', 'updated_at' => now()]);
+            });
+            $terminated++;
+            $this->events->notify((int) $invoice->user_id, 'Servicen er lukket',
+                'Abonnement #' . $subscription->id . ' er lukket, fordi faktura ' . $invoice->number . ' ikke blev betalt. Kontakt support, hvis du vil have den tilbage.',
+                'warning', '/client/billing');
+            $this->events->audit(null, 'billing', 'subscription.terminated_unpaid', 'Abonnement #' . $subscription->id . ' lukket for manglende betaling af ' . $invoice->number, 'subscription', (int) $subscription->id, ['invoice_id' => $invoice->id]);
+        }
+        if ($terminated > 0) {
+            $this->cancellations->processDue();
+        }
+    }
+
+    private function overdueText(): string
+    {
+        $days = (int) InvoiceSettings::get('suspend_days');
+        $text = $days > 0
+            ? 'Fakturaen er forfalden. Betal den inden ' . $days . ' dage, ellers bliver tilknyttede services suspenderet.'
+            : 'Fakturaen er forfalden. Tilknyttede services kan blive suspenderet, indtil betalingen er registreret.';
+        $fee = (float) InvoiceSettings::get('late_fee');
+        if ($fee > 0) {
+            $text .= ' Efter ' . (int) InvoiceSettings::get('late_fee_days') . ' dage lægges et rykkergebyr på ' . number_format($fee, 2, ',', '.') . ' kr. til.';
+        }
+
+        return $text;
+    }
+
+    private function suspendFor(object $invoice): void
+    {
+        $subscription = $invoice->subscription_id
+            ? DB::table('nodexa_subscriptions')->where('id', $invoice->subscription_id)->first()
+            : null;
+
+        if ($subscription?->server_id) {
+            $server = Server::query()->find($subscription->server_id);
+            if ($server && !$server->isSuspended()) {
+                try {
+                    $this->suspension->toggle($server, SuspensionService::ACTION_SUSPEND);
+                    $this->events->notify(
+                        $invoice->user_id,
+                        'Service suspenderet',
+                        'Serveren ' . $server->name . ' er suspenderet på grund af en forfalden faktura.',
+                        'warning',
+                        '/client/billing'
+                    );
+                } catch (\Throwable $exception) {
+                    report($exception);
+                }
+            }
+        }
+
+        if (($subscription->service_type ?? null) === 'cfx_eup') {
+            try {
+                $this->cfxEup->suspendSubscription($subscription->id);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        if (($subscription->service_type ?? null) === 'flax_vps') {
+            try {
+                $this->flaxReseller->suspendSubscription($subscription->id);
+            } catch (\Throwable $exception) {
+                report($exception);
+            }
+        }
     }
 }

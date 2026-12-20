@@ -153,7 +153,7 @@ class InvoiceMailService
         $mail = $build($invoice, $vars);
         $mail['items'] = DB::table('nodexa_invoice_items')->where('invoice_id', $invoice->id)->orderBy('id')->get();
         $mail['total'] = $vars['total'];
-        if ($vat = InvoiceSettings::vat((float) $invoice->total, $invoice->vat_amount !== null ? (float) $invoice->vat_amount : null, $invoice->vat_rate !== null ? (float) $invoice->vat_rate : null)) {
+        if ($vat = InvoiceSettings::invoiceVat($invoice)) {
             $mail['vatLine'] = 'Heraf moms ' . InvoiceSettings::rateLabel($vat['rate']) . ': ' . $this->money($vat['vat'], $invoice->currency);
         }
         $mail['money'] = fn ($v) => $this->money($v, $invoice->currency);

@@ -1,6 +1,18 @@
 {
-  "latest": "1.49.0",
+  "latest": "1.50.0",
   "releases": [
+    {
+      "version": "1.50.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Rykkergebyr og automatisk lukning",
+      "changes": [
+        "Vælg under Fakturaindstillinger hvor mange dage efter forfald services suspenderes (før: med det samme).",
+        "Valgfrit rykkergebyr, der lægges på fakturaen efter et antal dage. Gebyret er momsfrit.",
+        "Valgfri automatisk lukning af servicen efter et antal dage, med varsel 3 dage før. Gameserver-filer slettes ikke.",
+        "Forfaldsbeskeden fortæller kunden, hvornår der suspenderes, og hvornår gebyret kommer."
+      ]
+    },
     {
       "version": "1.49.0",
       "date": "2026-12-20",

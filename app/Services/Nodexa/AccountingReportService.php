@@ -44,9 +44,9 @@ class AccountingReportService
         $users = [];
         $invoices = DB::table('nodexa_invoices')->whereIn('status', ['paid', 'refunded'])->whereNotNull('paid_at')
             ->whereBetween('paid_at', [$from, $to])->where('total', '>', 0)
-            ->get(['id', 'user_id', 'number', 'total', 'currency', 'payment_method', 'paid_at', 'vat_rate', 'vat_amount']);
+            ->get(['id', 'user_id', 'number', 'total', 'currency', 'payment_method', 'paid_at', 'vat_rate', 'vat_amount', 'late_fee']);
         foreach ($invoices as $i) {
-            $vat = InvoiceSettings::vat((float) $i->total, $i->vat_amount !== null ? (float) $i->vat_amount : null, $i->vat_rate !== null ? (float) $i->vat_rate : null);
+            $vat = InvoiceSettings::invoiceVat($i);
             $rows[] = $this->row('Faktura', $i->number, $i->user_id, $i->paid_at, (float) $i->total, $vat['vat'] ?? 0.0, $i->currency, $i->payment_method, 'invoice', $i->id);
         }
         $checkouts = DB::table('nodexa_cart_checkouts')->whereIn('status', ['paid', 'completed'])->whereNotNull('paid_at')

@@ -89,6 +89,31 @@
                     </div>
                 </section>
                 <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-bell"></i></span><div><h2>Rykkere og lukning</h2><p>Hvad der sker, når en faktura ikke bliver betalt. Dage tælles fra forfaldsdatoen.</p></div></div>
+                    <div class="nx-st-card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">
+                        <div class="nx-st-field">
+                            <label for="is-suspend">Suspendér efter (dage)</label>
+                            <input id="is-suspend" name="suspend_days" type="number" min="0" max="365" value="{{ old('suspend_days', $s['suspend_days']) }}">
+                            <p class="nx-st-hint">0 = samme dag som fakturaen forfalder.</p>
+                        </div>
+                        <div class="nx-st-field">
+                            <label for="is-fee">Rykkergebyr (kr.)</label>
+                            <input id="is-fee" name="late_fee" type="number" min="0" max="10000" step="0.01" value="{{ old('late_fee', $s['late_fee']) }}">
+                            <p class="nx-st-hint">0 = slået fra. Højst 100 kr. pr. rykker efter dansk lov. Momsfrit.</p>
+                        </div>
+                        <div class="nx-st-field">
+                            <label for="is-feedays">Rykkergebyr efter (dage)</label>
+                            <input id="is-feedays" name="late_fee_days" type="number" min="1" max="365" value="{{ old('late_fee_days', $s['late_fee_days']) }}">
+                            <p class="nx-st-hint">Kunden skal have mindst 10 dage til at betale en rykker.</p>
+                        </div>
+                        <div class="nx-st-field">
+                            <label for="is-term">Luk servicen efter (dage)</label>
+                            <input id="is-term" name="terminate_days" type="number" min="0" max="365" value="{{ old('terminate_days', $s['terminate_days']) }}">
+                            <p class="nx-st-hint">0 = aldrig automatisk. Kunden varsles 3 dage før. Gameserver-filer slettes ikke.</p>
+                        </div>
+                    </div>
+                </section>
+                <section class="nx-st-card">
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-envelope"></i></span><div><h2>Mails</h2></div></div>
                     <div class="nx-st-card-body">
                         <label class="nx-st-switch"><span><strong>Fakturamails</strong><small>Nye fakturaer, påmindelser, forfaldne fakturaer, kvitteringer og tilbud.</small></span><input type="hidden" name="emails" value="0"><input type="checkbox" name="emails" value="1" @checked(old('emails', $s['emails']))><span class="nx-st-toggle" aria-hidden="true"></span></label>
