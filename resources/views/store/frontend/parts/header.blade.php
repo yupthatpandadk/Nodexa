@@ -19,6 +19,9 @@
                             <a href="{{ $navItem['url'] }}" @class(['is-active' => \Pterodactyl\Services\Nodexa\NavigationService::isActive($navItem, request()->path())]) @if($navItem['new_tab']) target="_blank" rel="noopener" @endif>{{ $navItem['label'] }}<span aria-hidden="true">→</span></a>
                         @endforeach
                     </nav>
+                    @if(count(\Pterodactyl\Services\Nodexa\Currencies::enabled()) > 1)
+                        <div class="nx-ember-drawer-currency"><span>Vis priser i</span>@include('store.partials.currency-picker')</div>
+                    @endif
                     @auth
                         <div class="nx-ember-drawer-wallet">
                             <span>Wallet</span>
