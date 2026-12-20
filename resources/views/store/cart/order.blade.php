@@ -46,7 +46,13 @@
         <div class="miniLabel">PAYMENT</div>
         <div class="price">{{ number_format((float)$checkout->total,2,',','.') }} kr <small>/ første betaling</small></div>
         <div class="orderLine"><span class="muted">Ordre</span><strong>{{ $checkout->number }}</strong></div>
+        @if((float)($checkout->group_discount ?? 0) > 0)
+        <div class="orderLine"><span class="muted">Listepris</span><strong>{{ number_format((float)$checkout->subtotal + (float)$checkout->group_discount,2,',','.') }} DKK</strong></div>
+        <div class="orderLine"><span class="muted">Kundegrupperabat (fast)</span><strong style="color:#67d9a2">-{{ number_format((float)$checkout->group_discount,2,',','.') }} DKK</strong></div>
+        <div class="orderLine"><span class="muted">Din pris</span><strong>{{ number_format((float)$checkout->subtotal,2,',','.') }} DKK</strong></div>
+        @else
         <div class="orderLine"><span class="muted">Normalpris</span><strong>{{ number_format((float)$checkout->subtotal,2,',','.') }} DKK</strong></div>
+        @endif
         @if((float)($checkout->global_sale_discount ?? 0) > 0)
         <div class="orderLine"><span class="muted">Globalt udsalg · {{ number_format((float)$checkout->global_sale_percent,0,',','.') }}%</span><strong style="color:#67d9a2">-{{ number_format((float)$checkout->global_sale_discount,2,',','.') }} DKK</strong></div>
         <div class="orderLine"><span class="muted">Udsalgsperiode</span><strong>{{ $checkout->global_sale_duration_months }} måned(er)</strong></div>
@@ -74,9 +80,11 @@
             <div class="orderLine"><span class="muted">Nodexa Wallet {{ $checkout->wallet_hold_state === 'held' ? '(reserveret)' : '' }}</span><strong style="color:#78ddaf">−{{ number_format($orderWalletCents / 100,2,',','.') }} DKK</strong></div>
         @endif
         <div class="orderLine"><span class="muted">{{ $orderStripeCents > 0 ? 'Resterende betaling med Stripe' : 'Resterende betaling' }}</span><strong>{{ number_format($orderStripeCents / 100,2,',','.') }} DKK</strong></div>
-        <div class="orderLine"><span class="muted">Status</span><span class="statusBadge {{ in_array($checkout->status,['paid','completed'])?'good':($checkout->status==='partial'?'bad':'warn') }}">{{ strtoupper(str_replace('_',' ',$checkout->status)) }}</span></div>
+        <div class="orderLine"><span class="muted">Status</span><span class="statusBadge {{ in_array($checkout->status,['paid','completed'])?'good':($checkout->status==='partial'?'bad':'warn') }}">{{ $checkout->status === 'review' ? 'GENNEMGÅS' : strtoupper(str_replace('_',' ',$checkout->status)) }}</span></div>
 
-        @if($checkout->status==='awaiting_payment')
+        @if($checkout->status==='review')
+            <div class="notice" style="margin-top:14px">Vi kigger lige ordren igennem, før den kan betales. Du får besked, så snart den er godkendt. Det sker normalt inden for få timer.</div>
+        @elseif($checkout->status==='awaiting_payment')
             @if(!$checkout->stripe_session_id && $walletPaymentAvailable)
                 <form method="POST" action="{{ route('store.cart.wallet.pay',$checkout->id) }}">
                     @csrf

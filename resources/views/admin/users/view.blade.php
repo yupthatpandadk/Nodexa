@@ -166,6 +166,32 @@
         </section>
 
         @php
+            $cgGroups = \Illuminate\Support\Facades\Schema::hasTable('nodexa_customer_groups') ? \Illuminate\Support\Facades\DB::table('nodexa_customer_groups')->orderBy('name')->get(['id', 'name', 'discount_percent']) : collect();
+            $cgCurrent = \Pterodactyl\Services\Nodexa\CustomerGroups::forUser($user->id);
+        @endphp
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-users"></i></span>
+                <div><h2>Kundegruppe</h2><p>{{ $cgCurrent ? $cgCurrent->name . ' · ' . rtrim(rtrim(number_format((float) $cgCurrent->discount_percent, 2, ',', ''), '0'), ',') . ' % rabat' : 'Ingen gruppe' }}</p></div>
+                <a href="{{ route('admin.customer-groups') }}" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost">Grupper</a>
+            </div>
+            <div class="nx-st-card-body">
+                @if($cgGroups->isEmpty())
+                    <div class="nx-st-empty"><i class="fa fa-users"></i>Opret en kundegruppe først.</div>
+                @else
+                <form method="POST" action="{{ route('admin.customer-groups.assign', $user->id) }}" style="display:flex;gap:8px;flex-wrap:wrap">
+                    @csrf
+                    <select name="group_id" aria-label="Kundegruppe" style="flex:1;min-width:160px">
+                        <option value="">Ingen gruppe</option>
+                        @foreach($cgGroups as $g)<option value="{{ $g->id }}" @selected($cgCurrent && (int) $cgCurrent->id === (int) $g->id)>{{ $g->name }} ({{ rtrim(rtrim(number_format((float) $g->discount_percent, 2, ',', ''), '0'), ',') }} %)</option>@endforeach
+                    </select>
+                    <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary" type="submit">Gem</button>
+                </form>
+                @endif
+            </div>
+        </section>
+
+        @php
             $mailLog = \Illuminate\Support\Facades\Schema::hasTable('nodexa_email_logs')
                 ? \Illuminate\Support\Facades\DB::table('nodexa_email_logs')->where('user_id', $user->id)->orderByDesc('sent_at')->orderByDesc('id')->limit(6)->get(['id', 'subject', 'category', 'sent_at'])
                 : collect();

@@ -18,7 +18,7 @@
     $user = Auth::user();
     $canManageOps = $user->root_admin || $user->hasPermission('operations.manage');
     $orderLabels = [
-        'awaiting_payment' => ['Afventer', 'warn'], 'paid' => ['Betalt', 'info'], 'processing' => ['Behandles', 'info'],
+        'awaiting_payment' => ['Afventer', 'warn'], 'review' => ['Gennemgås', 'warn'], 'paid' => ['Betalt', 'info'], 'processing' => ['Behandles', 'info'],
         'active' => ['Aktiv', 'good'], 'completed' => ['Gennemført', 'good'], 'provisioned' => ['Leveret', 'good'],
         'cancelled' => ['Annulleret', 'idle'], 'refunded' => ['Refunderet', 'idle'], 'failed' => ['Fejlet', 'bad'],
         'wallet_paid' => ['Betalt (Wallet)', 'good'], 'wallet_refunded' => ['Refunderet', 'idle'],

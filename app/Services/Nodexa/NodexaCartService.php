@@ -21,10 +21,14 @@ class NodexaCartService
     ) {
     }
 
-    public function resolve(array $cart, ?string $couponCode = null): array
+    public function resolve(array $cart, ?string $couponCode = null, ?int $userId = null): array
     {
         $items = [];
         $subtotalCents = 0;
+        $userId = $userId ?? (auth()->id() ? (int) auth()->id() : null);
+        $group = CustomerGroups::forUser($userId);
+        $groupPercent = CustomerGroups::discountPercent($userId);
+        $groupDiscountCents = 0;
 
         foreach ($cart as $key => $raw) {
             if (!is_array($raw) || empty($raw['type']) || empty($raw['product_id'])) {
@@ -108,6 +112,15 @@ class NodexaCartService
                 continue;
             }
 
+            // Customer group discount: a lower base price, also for later renewals.
+            if ($groupPercent > 0) {
+                $listCents = $this->moneyToCents($item['price']);
+                $cut = (int) round($listCents * $groupPercent / 100);
+                $groupDiscountCents += $cut;
+                $item['list_price'] = $listCents / 100;
+                $item['group_discount'] = $cut / 100;
+                $item['price'] = ($listCents - $cut) / 100;
+            }
             $originalCents = $this->moneyToCents($item['price']);
             $saleDiscountCents = $this->sale->discountCents($originalCents);
             $salePriceCents = max(0, $originalCents - $saleDiscountCents);
@@ -147,6 +160,8 @@ class NodexaCartService
             'currency' => 'DKK',
             'count' => count($items),
             'coupon' => $coupon,
+            'group_discount' => $groupDiscountCents / 100,
+            'group' => $group && $groupPercent > 0 ? ['name' => (string) $group->name, 'percent' => $groupPercent] : null,
             'global_sale' => $sale ? [
                 'percent' => (float) $sale->percent,
                 'duration_months' => (int) $sale->duration_months,
@@ -163,7 +178,7 @@ class NodexaCartService
 
     public function createCheckout(int $userId, array $cart, ?string $couponCode = null): int
     {
-        $resolved = $this->resolve($cart, $couponCode);
+        $resolved = $this->resolve($cart, $couponCode, $userId);
 
         if (trim((string) $couponCode) !== '' && !$resolved['coupon']) {
             throw new RuntimeException('Rabatkoden er ikke længere gyldig. Fjern den eller anvend en ny kode før betaling.');
@@ -209,6 +224,7 @@ class NodexaCartService
                 'coupon_value' => $resolved['coupon']['value'] ?? null,
                 'coupon_duration_months' => $resolved['coupon']['duration_months'] ?? null,
                 'global_sale_percent' => $resolved['global_sale']['percent'] ?? 0,
+                'group_discount' => $resolved['group_discount'],
                 'global_sale_discount' => $resolved['sale_discount'],
                 'global_sale_duration_months' => $resolved['global_sale']['duration_months'] ?? 0,
                 'subtotal' => $resolved['subtotal'],

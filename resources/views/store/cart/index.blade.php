@@ -75,7 +75,11 @@
         <aside class="card cartSummary">
             <div class="miniLabel">ORDER SUMMARY</div>
             <h2>{{ $summary['count'] }} {{ $summary['count']===1 ? 'vare' : 'varer' }}</h2>
-            <div class="summaryLine"><span>Normal månedspris</span><strong>{{ number_format((float)$summary['subtotal'],2,',','.') }} DKK</strong></div>
+            @if(!empty($summary['group']))
+            <div class="summaryLine"><span>Listepris</span><strong>{{ number_format((float)$summary['subtotal'] + (float)$summary['group_discount'],2,',','.') }} DKK</strong></div>
+            <div class="summaryLine"><span>{{ $summary['group']['name'] }} · {{ number_format($summary['group']['percent'],0,',','.') }}% fast rabat</span><strong class="discountText">-{{ number_format((float)$summary['group_discount'],2,',','.') }} DKK</strong></div>
+            @endif
+            <div class="summaryLine"><span>{{ !empty($summary['group']) ? 'Din månedspris' : 'Normal månedspris' }}</span><strong>{{ number_format((float)$summary['subtotal'],2,',','.') }} DKK</strong></div>
             @if($summary['global_sale'])
             <div class="summaryLine"><span>{{ $summary['global_sale']['label'] }} · {{ number_format($summary['global_sale']['percent'],0,',','.') }}%</span><strong class="discountText">-{{ number_format((float)$summary['sale_discount'],2,',','.') }} DKK</strong></div>
             @endif

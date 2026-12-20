@@ -408,6 +408,14 @@ Route::delete('/quotes/{quote}', [Admin\QuoteController::class, 'destroy'])->whe
 
 Route::get('/invoice-settings', [Admin\InvoiceSettingsController::class, 'index'])->name('admin.invoice-settings');
 Route::patch('/invoice-settings', [Admin\InvoiceSettingsController::class, 'update'])->name('admin.invoice-settings.update');
+Route::get('/customer-groups', [Admin\CustomerGroupController::class, 'index'])->name('admin.customer-groups');
+Route::post('/customer-groups', [Admin\CustomerGroupController::class, 'store'])->name('admin.customer-groups.store');
+Route::patch('/customer-groups/{group}', [Admin\CustomerGroupController::class, 'update'])->whereNumber('group')->name('admin.customer-groups.update');
+Route::delete('/customer-groups/{group}', [Admin\CustomerGroupController::class, 'destroy'])->whereNumber('group')->name('admin.customer-groups.delete');
+Route::post('/customer-groups/user/{user}', [Admin\CustomerGroupController::class, 'assign'])->whereNumber('user')->name('admin.customer-groups.assign');
+Route::get('/fraud', [Admin\CustomerGroupController::class, 'fraud'])->name('admin.fraud');
+Route::patch('/fraud', [Admin\CustomerGroupController::class, 'saveFraud'])->name('admin.fraud.update');
+Route::post('/fraud/{checkout}', [Admin\CustomerGroupController::class, 'review'])->whereNumber('checkout')->name('admin.fraud.review');
 Route::get('/accounting', [Admin\AccountingReportController::class, 'index'])->name('admin.accounting');
 Route::get('/accounting/export', [Admin\AccountingReportController::class, 'export'])->name('admin.accounting.export');
 Route::get('/credit-notes', [Admin\CreditNoteController::class, 'index'])->name('admin.credit-notes');

@@ -466,4 +466,50 @@ class BillingTest extends TestCase
         $T::reset('invoice_created');
         $this->assertTrue($T::enabled('invoice_created'));
     }
+
+    public function test_customer_group_discount_and_fraud_review(): void
+    {
+        $iron = (int) DB::table('nodexa_store_products')->where('name', 'Iron')->value('id');
+        $cart = $this->app->make(\Pterodactyl\Services\Nodexa\NodexaCartService::class);
+        $items = ['a' => ['type' => 'game_server', 'product_id' => $iron, 'configuration' => ['server_name' => 'Test']]];
+        $this->assertEquals(69.0, $cart->resolve($items, null, $this->userId)['total']);
+
+        $group = DB::table('nodexa_customer_groups')->insertGetId(['name' => 'Partner', 'discount_percent' => 10, 'color' => '#f97316', 'require_review' => true, 'created_at' => now(), 'updated_at' => now()]);
+        \Pterodactyl\Services\Nodexa\CustomerGroups::assign($this->userId, $group);
+        $summary = $cart->resolve($items, null, $this->userId);
+        $this->assertEquals(62.1, $summary['total']);
+        $this->assertEquals(6.9, $summary['group_discount']);
+        $this->assertSame('Partner', $summary['group']['name']);
+
+        $checkoutId = DB::table('nodexa_cart_checkouts')->insertGetId(['user_id' => $this->userId, 'number' => 'T-1', 'status' => 'awaiting_payment', 'subtotal' => 62.1, 'discount' => 0, 'total' => 62.1, 'currency' => 'DKK', 'created_at' => now(), 'updated_at' => now()]);
+        $fraud = $this->app->make(\Pterodactyl\Services\Nodexa\FraudCheckService::class);
+        // The group requires review even with the rules switched off.
+        $this->assertTrue($fraud->check($checkoutId, '10.0.0.1'));
+        $this->assertSame('review', DB::table('nodexa_cart_checkouts')->where('id', $checkoutId)->value('status'));
+        try {
+            $this->app->make(\Pterodactyl\Services\Nodexa\WalletService::class)->payCheckout($checkoutId, $this->userId);
+            $this->fail('An order under review must not be payable.');
+        } catch (RuntimeException) {
+        }
+        $fraud->approve($checkoutId, 1);
+        $this->assertSame('awaiting_payment', DB::table('nodexa_cart_checkouts')->where('id', $checkoutId)->value('status'));
+
+        // Rules: disposable mail and shared IP.
+        DB::table('nodexa_customer_groups')->where('id', $group)->update(['require_review' => false]);
+        \Pterodactyl\Services\Nodexa\CustomerGroups::flush();
+        \Pterodactyl\Services\Nodexa\FraudCheckService::save(['enabled' => true, 'new_account_amount' => 0, 'max_orders_day' => 0]);
+        DB::table('users')->where('id', $this->userId)->update(['email' => 'x@mailinator.com']);
+        $other = DB::table('nodexa_cart_checkouts')->insertGetId(['user_id' => 999, 'number' => 'T-2', 'status' => 'awaiting_payment', 'subtotal' => 1, 'discount' => 0, 'total' => 1, 'currency' => 'DKK', 'ip' => '10.0.0.9', 'created_at' => now(), 'updated_at' => now()]);
+        $second = DB::table('nodexa_cart_checkouts')->insertGetId(['user_id' => $this->userId, 'number' => 'T-3', 'status' => 'awaiting_payment', 'subtotal' => 69, 'discount' => 0, 'total' => 69, 'currency' => 'DKK', 'created_at' => now(), 'updated_at' => now()]);
+        $reasons = $fraud->reasons(DB::table('nodexa_cart_checkouts')->where('id', $second)->first(), '10.0.0.9');
+        $this->assertCount(2, $reasons);
+        $this->assertTrue($fraud->check($second, '10.0.0.9'));
+        $fraud->reject($second, 1);
+        $this->assertSame('cancelled', DB::table('nodexa_cart_checkouts')->where('id', $second)->value('status'));
+
+        // Trusted groups skip the check.
+        DB::table('nodexa_customer_groups')->where('id', $group)->update(['skip_fraud_check' => true]);
+        \Pterodactyl\Services\Nodexa\CustomerGroups::flush();
+        $this->assertSame([], $fraud->reasons(DB::table('nodexa_cart_checkouts')->where('id', $second)->first(), '10.0.0.9'));
+    }
 }

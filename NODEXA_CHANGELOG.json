@@ -1,6 +1,19 @@
 {
-  "latest": "1.51.0",
+  "latest": "1.52.0",
   "releases": [
+    {
+      "version": "1.52.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Kundegrupper og svindelkontrol",
+      "changes": [
+        "Kundegrupper med fast procentrabat på nye ordrer. Rabatten vises i kurven og gælder også fornyelserne.",
+        "Vælg en kundes gruppe på brugersiden i admin.",
+        "Svindelkontrol: engangs-e-mails, nye konti med store ordrer, mange ordrer på et døgn og delte IP-adresser.",
+        "Mistænkelige ordrer venter under Admin → Svindelkontrol og kan først betales, når de er godkendt.",
+        "Grupper kan kræve manuel godkendelse eller springe kontrollen over (betroede kunder)."
+      ]
+    },
     {
       "version": "1.51.0",
       "date": "2026-12-20",
