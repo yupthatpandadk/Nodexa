@@ -1,6 +1,18 @@
 {
-  "latest": "1.50.0",
+  "latest": "1.51.0",
   "releases": [
+    {
+      "version": "1.51.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Redigerbare mailskabeloner",
+      "changes": [
+        "Ny side Admin → Mail → Mailskabeloner med fakturamails, rykker, kvittering, tilbud, velkomstmail og server klar.",
+        "Ret emne og tekster med pladsholdere som {navn}, {fakturanummer} og {beløb}, og se en forhåndsvisning.",
+        "Hver mail kan slås fra. Velkomstmailen kan ikke, og aktiveringslinket kommer altid med.",
+        "Tomme felter bruger standardteksten, og \"Brug standardtekst\" nulstiller skabelonen."
+      ]
+    },
     {
       "version": "1.50.0",
       "date": "2026-12-20",

@@ -218,6 +218,13 @@
 
     {{-- Automatic --}}
     <div class="nx-st-panel" role="tabpanel" id="nx-panel-auto" aria-labelledby="nx-tab-auto" hidden>
+        <div class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-file-text-o"></i></span>
+                <div><h2>Mailskabeloner</h2><p>Ret teksterne i fakturamails, tilbud, velkomstmail og server klar.</p></div>
+                <a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.mail.templates') }}"><i class="fa fa-pencil"></i> Redigér skabeloner</a>
+            </div>
+        </div>
         <form method="POST" action="{{ route('admin.mail.vps-delivery') }}" class="nx-st-card" data-nx-dirty>
             @csrf
             <div class="nx-st-card-head">

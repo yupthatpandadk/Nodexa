@@ -434,4 +434,36 @@ class BillingTest extends TestCase
         $this->assertSame('cancelled', DB::table('nodexa_invoices')->where('id', $late)->value('status'));
         $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'subscription.terminated_unpaid')->exists());
     }
+
+    public function test_email_templates_override_texts_and_can_be_turned_off(): void
+    {
+        $T = \Pterodactyl\Services\Nodexa\EmailTemplates::class;
+        $T::save('invoice_created', ['enabled' => true, 'subject' => 'Hej {navn}, faktura {fakturanummer} på {beløb}', 'intro' => '', 'heading' => 'Ny faktura {fakturanummer}']);
+        // Unchanged default text is not stored.
+        $this->assertSame(['enabled', 'subject'], array_keys($T::stored('invoice_created')));
+        $texts = $T::render('invoice_created', ['navn' => 'Mikkel', 'fakturanummer' => 'NX-1', 'beløb' => '10,00 DKK']);
+        $this->assertSame('Hej Mikkel, faktura NX-1 på 10,00 DKK', $texts['subject']);
+        $this->assertStringContainsString('Der er oprettet en ny faktura', $texts['intro']);
+
+        // The activation link can not be removed from the welcome mail, and it can not be switched off.
+        $T::save('welcome', ['enabled' => false, 'body' => 'Hej {navn}']);
+        $this->assertTrue($T::enabled('welcome'));
+        $this->assertSame("Hej A\n\nLINK", $T::render('welcome', ['navn' => 'A', 'link_tekst' => 'LINK'])['body']);
+
+        $id = $this->invoice(10);
+        $mails = $this->app->make(\Pterodactyl\Services\Nodexa\InvoiceMailService::class);
+        $sent = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($e) use (&$sent) { $sent[] = $e->message->getSubject(); });
+        \Illuminate\Support\Facades\Mail::swap(new \Illuminate\Mail\MailManager($this->app));
+        config(['mail.default' => 'array']);
+        $mails->created($id);
+        $number = DB::table('nodexa_invoices')->where('id', $id)->value('number');
+        $this->assertSame(['Hej Mikkel Hansen, faktura ' . $number . ' på 10,00 DKK'], $sent);
+
+        $T::save('invoice_created', ['enabled' => false]);
+        $mails->created($id);
+        $this->assertCount(1, $sent);
+        $T::reset('invoice_created');
+        $this->assertTrue($T::enabled('invoice_created'));
+    }
 }

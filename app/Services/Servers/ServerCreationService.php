@@ -112,10 +112,18 @@ class ServerCreationService
                 $name = trim(($user->name_first ?? '') . ' ' . ($user->name_last ?? '')) ?: $user->username;
                 $address = $server->allocation ? ($server->allocation->ip_alias ?: $server->allocation->ip) . ':' . $server->allocation->port : 'Ikke tildelt';
                 $node = $server->node ? $server->node->name : 'Ukendt';
-                $body = "Hej {$name},\n\nDin gameserver er klar.\n\nServer: {$server->name}\nAdresse: {$address}\nNode: {$node}\nRAM: " . ($server->memory ? round($server->memory / 1024, 1) . ' GB' : 'Ubegrænset') . "\nDisk: " . ($server->disk ? round($server->disk / 1024, 1) . ' GB' : 'Ubegrænset') . "\nCPU: " . ($server->cpu ? $server->cpu . ' %' : 'Ubegrænset') . "\n\nÅbn serveren: " . url('/server/' . $server->uuidShort) . "\n\nGod fornøjelse!\n" . \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company');
+                $texts = \Pterodactyl\Services\Nodexa\EmailTemplates::render('server_ready', [
+                    'navn' => $name, 'server' => $server->name, 'adresse' => $address, 'node' => $node,
+                    'ram' => $server->memory ? round($server->memory / 1024, 1) . ' GB' : 'Ubegrænset',
+                    'disk' => $server->disk ? round($server->disk / 1024, 1) . ' GB' : 'Ubegrænset',
+                    'cpu' => $server->cpu ? $server->cpu . ' %' : 'Ubegrænset',
+                    'link' => url('/server/' . $server->uuidShort),
+                ]);
+                $body = $texts['body'];
+                $subject = $texts['subject'];
 
-                Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user, $server) {
-                    $mail->to($user->email)->subject('Din server er klar: ' . $server->name);
+                if (\Pterodactyl\Services\Nodexa\EmailTemplates::enabled('server_ready')) Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user, $subject) {
+                    $mail->to($user->email)->subject($subject);
                     \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'services');
                 });
             }
