@@ -110,15 +110,7 @@ class ServerCreationService
             $user = $server->user;
             if ($user) {
                 $name = trim(($user->name_first ?? '') . ' ' . ($user->name_last ?? '')) ?: $user->username;
-                $address = $server->allocation ? ($server->allocation->ip_alias ?: $server->allocation->ip) . ':' . $server->allocation->port : 'Ikke tildelt';
-                $node = $server->node ? $server->node->name : 'Ukendt';
-                $texts = \Pterodactyl\Services\Nodexa\EmailTemplates::render('server_ready', [
-                    'navn' => $name, 'server' => $server->name, 'adresse' => $address, 'node' => $node,
-                    'ram' => $server->memory ? round($server->memory / 1024, 1) . ' GB' : 'Ubegrænset',
-                    'disk' => $server->disk ? round($server->disk / 1024, 1) . ' GB' : 'Ubegrænset',
-                    'cpu' => $server->cpu ? $server->cpu . ' %' : 'Ubegrænset',
-                    'link' => url('/server/' . $server->uuidShort),
-                ]);
+                $texts = \Pterodactyl\Services\Nodexa\EmailTemplates::render('server_ready', \Pterodactyl\Services\Nodexa\EmailTemplates::serverVars($server) + ['navn' => $name], (int) $user->id);
                 $body = $texts['body'];
                 $subject = $texts['subject'];
 

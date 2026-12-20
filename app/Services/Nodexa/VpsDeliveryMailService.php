@@ -39,7 +39,7 @@ final class VpsDeliveryMailService
     {
         try {
             $preferences = $this->preferences();
-            if (!$manual && !$preferences['enabled']) {
+            if (!$manual && (!$preferences['enabled'] || !EmailTemplates::enabled('vps_ready'))) {
                 return false;
             }
 
@@ -107,8 +107,12 @@ final class VpsDeliveryMailService
             $panel = rtrim((string) config('app.url'), '/') . '/client/vps/' . $serviceId;
             $logo = app(LogoService::class)->url();
             $logoUrl = $logo ? rtrim((string) config('app.url'), '/') . $logo : null;
-            $subject = 'Din VPS #' . $serviceId . ' er klar';
+            $texts = EmailTemplates::render('vps_ready', [
+                'vps_id' => (string) $serviceId, 'hostname' => (string) $service->hostname, 'os' => $os ?: 'Se kontrolpanelet', 'link' => $panel,
+            ], $userId);
+            $subject = $texts['subject'];
             Mail::mailer('smtp')->send('emails.nodexa-vps-ready', [
+                'texts' => $texts,
                 'name' => $name,
                 'brand' => $brand,
                 'serviceId' => $serviceId,

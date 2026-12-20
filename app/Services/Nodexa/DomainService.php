@@ -209,6 +209,13 @@ class DomainService
         DB::table('nodexa_domains')->where('id', $domainId)->update($values);
         $this->events->audit($adminId, 'domains', 'domain.registrar_done', $d->domain . ': ' . $d->action_required . ' udført hos registraren', 'domain', $domainId);
         if ($d->action_required !== 'renew') {
+            $expires = DB::table('nodexa_domains')->where('id', $domainId)->value('expires_at');
+            EmailTemplates::sendMessage('domain_registered', (int) $d->user_id, [
+                'domæne' => (string) $d->domain,
+                'udløber' => $expires ? \Carbon\Carbon::parse($expires)->locale('da')->isoFormat('D. MMMM YYYY') : '',
+                'handling' => $d->action_required === 'transfer' ? 'flyttet til os' : 'registreret',
+                'link' => url('/client/domains'),
+            ], 'services');
             $this->events->notify((int) $d->user_id, 'Dit domæne er klar', $d->domain . ' er nu ' . ($d->action_required === 'transfer' ? 'flyttet til os' : 'registreret') . '.', 'services', '/client/domains');
         }
     }
@@ -255,6 +262,11 @@ class DomainService
             if ($d->renewal_invoice_id) {
                 DB::table('nodexa_invoices')->where('id', $d->renewal_invoice_id)->whereIn('status', ['unpaid', 'overdue'])->update(['status' => 'cancelled', 'updated_at' => now()]);
             }
+            EmailTemplates::sendMessage('domain_expired', (int) $d->user_id, [
+                'domæne' => (string) $d->domain,
+                'udløber' => \Carbon\Carbon::parse($d->expires_at)->locale('da')->isoFormat('D. MMMM YYYY'),
+                'link' => url('/client/domains'),
+            ], 'services');
             $this->events->notify((int) $d->user_id, 'Domænet er udløbet', $d->domain . ' er udløbet. Kontakt support, hvis du vil have det tilbage.', 'warning', '/client/domains');
         }
 

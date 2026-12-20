@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="dark">
     <meta name="supported-color-schemes" content="dark">
-    <title>Din VPS #{{ $serviceId }} er klar</title>
+    <title>{{ $texts['subject'] ?? 'Din VPS #' . $serviceId . ' er klar' }}</title>
     <style>
         @media only screen and (max-width: 480px) {
             .vps-outer { padding: 8px !important; }
@@ -36,9 +36,9 @@
     </td></tr>
     <tr><td class="vps-section" style="padding:24px 24px 4px;">
         <span style="display:inline-block;background-color:#123a34;color:#a7f3d0;border:1px solid #23594b;border-radius:6px;padding:5px 10px;font-size:11px;line-height:16px;font-weight:700;letter-spacing:.5px;">&#10003; OPRETTET</span>
-        <h1 class="vps-heading" style="margin:14px 0 10px;font-size:28px;line-height:35px;letter-spacing:-.4px;color:#f8fafc;font-weight:700;">Din VPS #{{ $serviceId }} er klar</h1>
+        <h1 class="vps-heading" style="margin:14px 0 10px;font-size:28px;line-height:35px;letter-spacing:-.4px;color:#f8fafc;font-weight:700;">{{ $texts['heading'] ?? 'Din VPS #' . $serviceId . ' er klar' }}</h1>
         <p style="margin:0 0 8px;font-size:15px;line-height:23px;color:#e2e8f0;">Hej {{ $name }},</p>
-        <p style="margin:0 0 18px;font-size:15px;line-height:23px;color:#b7c5d9;">Din VPS er oprettet. Her finder du dine server- og loginoplysninger.</p>
+        <p style="margin:0 0 18px;font-size:15px;line-height:23px;color:#b7c5d9;">{!! nl2br(e($texts['intro'] ?? 'Din VPS er oprettet. Her finder du dine server- og loginoplysninger.')) !!}</p>
     </td></tr>
     <tr><td class="vps-section" style="padding:0 24px 16px;">
         <div style="margin:0 0 9px;color:#a4b7d3;font-size:11px;font-weight:700;line-height:16px;letter-spacing:1px;">SERVEROPLYSNINGER</div>
@@ -89,7 +89,7 @@
     <tr><td class="vps-section" style="padding:0 24px 24px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
             <tr><td align="center" bgcolor="#315fc7" style="background-color:#315fc7;border-radius:8px;mso-padding-alt:15px 12px;">
-                <a href="{{ $panel }}" style="display:block;padding:15px 12px;color:#ffffff;font-size:15px;font-weight:700;line-height:22px;text-align:center;text-decoration:none;border-radius:8px;mso-padding-alt:0;">Åbn VPS Control Panel &#8594;</a>
+                <a href="{{ $panel }}" style="display:block;padding:15px 12px;color:#ffffff;font-size:15px;font-weight:700;line-height:22px;text-align:center;text-decoration:none;border-radius:8px;mso-padding-alt:0;">{{ $texts['button'] ?? 'Åbn VPS Control Panel' }} &#8594;</a>
             </td></tr>
         </table>
         <p style="margin:12px 0 0;color:#a4b7d3;font-size:12px;line-height:18px;text-align:center;">Administrér din VPS og dine loginoplysninger.</p>

@@ -80,7 +80,19 @@ class MailTemplateController extends Controller
         $texts = EmailTemplates::render($key, $sample);
         try {
             if ($template['layout'] === 'message') {
-                return view('emails.nodexa-message', ['recipient' => $sample['navn'], 'body' => $texts['body']])->render();
+                $body = $texts['body'];
+                if (str_starts_with($key, 'ticket_')) {
+                    $body = 'Hej ' . $sample['fornavn'] . ",\n\n" . $body . "\n\n" . url('/client/tickets/1') . "\n\nDu kan svare direkte på denne mail.";
+                }
+
+                return view('emails.nodexa-message', ['recipient' => $sample['navn'], 'body' => $body])->render();
+            }
+            if ($template['layout'] === 'vps') {
+                return view('emails.nodexa-vps-ready', [
+                    'texts' => $texts, 'name' => $sample['navn'], 'brand' => \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company'),
+                    'serviceId' => $sample['vps_id'], 'hostname' => $sample['hostname'], 'os' => $sample['os'], 'osUser' => 'root',
+                    'password' => '••••••••••••', 'panel' => '#', 'logoUrl' => null,
+                ])->render();
             }
             $mail = [
                 'subject' => $texts['subject'],

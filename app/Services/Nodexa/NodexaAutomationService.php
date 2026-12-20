@@ -616,6 +616,10 @@ class NodexaAutomationService
                 DB::table('nodexa_invoices')->where('id', $invoice->id)->where('status', 'overdue')->update(['status' => 'cancelled', 'updated_at' => now()]);
             });
             $terminated++;
+            EmailTemplates::sendMessage('service_closed', (int) $invoice->user_id, [
+                'service' => $this->serviceName($subscription),
+                'fakturanummer' => (string) $invoice->number,
+            ], 'services');
             $this->events->notify((int) $invoice->user_id, 'Servicen er lukket',
                 'Abonnement #' . $subscription->id . ' er lukket, fordi faktura ' . $invoice->number . ' ikke blev betalt. Kontakt support, hvis du vil have den tilbage.',
                 'warning', '/client/billing');
@@ -624,6 +628,18 @@ class NodexaAutomationService
         if ($terminated > 0) {
             $this->cancellations->processDue();
         }
+    }
+
+    private function serviceName(object $subscription): string
+    {
+        if ($subscription->server_id) {
+            $name = DB::table('servers')->where('id', $subscription->server_id)->value('name');
+            if ($name) {
+                return (string) $name;
+            }
+        }
+
+        return (string) ($subscription->description ?: (['flax_vps' => 'Din VPS', 'cfx_eup' => 'Din EUP-licens'][$subscription->service_type ?? ''] ?? 'Din service #' . $subscription->id));
     }
 
     private function overdueText(): string
@@ -645,6 +661,15 @@ class NodexaAutomationService
         $subscription = $invoice->subscription_id
             ? DB::table('nodexa_subscriptions')->where('id', $invoice->subscription_id)->first()
             : null;
+
+        if ($subscription && in_array($subscription->status, ['active', 'past_due', 'cancel_pending', 'pending'], true)) {
+            EmailTemplates::sendMessage('service_suspended', (int) $invoice->user_id, [
+                'service' => $this->serviceName($subscription),
+                'fakturanummer' => (string) $invoice->number,
+                'beløb' => number_format((float) $invoice->total, 2, ',', '.') . ' ' . ($invoice->currency ?: 'DKK'),
+                'link' => url('/client/invoices/' . $invoice->id),
+            ], 'services');
+        }
 
         if ($subscription?->server_id) {
             $server = Server::query()->find($subscription->server_id);

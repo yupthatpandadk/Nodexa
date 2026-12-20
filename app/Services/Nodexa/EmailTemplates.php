@@ -21,12 +21,22 @@ final class EmailTemplates
     public const FIELDS = [
         'billing' => ['subject' => 'Emne', 'heading' => 'Overskrift', 'intro' => 'Indledning', 'outro' => 'Afslutning', 'button' => 'Knaptekst'],
         'message' => ['subject' => 'Emne', 'body' => 'Tekst'],
+        'vps' => ['subject' => 'Emne', 'heading' => 'Overskrift', 'intro' => 'Indledning', 'button' => 'Knaptekst'],
     ];
 
-    private const BILLING_VARS = ['navn' => 'Kundens navn', 'firma' => 'Dit firmanavn', 'fakturanummer' => 'Fakturanummer', 'beløb' => 'Beløb med valuta', 'forfaldsdato' => 'Forfaldsdato', 'link' => 'Link til fakturaen'];
+    /** Placeholders every mail has. */
+    public const COMMON_VARS = ['navn' => 'Kundens fulde navn', 'fornavn' => 'Kundens fornavn', 'email' => 'Kundens e-mail', 'firma' => 'Dit firmanavn', 'kundeområde' => 'Link til kundeområdet', 'support' => 'Link til at oprette en ticket'];
+
+    private const BILLING_VARS = ['fakturanummer' => 'Fakturanummer', 'beløb' => 'Beløb med valuta', 'fakturadato' => 'Fakturadato', 'forfaldsdato' => 'Forfaldsdato', 'betalingsmetode' => 'Betalingsmetode (når den er betalt)', 'rykkergebyr' => 'Rykkergebyr på fakturaen', 'dage_forfalden' => 'Antal dage over forfald', 'services' => 'De services fakturaen dækker', 'link' => 'Link til fakturaen'];
+
+    /** Templates with the common placeholders added. */
+    public static function all(): array
+    {
+        return array_map(fn ($t) => ['vars' => self::COMMON_VARS + $t['vars']] + $t, self::templates());
+    }
 
     /** @return array<string, array{label: string, group: string, layout: string, description: string, vars: array<string, string>, required?: list<string>, defaults: array<string, string>}> */
-    public static function all(): array
+    private static function templates(): array
     {
         return [
             'invoice_created' => [
@@ -80,7 +90,7 @@ final class EmailTemplates
             'quote' => [
                 'label' => 'Nyt tilbud', 'group' => 'Tilbud', 'layout' => 'billing',
                 'description' => 'Sendes, når du sender et tilbud. Tom indledning og afslutning bruger den automatiske tekst, der forklarer opgraderinger og fornyelse.',
-                'vars' => ['navn' => 'Kundens navn', 'firma' => 'Dit firmanavn', 'tilbudsnummer' => 'Tilbudsnummer', 'emne' => 'Tilbuddets emne', 'beløb' => 'Pris med valuta', 'gyldig_til' => 'Gælder til', 'link' => 'Link til tilbuddet'],
+                'vars' => ['tilbudsnummer' => 'Tilbudsnummer', 'emne' => 'Tilbuddets emne', 'beløb' => 'Pris med valuta', 'betales_nu' => 'Beløbet der betales nu (forholdsmæssigt ved opgraderinger)', 'derefter' => 'Den faste pris bagefter, fx 149,00 DKK/md.', 'gyldig_til' => 'Gælder til', 'link' => 'Link til tilbuddet'],
                 'defaults' => [
                     'subject' => 'Tilbud {tilbudsnummer}: {emne}',
                     'heading' => '{emne}',
@@ -92,7 +102,7 @@ final class EmailTemplates
             'welcome' => [
                 'label' => 'Velkomstmail', 'group' => 'Konto', 'layout' => 'message',
                 'description' => 'Sendes, når en konto oprettes. {link_tekst} er linket til at aktivere kontoen og kommer altid med.',
-                'vars' => ['navn' => 'Kundens navn', 'firma' => 'Dit firmanavn', 'brugernavn' => 'Brugernavn', 'email' => 'E-mail', 'link_tekst' => 'Aktiverings- eller login-link med tekst'],
+                'vars' => ['brugernavn' => 'Brugernavn', 'link_tekst' => 'Aktiverings- eller login-link med tekst'],
                 'required' => ['link_tekst'],
                 'locked' => true,
                 'defaults' => [
@@ -103,10 +113,94 @@ final class EmailTemplates
             'server_ready' => [
                 'label' => 'Server klar', 'group' => 'Services', 'layout' => 'message',
                 'description' => 'Sendes, når en gameserver er oprettet.',
-                'vars' => ['navn' => 'Kundens navn', 'firma' => 'Dit firmanavn', 'server' => 'Servernavn', 'adresse' => 'IP og port', 'node' => 'Node', 'ram' => 'RAM', 'disk' => 'Disk', 'cpu' => 'CPU', 'link' => 'Link til serveren'],
+                'vars' => ['server' => 'Servernavn', 'spil' => 'Spil / servertype', 'pakke' => 'Pakken, fx Stone', 'adresse' => 'IP og port', 'ip' => 'IP-adresse', 'port' => 'Port', 'node' => 'Node', 'ram' => 'RAM', 'disk' => 'Disk', 'cpu' => 'CPU', 'sftp' => 'SFTP-adresse og brugernavn', 'link' => 'Link til serveren'],
                 'defaults' => [
                     'subject' => 'Din server er klar: {server}',
                     'body' => "Hej {navn},\n\nDin gameserver er klar.\n\nServer: {server}\nAdresse: {adresse}\nNode: {node}\nRAM: {ram}\nDisk: {disk}\nCPU: {cpu}\n\nÅbn serveren: {link}\n\nGod fornøjelse!\n{firma}",
+                ],
+            ],
+            'vps_ready' => [
+                'label' => 'VPS klar', 'group' => 'Services', 'layout' => 'vps',
+                'description' => 'Sendes, når en VPS er leveret. Serveroplysninger og eventuelt login står altid i mailen.',
+                'vars' => ['vps_id' => 'VPS-nummer', 'hostname' => 'Hostname', 'os' => 'Styresystem', 'link' => 'Link til VPS-panelet'],
+                'defaults' => [
+                    'subject' => 'Din VPS #{vps_id} er klar',
+                    'heading' => 'Din VPS #{vps_id} er klar',
+                    'intro' => 'Din VPS er oprettet. Her finder du dine server- og loginoplysninger.',
+                    'button' => 'Åbn VPS Control Panel',
+                ],
+            ],
+            'service_suspended' => [
+                'label' => 'Service suspenderet', 'group' => 'Services', 'layout' => 'message',
+                'description' => 'Sendes, når en service suspenderes på grund af en ubetalt faktura.',
+                'vars' => ['service' => 'Servicens navn', 'fakturanummer' => 'Fakturanummer', 'beløb' => 'Beløb', 'link' => 'Link til fakturaen'],
+                'defaults' => [
+                    'subject' => '{service} er suspenderet',
+                    'body' => "Hej {navn},\n\n{service} er suspenderet, fordi faktura {fakturanummer} på {beløb} ikke er betalt.\n\nBetal fakturaen her, så starter vi servicen igen med det samme:\n{link}\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
+            'service_closed' => [
+                'label' => 'Service lukket', 'group' => 'Services', 'layout' => 'message',
+                'description' => 'Sendes, når en service lukkes automatisk for manglende betaling (se Rykkere og lukning).',
+                'vars' => ['service' => 'Servicens navn', 'fakturanummer' => 'Fakturanummer'],
+                'defaults' => [
+                    'subject' => '{service} er lukket',
+                    'body' => "Hej {navn},\n\n{service} er lukket, fordi faktura {fakturanummer} ikke blev betalt.\n\nVil du have den tilbage, så skriv til os:\n{support}\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
+            'credit_note' => [
+                'label' => 'Kreditnota', 'group' => 'Fakturaer', 'layout' => 'message',
+                'description' => 'Sendes, når du udsteder en kreditnota.',
+                'vars' => ['kreditnota' => 'Kreditnotanummer', 'fakturanummer' => 'Den krediterede faktura', 'beløb' => 'Beløb', 'refundering' => 'Hvordan pengene kommer tilbage', 'årsag' => 'Årsag', 'link' => 'Link til fakturaen'],
+                'defaults' => [
+                    'subject' => 'Kreditnota {kreditnota}',
+                    'body' => "Hej {navn},\n\nDu har fået en kreditnota på {beløb} for faktura {fakturanummer}.\n\nRefundering: {refundering}\n\nDu kan se og hente kreditnotaen her:\n{link}\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
+            'domain_registered' => [
+                'label' => 'Domæne klar', 'group' => 'Domæner', 'layout' => 'message',
+                'description' => 'Sendes, når et domæne er registreret eller flyttet.',
+                'vars' => ['domæne' => 'Domænet', 'udløber' => 'Udløbsdato', 'handling' => '"registreret" eller "flyttet til os"', 'link' => 'Link til domæner'],
+                'defaults' => [
+                    'subject' => '{domæne} er klar',
+                    'body' => "Hej {navn},\n\n{domæne} er nu {handling}. Det udløber {udløber}, og vi sender en faktura på fornyelsen 30 dage før.\n\nSe dine domæner her:\n{link}\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
+            'domain_expired' => [
+                'label' => 'Domæne udløbet', 'group' => 'Domæner', 'layout' => 'message',
+                'description' => 'Sendes, når et domæne udløber uden at være fornyet.',
+                'vars' => ['domæne' => 'Domænet', 'udløber' => 'Udløbsdato', 'link' => 'Link til domæner'],
+                'defaults' => [
+                    'subject' => '{domæne} er udløbet',
+                    'body' => "Hej {navn},\n\n{domæne} udløb {udløber} og er ikke fornyet.\n\nVil du beholde domænet, så skriv til os hurtigst muligt:\n{support}\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
+            'ticket_created' => [
+                'label' => 'Ticket modtaget', 'group' => 'Support', 'layout' => 'message',
+                'description' => 'Sendes, når kunden opretter en ticket. "Hej {fornavn}", link og svarlinje sættes automatisk på.',
+                'vars' => ['ticketnummer' => 'Ticketnummer', 'emne' => 'Ticketens emne'],
+                'defaults' => [
+                    'subject' => '[{ticketnummer}] Vi har modtaget din ticket',
+                    'body' => "Tak for din henvendelse. Vi har modtaget din ticket og svarer så hurtigt som muligt.\n\nTicket: {ticketnummer}\nEmne: {emne}",
+                ],
+            ],
+            'ticket_reply' => [
+                'label' => 'Svar på ticket', 'group' => 'Support', 'layout' => 'message',
+                'description' => 'Sendes, når I svarer på en ticket. {besked} er jeres svar og kommer altid med.',
+                'vars' => ['ticketnummer' => 'Ticketnummer', 'emne' => 'Ticketens emne', 'besked' => 'Jeres svar'],
+                'required' => ['besked'],
+                'defaults' => [
+                    'subject' => '[{ticketnummer}] Nyt svar fra {firma} Support',
+                    'body' => "Der er et nyt svar på din ticket \"{emne}\":\n\n{besked}",
+                ],
+            ],
+            'ticket_closed' => [
+                'label' => 'Ticket lukket', 'group' => 'Support', 'layout' => 'message',
+                'description' => 'Sendes, når en ticket lukkes.',
+                'vars' => ['ticketnummer' => 'Ticketnummer', 'emne' => 'Ticketens emne'],
+                'defaults' => [
+                    'subject' => '[{ticketnummer}] Din ticket er lukket',
+                    'body' => "Din ticket {ticketnummer} · {emne} er nu lukket.\n\nHvordan var din oplevelse? Åbn ticketen, og giv os en bedømmelse fra 1 til 5.",
                 ],
             ],
         ];
@@ -164,11 +258,11 @@ final class EmailTemplates
      * @param array<string, scalar|null> $vars
      * @return array<string, string|null>
      */
-    public static function render(string $key, array $vars): array
+    public static function render(string $key, array $vars, ?int $userId = null): array
     {
         $template = self::all()[$key];
         $stored = self::stored($key);
-        $vars += ['firma' => InvoiceSettings::get('company')];
+        $vars += self::userVars($userId) + ['firma' => InvoiceSettings::get('company'), 'kundeområde' => url('/client'), 'support' => url('/client/tickets/create')];
         $map = [];
         foreach ($vars as $name => $value) {
             $map['{' . $name . '}'] = (string) $value;
@@ -196,11 +290,94 @@ final class EmailTemplates
         return $out;
     }
 
+    /** {navn}, {fornavn} and {email} for a customer. */
+    public static function userVars(?int $userId): array
+    {
+        if (!$userId) {
+            return [];
+        }
+        $u = DB::table('users')->where('id', $userId)->first(['username', 'email', 'name_first', 'name_last']);
+        if (!$u) {
+            return [];
+        }
+
+        return [
+            'navn' => trim(($u->name_first ?? '') . ' ' . ($u->name_last ?? '')) ?: (string) $u->username,
+            'fornavn' => trim((string) ($u->name_first ?? '')) ?: (string) $u->username,
+            'email' => (string) $u->email,
+        ];
+    }
+
+    /** Placeholders for a game server (server ready mails). */
+    public static function serverVars(\Pterodactyl\Models\Server $server): array
+    {
+        $server->loadMissing(['allocation', 'node', 'egg', 'user']);
+        $ip = $server->allocation ? ($server->allocation->ip_alias ?: $server->allocation->ip) : '';
+        $port = $server->allocation ? (string) $server->allocation->port : '';
+        $product = null;
+        try {
+            $productId = DB::table('nodexa_store_orders')->where('server_id', $server->id)->orderByDesc('id')->value('product_id');
+            $product = $productId ? DB::table('nodexa_store_products')->where('id', $productId)->value('name') : null;
+        } catch (\Throwable) {
+        }
+        $sftp = $server->node && $server->user
+            ? 'sftp://' . $server->node->fqdn . ':' . $server->node->daemonSFTP . ' · brugernavn ' . $server->user->username . '.' . $server->uuidShort
+            : '';
+
+        return [
+            'server' => $server->name,
+            'spil' => $server->egg->name ?? '',
+            'pakke' => (string) ($product ?? ''),
+            'adresse' => $ip !== '' ? $ip . ':' . $port : 'Ikke tildelt',
+            'ip' => $ip, 'port' => $port,
+            'node' => $server->node ? $server->node->name : 'Ukendt',
+            'ram' => $server->memory ? round($server->memory / 1024, 1) . ' GB' : 'Ubegrænset',
+            'disk' => $server->disk ? round($server->disk / 1024, 1) . ' GB' : 'Ubegrænset',
+            'cpu' => $server->cpu ? $server->cpu . ' %' : 'Ubegrænset',
+            'sftp' => $sftp,
+            'link' => url('/server/' . $server->uuidShort),
+        ];
+    }
+
+    /**
+     * Sends a plain-text template mail to a customer. Returns false when the
+     * mail is switched off or the customer has no valid address.
+     */
+    public static function sendMessage(string $key, int $userId, array $vars, string $category = 'billing'): bool
+    {
+        if (!self::enabled($key)) {
+            return false;
+        }
+        $user = DB::table('users')->where('id', $userId)->first(['email', 'username', 'name_first', 'name_last']);
+        if (!$user || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $texts = self::render($key, $vars, $userId);
+        try {
+            \Illuminate\Support\Facades\Mail::send('emails.nodexa-message', ['recipient' => self::userVars($userId)['navn'] ?? $user->username, 'body' => $texts['body']], function ($mail) use ($user, $texts, $category) {
+                $mail->to($user->email)->subject($texts['subject']);
+                CustomerMail::tag($mail, $category);
+            });
+
+            return true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Template mail failed', ['template' => $key, 'user_id' => $userId, 'exception' => get_class($e)]);
+
+            return false;
+        }
+    }
+
     /** Example values for the preview in admin. */
     public static function sample(string $key): array
     {
         return [
-            'navn' => 'Mikkel Hansen', 'fakturanummer' => 'NX-202612-ABC123', 'beløb' => '149,00 DKK', 'forfaldsdato' => '27. december 2026',
+            'navn' => 'Mikkel Hansen', 'fornavn' => 'Mikkel', 'kundeområde' => url('/client'), 'support' => url('/client/tickets/create'),
+            'fakturadato' => '20. december 2026', 'betalingsmetode' => 'Kort', 'rykkergebyr' => '100,00 DKK', 'dage_forfalden' => '12', 'services' => 'Survival SMP',
+            'betales_nu' => '62,10 DKK', 'derefter' => '149,00 DKK/md.', 'spil' => 'Paper', 'pakke' => 'Stone', 'ip' => '185.0.0.10', 'port' => '25565',
+            'sftp' => 'sftp://dk-01.nordicnode.org:2022 · brugernavn mikkel.1a2b3c4d', 'vps_id' => '42', 'hostname' => 'vps42.nordicnode.org', 'os' => 'Ubuntu 24.04',
+            'service' => 'Survival SMP', 'kreditnota' => 'CN-202612-AB12CD34', 'refundering' => 'Kredit på kontoen', 'årsag' => 'Nedetid',
+            'domæne' => 'mitfirma.dk', 'udløber' => '20. december 2027', 'handling' => 'registreret', 'ticketnummer' => 'NX-4IAA0I', 'besked' => "Hej Mikkel,\n\nServeren er genstartet og kører igen.",
+            'fakturanummer' => 'NX-202612-ABC123', 'beløb' => '149,00 DKK', 'forfaldsdato' => '27. december 2026',
             'betalt_dato' => '20. december 2026', 'link' => url('/client'), 'tilbudsnummer' => 'NX-Q-1042', 'emne' => 'Opgradering til 16 GB RAM',
             'gyldig_til' => '3. januar 2027', 'brugernavn' => 'mikkel', 'email' => 'mikkel@example.com',
             'link_tekst' => "Aktivér din konto og opret din adgangskode her:\n" . url('/auth/password/reset/…'),

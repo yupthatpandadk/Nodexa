@@ -119,6 +119,14 @@ class CreditNoteService
         $note = DB::table('nodexa_credit_notes')->where('id', $noteId)->first();
         $this->events->audit($adminId, 'billing', 'credit_note.issued', 'Kreditnota ' . $note->number . ' på ' . number_format($total, 2, ',', '.') . ' ' . $note->currency . ' for faktura ' . $invoice->number, 'credit_note', $noteId, ['invoice_id' => $invoice->id, 'method' => $method]);
         $this->refund($note, $invoice);
+        EmailTemplates::sendMessage('credit_note', (int) $invoice->user_id, [
+            'kreditnota' => (string) $note->number,
+            'fakturanummer' => (string) $invoice->number,
+            'beløb' => number_format($total, 2, ',', '.') . ' ' . $note->currency,
+            'refundering' => ['wallet' => 'Lagt på din kredit hos os', 'stripe' => 'Sendt tilbage til din betalingsmetode. Det tager typisk 5–10 dage.', 'bank_transfer' => 'Vi overfører beløbet til din bankkonto.', 'none' => 'Ingen (rettelse af fakturaen)'][$method] ?? $method,
+            'årsag' => (string) ($reason ?? ''),
+            'link' => url('/client/invoices/' . $invoice->id),
+        ]);
         $this->events->notify((int) $invoice->user_id, 'Kreditnota ' . $note->number, 'Du har fået en kreditnota på ' . number_format($total, 2, ',', '.') . ' ' . $note->currency . ' for faktura ' . $invoice->number . '.', 'billing', '/client/invoices/' . $invoice->id);
 
         return $noteId;

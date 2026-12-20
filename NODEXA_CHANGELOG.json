@@ -1,6 +1,19 @@
 {
-  "latest": "1.54.0",
+  "latest": "1.55.0",
   "releases": [
+    {
+      "version": "1.55.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Flere pladsholdere og mailskabeloner",
+      "changes": [
+        "Alle mails har nu {fornavn}, {email}, {kundeområde} og {support}.",
+        "Fakturamails: {fakturadato}, {betalingsmetode}, {rykkergebyr}, {dage_forfalden} og {services}. Tilbud: {betales_nu} og {derefter}.",
+        "Server klar: {spil}, {pakke}, {ip}, {port} og {sftp}.",
+        "Nye skabeloner: VPS klar, service suspenderet, service lukket, kreditnota, domæne klar, domæne udløbet og de tre ticketmails.",
+        "Kunderne får nu også en mail ved kreditnotaer, suspendering, lukning og domæner."
+      ]
+    },
     {
       "version": "1.54.0",
       "date": "2026-12-20",
