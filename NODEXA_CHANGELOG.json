@@ -1,6 +1,17 @@
 {
-  "latest": "1.52.0",
+  "latest": "1.53.0",
   "releases": [
+    {
+      "version": "1.53.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Valutaer",
+      "changes": [
+        "Ny side Admin → Valutaer: tilføj fx EUR, SEK og NOK. Kurserne hentes dagligt fra Den Europæiske Centralbank eller sættes manuelt.",
+        "Kunderne kan vælge at se priser i deres egen valuta i kurven, ved checkout og på produkterne. De betaler stadig i DKK.",
+        "Tilbud på engangsbeløb kan laves i en anden valuta. Fakturaen og Stripe-betalingen bliver i den valuta."
+      ]
+    },
     {
       "version": "1.52.0",
       "date": "2026-12-20",

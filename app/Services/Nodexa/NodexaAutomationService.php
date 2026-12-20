@@ -38,6 +38,7 @@ class NodexaAutomationService
         }
         $quotes = Schema::hasTable('nodexa_quotes') ? app(QuoteService::class)->expire() : 0;
         $this->pruneEmailLog();
+        Currencies::dailyUpdate();
 
         return compact('health', 'backups', 'billing', 'flax', 'cancelled', 'quotes');
     }

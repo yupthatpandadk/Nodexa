@@ -221,8 +221,9 @@
                         <span>Til betaling nu</span>
                         <small>@if($summary['global_sale'] || $summary['coupon']) Normalpris efter rabatperioder: {{ number_format((float)$summary['subtotal'],2,',','.') }} DKK/md @else {{ $summary['count'] }} {{ $summary['count'] === 1 ? 'service' : 'services' }} @endif</small>
                     </div>
-                    <strong>{{ number_format((float)$summary['total'],2,',','.') }} <small>DKK</small></strong>
+                    <strong>{{ number_format((float)$summary['total'],2,',','.') }} <small>DKK</small>@if($nxA = \Pterodactyl\Services\Nodexa\Currencies::approx((float) $summary['total']))<small style="display:block;font-size:10px;color:#7f97b2;font-weight:600">{{ $nxA }}</small>@endif</strong>
                 </div>
+                @include('store.partials.currency-switch', ['id' => 'Checkout'])
 
                 @php
                     $totalWalletCents = (int) round((float) $summary['total'] * 100);

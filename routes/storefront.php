@@ -36,6 +36,15 @@ Route::get('/csrf/refresh', function () {
 })->name('csrf.refresh');
 
 Route::get('/', [StorefrontController::class, 'index'])->name('store.home');
+Route::post('/currency', function (\Illuminate\Http\Request $request) {
+    $code = strtoupper((string) $request->input('currency'));
+    if (!array_key_exists($code, \Pterodactyl\Services\Nodexa\Currencies::enabled())) {
+        $code = \Pterodactyl\Services\Nodexa\Currencies::BASE;
+    }
+    $request->session()->put(\Pterodactyl\Services\Nodexa\Currencies::COOKIE, $code);
+
+    return back()->withCookie(cookie()->forever(\Pterodactyl\Services\Nodexa\Currencies::COOKIE, $code));
+})->middleware('throttle:30,1')->name('store.currency');
 Route::get('/status', [StatusController::class, 'index'])->name('store.status');
 Route::get('/r/{code}', [ClientHubController::class, 'referral'])->name('store.referral');
 Route::get('/hosting', [StorefrontController::class, 'hosting'])->name('store.hosting');

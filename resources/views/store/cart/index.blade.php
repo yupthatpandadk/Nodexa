@@ -98,7 +98,8 @@
                 </form>
             @endif
 
-            <div class="summaryTotal"><span>Til betaling nu</span><strong>{{ number_format((float)$summary['total'],2,',','.') }} DKK</strong></div>
+            <div class="summaryTotal"><span>Til betaling nu</span><strong style="text-align:right">{{ number_format((float)$summary['total'],2,',','.') }} DKK @if($nxA = \Pterodactyl\Services\Nodexa\Currencies::approx((float) $summary['total']))<small style="display:block;font-size:10px;color:#7f97b2;font-weight:600">{{ $nxA }}</small>@endif</strong></div>
+            @include('store.partials.currency-switch', ['id' => 'Cart', 'margin' => '0 0 10px'])
             <p class="micro">
                 @if($summary['global_sale'])Globalt udsalg gælder i {{ $summary['global_sale']['duration_months'] }} måned(er). @endif
                 @if($summary['coupon'])Rabatkode gælder i {{ $summary['coupon']['duration_months'] }} måned(er). @endif

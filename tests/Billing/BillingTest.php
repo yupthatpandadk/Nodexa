@@ -512,4 +512,27 @@ class BillingTest extends TestCase
         \Pterodactyl\Services\Nodexa\CustomerGroups::flush();
         $this->assertSame([], $fraud->reasons(DB::table('nodexa_cart_checkouts')->where('id', $second)->first(), '10.0.0.9'));
     }
+
+    public function test_currencies_rates_display_and_quotes(): void
+    {
+        $C = \Pterodactyl\Services\Nodexa\Currencies::class;
+        DB::table('nodexa_currencies')->insert([
+            ['code' => 'EUR', 'name' => 'Euro', 'symbol' => '€', 'symbol_after' => false, 'rate' => 1, 'enabled' => true, 'auto_update' => true, 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'SEK', 'name' => 'Svenske kroner', 'symbol' => 'kr', 'symbol_after' => true, 'rate' => 1.5, 'enabled' => true, 'auto_update' => false, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+        $xml = "<Cube><Cube time='2026-12-18'><Cube currency='USD' rate='1.05'/><Cube currency='DKK' rate='7.4600'/><Cube currency='SEK' rate='11.50'/></Cube></Cube>";
+        $this->assertSame(1, $C::updateRates($xml));
+        $this->assertEqualsWithDelta(0.13404826, (float) DB::table('nodexa_currencies')->where('code', 'EUR')->value('rate'), 0.0000001);
+        // Manual rates are left alone.
+        $this->assertEquals(1.5, (float) DB::table('nodexa_currencies')->where('code', 'SEK')->value('rate'));
+        $this->assertSame('≈ €10,05', $C::approx(74.96, 'EUR'));
+        $this->assertSame('≈ 15,00 kr', $C::approx(10, 'SEK'));
+        $this->assertNull($C::approx(10, 'DKK'));
+
+        $quotes = $this->app->make(\Pterodactyl\Services\Nodexa\QuoteService::class);
+        $id = $quotes->save(null, $this->userId, 'Konsulenttimer', null, '2027-04-30', [['description' => 'Opsætning', 'quantity' => 2, 'unit_price' => 50]], null, null, null, [], 'EUR');
+        $this->assertSame('EUR', DB::table('nodexa_quotes')->where('id', $id)->value('currency'));
+        $this->expectException(RuntimeException::class);
+        $quotes->save(null, $this->userId, 'Server', null, '2027-04-30', [['description' => 'Månedlig', 'unit_price' => 50, 'billing_cycle' => 'monthly']], null, null, null, [], 'EUR');
+    }
 }
