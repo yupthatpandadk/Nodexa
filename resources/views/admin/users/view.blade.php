@@ -164,6 +164,31 @@
                 @endif
             </div>
         </section>
+
+        @php
+            $mailLog = \Illuminate\Support\Facades\Schema::hasTable('nodexa_email_logs')
+                ? \Illuminate\Support\Facades\DB::table('nodexa_email_logs')->where('user_id', $user->id)->orderByDesc('sent_at')->orderByDesc('id')->limit(6)->get(['id', 'subject', 'category', 'sent_at'])
+                : collect();
+            $mailCategories = \Pterodactyl\Http\Controllers\ClientExtrasController::EMAIL_CATEGORIES;
+        @endphp
+        <section class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-envelope-o"></i></span>
+                <div><h2>E-mails</h2><p>Mails sendt til brugeren.</p></div>
+                <a href="{{ route('admin.users.emails', $user->id) }}" class="nx-st-btn nx-st-btn--sm nx-st-btn--ghost">Se alle</a>
+            </div>
+            <div class="nx-st-card-body" style="display:grid;gap:8px">
+                @forelse($mailLog as $m)
+                    <a href="{{ route('admin.users.emails.show', [$user->id, $m->id]) }}" class="nx-sv-person">
+                        <span class="nx-sv-ico"><i class="fa fa-envelope-o"></i></span>
+                        <span><strong>{{ \Illuminate\Support\Str::limit($m->subject ?: '(uden emne)', 60) }}</strong><small>{{ $mailCategories[$m->category] ?? 'Generelt' }} · {{ \Carbon\Carbon::parse($m->sent_at)->format('d.m.Y H:i') }}</small></span>
+                        <i class="fa fa-angle-right"></i>
+                    </a>
+                @empty
+                    <div class="nx-st-empty"><i class="fa fa-envelope-o"></i>Der er ikke sendt nogen mails til brugeren endnu.</div>
+                @endforelse
+            </div>
+        </section>
     </div>
 
     <section class="nx-st-card nx-nv-danger" style="margin-top:18px">

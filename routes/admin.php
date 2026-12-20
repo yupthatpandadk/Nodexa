@@ -238,6 +238,9 @@ Route::group(['prefix' => 'users'], function () {
     Route::get('/accounts.json', [Admin\UserController::class, 'json'])->name('admin.users.json');
     Route::get('/new', [Admin\UserController::class, 'create'])->name('admin.users.new');
     Route::get('/view/{user:id}', [Admin\UserController::class, 'view'])->name('admin.users.view');
+    Route::get('/view/{user:id}/emails', [Admin\UserEmailController::class, 'index'])->name('admin.users.emails');
+    Route::get('/view/{user:id}/emails/{email}', [Admin\UserEmailController::class, 'show'])->whereNumber('email')->name('admin.users.emails.show');
+    Route::get('/view/{user:id}/emails/{email}/body', [Admin\UserEmailController::class, 'body'])->whereNumber('email')->name('admin.users.emails.body');
 
     Route::post('/new', [Admin\UserController::class, 'store']);
 

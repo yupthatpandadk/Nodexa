@@ -76,7 +76,12 @@ class ClientExtrasController extends Controller
     /** The mail's own HTML, shown in a sandboxed iframe on the email page. */
     public function emailBody(Request $request, int $email): Response
     {
-        $row = $this->findEmail($request, $email);
+        return self::emailBodyResponse($this->findEmail($request, $email));
+    }
+
+    /** The logged mail's HTML with a strict sandbox policy (also used by the admin view). */
+    public static function emailBodyResponse(object $row): Response
+    {
         $body = '';
         if (!$row->redacted && $row->body_encrypted) {
             try {
