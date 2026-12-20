@@ -203,7 +203,25 @@ class StorefrontController extends Controller
             $subscriptionLabels[$subscription->id] = $label ?: 'Abonnement';
         }
 
-        return view('store.client.billing', compact('orders', 'invoices', 'subscriptions', 'cartCheckouts', 'subscriptionLabels'));
+        // Links from each subscription to its service page.
+        $subscriptionLinks = [];
+        foreach ($subscriptions as $subscription) {
+            $kind = (string) ($subscription->service_type ?? '');
+            if ($kind === 'flax_vps' && $subscription->service_reference) {
+                $subscriptionLinks[$subscription->id] = route('store.client.services.show', ['vps', $subscription->service_reference]);
+            } elseif (($kind === '' || $kind === 'game_server') && $subscription->server_id) {
+                $subscriptionLinks[$subscription->id] = route('store.client.services.show', ['server', $subscription->server_id]);
+            }
+        }
+
+        $wallet = app(\Pterodactyl\Services\Nodexa\WalletService::class);
+        $userId = (int) $request->user()->id;
+
+        return view('store.client.billing', compact('orders', 'invoices', 'subscriptions', 'cartCheckouts', 'subscriptionLabels', 'subscriptionLinks') + [
+            'balanceCents' => $wallet->balanceCents($userId),
+            'transactions' => $wallet->transactions($userId),
+            'walletAllowsVps' => app(\Pterodactyl\Services\Nodexa\WalletUsagePolicy::class)->allowsVps(),
+        ]);
     }
 
     private function visibleInvoices(int $userId): Builder

@@ -21,7 +21,7 @@
             ['calendar', 'Abonnementer', route('store.client.billing') . '#abonnementer'],
             ['list', 'Ordrehistorik', route('store.client.billing') . '#ordrer'],
             null,
-            ['wallet', 'Wallet og kredit', route('store.client.wallet')],
+            ['wallet', 'Kredit', route('store.client.billing') . '#kredit'],
         ], fn ($item) => $item !== false))],
         'support' => ['support', 'Support', array_values(array_filter([
             ['chat', 'Mine tickets', route('store.client.tickets')],

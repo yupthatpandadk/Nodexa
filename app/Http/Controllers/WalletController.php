@@ -9,14 +9,9 @@ use Pterodactyl\Services\Nodexa\WalletUsagePolicy;
 
 class WalletController extends Controller
 {
-    public function index(Request $request, WalletService $wallet, WalletUsagePolicy $policy): View
+    /** Wallet now lives on the billing page; old links keep working. */
+    public function index(): \Illuminate\Http\RedirectResponse
     {
-        $userId = (int) $request->user()->id;
-
-        return view('store.client.wallet', [
-            'balanceCents' => $wallet->balanceCents($userId),
-            'walletAllowsVps' => $policy->allowsVps(),
-            'transactions' => $wallet->transactions($userId),
-        ]);
+        return redirect()->to(route('store.client.billing') . '#kredit');
     }
 }

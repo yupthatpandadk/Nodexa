@@ -16,7 +16,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/nodexa-client-dashboard.css') }}?v=4c">
-    <link rel="stylesheet" href="{{ asset('css/nodexa-client-whmcs.css') }}?v=5a">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-client-whmcs.css') }}?v=6a">
 @endpush
 
 @section('content')
@@ -111,7 +111,7 @@
                         <dd>@if($nwUnpaid > 0)<a href="{{ $nwInvoicesUrl }}" class="nw-alert-link">{{ $nwUnpaid }}</a>@else 0 @endif</dd>
                     </div>
                 </dl>
-                <a class="nw-card-link" href="{{ route('store.client.wallet') }}">Se Wallet @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
+                <a class="nw-card-link" href="{{ route('store.client.wallet') }}">Se kredit @include('store.client.dashboard.icon', ['icon' => 'arrow'])</a>
             </section>
         </aside>
         @endif

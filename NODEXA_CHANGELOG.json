@@ -1,6 +1,19 @@
 {
-  "latest": "1.43.0",
+  "latest": "1.44.0",
   "releases": [
+    {
+      "version": "1.44.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Én samlet side for fakturering",
+      "changes": [
+        "Fakturering og Wallet er slået sammen til én side med abonnementer, de seneste fakturaer, kredit og ordrer.",
+        "Øverst ser kunden, hvad der skal betales, sin kredit, hvad abonnementerne koster pr. måned, og hvornår næste faktura kommer.",
+        "Hvert abonnement linker til sin service, hvor det kan administreres og opsiges.",
+        "Den gamle Wallet-side sender nu videre til kreditafsnittet, så gamle links stadig virker.",
+        "Alle statusser og perioder vises på dansk (fx 89,00 kr./md.)."
+      ]
+    },
     {
       "version": "1.43.0",
       "date": "2026-12-20",

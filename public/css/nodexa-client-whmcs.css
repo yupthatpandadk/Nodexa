@@ -414,3 +414,22 @@
     .nw-invoice-alert-button { width: 100%; justify-content: center; }
 }
 .nw-totals .nw-vat dt, .nw-totals .nw-vat dd { color: var(--muted); font-size: 13px; }
+
+/* ------------------------------------------------------------ billing page */
+.nw-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.nw-kpi { display: grid; gap: 4px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); text-decoration: none; min-width: 0; }
+.nw-kpi:hover { border-color: var(--line2, var(--line)); background: var(--card2, var(--card)); }
+.nw-kpi span { color: var(--muted); font-size: 12px; font-weight: 650; }
+.nw-kpi strong { font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; }
+.nw-kpi small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nw-kpi.is-alert { border-color: color-mix(in srgb, #ef4444 55%, var(--line)); background: linear-gradient(160deg, color-mix(in srgb, #ef4444 14%, var(--card)), var(--card)); }
+.nw-kpi.is-alert strong { color: #fca5a5; }
+.nw-credit { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 16px 14px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.nw-credit > div { display: grid; gap: 4px; min-width: 0; }
+.nw-credit span { color: var(--muted); font-size: 12px; font-weight: 650; }
+.nw-credit strong { font-size: 28px; line-height: 1.15; }
+.nw-plus { color: var(--green, #4ade80); }
+.nw-cancel summary { white-space: nowrap; }
+.nw-cancel[open] { min-width: 260px; text-align: left; }
+@media (max-width: 900px) { .nw-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .nw-credit { flex-direction: column; align-items: flex-start; } }
