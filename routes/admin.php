@@ -426,6 +426,8 @@ Route::patch('/domains/tlds', [Admin\DomainController::class, 'tlds'])->name('ad
 Route::post('/domains/{domain}/done', [Admin\DomainController::class, 'done'])->whereNumber('domain')->name('admin.domains.done');
 Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->whereNumber('domain')->name('admin.domains.epp');
 Route::patch('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('admin.domains.update');
+Route::get('/docs/{page?}', [Admin\DocsController::class, 'show'])->where('page', '[0-9a-z-]+')->name('admin.docs');
+Route::post('/docs/install-customer', [Admin\DocsController::class, 'installCustomer'])->name('admin.docs.install-customer');
 Route::get('/accounting', [Admin\AccountingReportController::class, 'index'])->name('admin.accounting');
 Route::get('/accounting/export', [Admin\AccountingReportController::class, 'export'])->name('admin.accounting.export');
 Route::get('/credit-notes', [Admin\CreditNoteController::class, 'index'])->name('admin.credit-notes');

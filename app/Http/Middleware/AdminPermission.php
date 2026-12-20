@@ -77,6 +77,11 @@ class AdminPermission
         if (($uri[0] ?? '') !== 'admin') {
             return false;
         }
+        // The admin guide is readable by everyone with admin access; installing
+        // the customer docs into the Vidensbase needs knowledgebase rights.
+        if (($uri[1] ?? '') === 'docs') {
+            return in_array($request->method(), ['GET', 'HEAD'], true) || $user->hasPermission('knowledgebase.manage');
+        }
         $area = self::AREAS[$uri[1] ?? ''] ?? null;
         $action = in_array($request->method(), ['GET', 'HEAD'], true) ? 'view' : 'manage';
 

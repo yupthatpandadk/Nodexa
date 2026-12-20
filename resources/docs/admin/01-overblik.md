@@ -1,0 +1,33 @@
+---
+title: Overblik
+icon: fa-compass
+order: 1
+---
+Denne dokumentation forklarer, hvordan du driver NordicNode fra admin-panelet. Den passer til den Nodexa-version, du kører, fordi den bliver opdateret sammen med panelet.
+
+## Menuen
+
+**Administration**
+- **Overview**: status, nøgletal og seneste ordrer.
+- **Settings**: navn, logo, SMTP og generelle indstillinger.
+- **Mail**: Mail Center og mailskabeloner.
+- **Error Center** og **Update Center**: fejllog og opdateringer.
+- **Roles & Permissions**: begrænsede admin-roller til personale.
+
+**Infrastruktur**
+- **Locations**, **Nodes**, **Servers**, **Databases**, **Mounts** og **Nests**: Nodexa Engine-noderne og gameserverne på dem.
+- **Proxmox VE** og **Flax VPS Reseller**: VPS-levering.
+
+**Kunder og support**
+- **Users**: kundekonti, kundegrupper og e-mailhistorik pr. kunde.
+- **Support Tickets**, **Knowledgebase** og **Meddelelser**.
+
+**Butik og økonomi**
+- **Storefront & Billing**: produkter, rabatkoder, udsalg og Stripe.
+- **Operations Center**: fakturaer, ordrer og betalinger.
+- **Tilbud**, **Kreditnotaer**, **Wallet & Kredit**.
+- **Fakturaindstillinger**, **Kundegrupper**, **Svindelkontrol**, **Valutaer**, **Domæner** og **Regnskab**.
+
+## Kunder og panelet
+
+Kunderne bruger kundeområdet (`/client`). De åbner kun panelet for at styre en enkelt server. Serverlisten på `/panel` er kun for root-admins; kunder sendes til **Mine services**.
