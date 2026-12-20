@@ -29,6 +29,7 @@ class AdminPermission
         'knowledgebase' => 'knowledgebase',
         'announcements' => 'announcements',
         'quotes' => 'store',
+        'invoice-settings' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',

@@ -146,7 +146,9 @@ class ClientInvoicesController extends Controller
         $items = DB::table('nodexa_invoice_items')->where('invoice_id', $row->id)->orderBy('id')->get();
         $filename = 'Faktura-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $row->number) . '.pdf';
 
-        return response($pdf->render($row, $items, $user, $this->company()), 200, [
+        $vat = \Pterodactyl\Services\Nodexa\InvoiceSettings::vat((float) $row->total, $row->vat_amount !== null ? (float) $row->vat_amount : null, $row->vat_rate !== null ? (float) $row->vat_rate : null);
+
+        return response($pdf->render($row, $items, $user, $this->company(), ['vat' => $vat]), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline') . '; filename="' . $filename . '"',
             'Cache-Control' => 'private, no-store',
@@ -196,10 +198,6 @@ class ClientInvoicesController extends Controller
 
     private function company(): array
     {
-        return [
-            'name' => (string) config('nodexa.invoice.company', config('app.name', 'Nodexa')),
-            'pay_to' => (string) config('nodexa.invoice.pay_to', ''),
-            'footer' => (string) config('nodexa.invoice.footer', ''),
-        ];
+        return \Pterodactyl\Services\Nodexa\InvoiceSettings::company();
     }
 }

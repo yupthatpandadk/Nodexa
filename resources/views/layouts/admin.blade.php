@@ -197,6 +197,9 @@
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.quotes') ?: 'active' }}">
                             <a href="{{ route('admin.quotes') }}"><i class="fa fa-file-text-o"></i> <span>Tilbud</span></a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.invoice-settings') ?: 'active' }}">
+                            <a href="{{ route('admin.invoice-settings') }}"><i class="fa fa-percent"></i> <span>Fakturaindstillinger</span></a>
+                        </li>
                         @endif
                         @if(Auth::user()->hasPermission('operations.view'))
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.operations') ?: 'active' }}">

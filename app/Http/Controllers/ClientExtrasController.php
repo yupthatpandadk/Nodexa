@@ -272,6 +272,7 @@ class ClientExtrasController extends Controller
                 $row->notes,
             ]))),
             'footer' => 'Accepter tilbuddet i kundeområdet.',
+            'vat' => \Pterodactyl\Services\Nodexa\InvoiceSettings::vat((float) $row->total),
         ]), 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline') . '; filename="' . $filename . '"',
@@ -296,10 +297,6 @@ class ClientExtrasController extends Controller
 
     private function company(): array
     {
-        return [
-            'name' => (string) config('nodexa.invoice.company', config('app.name', 'Nodexa')),
-            'pay_to' => (string) config('nodexa.invoice.pay_to', ''),
-            'footer' => (string) config('nodexa.invoice.footer', ''),
-        ];
+        return \Pterodactyl\Services\Nodexa\InvoiceSettings::company();
     }
 }

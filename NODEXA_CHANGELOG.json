@@ -1,6 +1,19 @@
 {
-  "latest": "1.41.0",
+  "latest": "1.42.0",
   "releases": [
+    {
+      "version": "1.42.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Moms og CVR på fakturaer og tilbud",
+      "changes": [
+        "Ny side: Admin → Fakturaindstillinger. Her sætter du firmanavn, adresse, CVR-nummer, momssats, fodnote og om fakturamails skal sendes.",
+        "Fakturaer viser nu \"Heraf moms 25 %\" og beløbet uden moms. Det står også i PDF'en og i fakturamails. Priserne er inkl. moms, så kunden betaler det samme som før.",
+        "CVR-nummeret står under firmaoplysningerne på fakturaer, tilbud og i mails.",
+        "Momsen gemmes på fakturaen, når den bliver betalt, så en senere ændring af satsen ikke ændrer gamle fakturaer.",
+        "Tilbud viser, at priserne er inkl. moms."
+      ]
+    },
     {
       "version": "1.41.0",
       "date": "2026-12-19",

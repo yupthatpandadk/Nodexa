@@ -120,6 +120,7 @@ class InvoiceMailService
             'details' => $details,
             'items' => $items,
             'total' => $money($quote->total),
+            'vatLine' => ($vat = InvoiceSettings::vat((float) $quote->total)) ? 'Priserne er inkl. ' . InvoiceSettings::rateLabel($vat['rate']) . ' moms.' : null,
             'totalLabel' => $plan['subscription'] && $plan['increase'] > 0 ? 'Fuld pris' : ($recurring ? 'Første betaling' : 'Total'),
             'cycles' => QuoteService::CYCLES,
             'notes' => $quote->notes,
@@ -152,6 +153,9 @@ class InvoiceMailService
         $mail = $build($invoice, $vars);
         $mail['items'] = DB::table('nodexa_invoice_items')->where('invoice_id', $invoice->id)->orderBy('id')->get();
         $mail['total'] = $vars['total'];
+        if ($vat = InvoiceSettings::vat((float) $invoice->total, $invoice->vat_amount !== null ? (float) $invoice->vat_amount : null, $invoice->vat_rate !== null ? (float) $invoice->vat_rate : null)) {
+            $mail['vatLine'] = 'Heraf moms ' . InvoiceSettings::rateLabel($vat['rate']) . ': ' . $this->money($vat['vat'], $invoice->currency);
+        }
         $mail['money'] = fn ($v) => $this->money($v, $invoice->currency);
         $this->send((int) $invoice->user_id, $mail);
     }
@@ -162,13 +166,14 @@ class InvoiceMailService
         if (!$user || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
             return;
         }
-        $brand = (string) config('nodexa.invoice.company', config('app.name', 'Nodexa'));
+        $brand = InvoiceSettings::get('company');
         try {
             $logo = app(LogoService::class)->url();
         } catch (\Throwable) {
             $logo = null;
         }
-        $footer = (string) config('nodexa.invoice.footer', '');
+        $footer = InvoiceSettings::get('footer');
+        $cvr = trim(InvoiceSettings::get('cvr'));
         $data = $mail + [
             'brand' => $brand,
             'logoUrl' => $logo ? (str_starts_with($logo, 'http') ? $logo : rtrim((string) config('app.url'), '/') . $logo) : null,
@@ -178,7 +183,7 @@ class InvoiceMailService
             'notes' => null,
             'button' => null,
             'outro' => null,
-            'footer' => $footer !== '' ? $footer : $brand . ' · Du får denne mail, fordi du har en konto hos os.',
+            'footer' => ($footer !== '' ? $footer : $brand . ' · Du får denne mail, fordi du har en konto hos os.') . ($cvr !== '' ? "\nCVR " . $cvr : ''),
         ];
         $subject = $mail['subject'];
 
@@ -194,7 +199,7 @@ class InvoiceMailService
 
     private function enabled(): bool
     {
-        return (bool) config('nodexa.invoice.emails', true);
+        return InvoiceSettings::get('emails');
     }
 
     private function money(mixed $amount, ?string $currency): string

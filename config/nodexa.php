@@ -31,6 +31,9 @@ return [
         'company' => env('NODEXA_INVOICE_COMPANY', env('APP_NAME', 'Nodexa')),
         'pay_to' => str_replace('\\n', "\n", (string) env('NODEXA_INVOICE_PAY_TO', '')),
         'footer' => str_replace('\\n', "\n", (string) env('NODEXA_INVOICE_FOOTER', '')),
+        // CVR number and VAT rate (prices include VAT). Can also be set under Admin → Fakturaindstillinger.
+        'cvr' => (string) env('NODEXA_INVOICE_CVR', ''),
+        'vat_rate' => (float) env('NODEXA_VAT_RATE', 0),
     ],
 
     'links' => [

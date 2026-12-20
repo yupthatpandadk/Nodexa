@@ -136,6 +136,11 @@
                 <div><dt>Moms</dt><dd>{{ $money($invoice->tax) }}</dd></div>
             @endif
             <div class="nw-total"><dt>Total</dt><dd>{{ $money($invoice->total) }}</dd></div>
+            @php $vat = \Pterodactyl\Services\Nodexa\InvoiceSettings::vat((float) $invoice->total, $invoice->vat_amount !== null ? (float) $invoice->vat_amount : null, $invoice->vat_rate !== null ? (float) $invoice->vat_rate : null); @endphp
+            @if($vat)
+                <div class="nw-vat"><dt>Heraf moms {{ \Pterodactyl\Services\Nodexa\InvoiceSettings::rateLabel($vat['rate']) }}</dt><dd>{{ $money($vat['vat']) }}</dd></div>
+                <div class="nw-vat"><dt>Beløb uden moms</dt><dd>{{ $money($vat['net']) }}</dd></div>
+            @endif
         </dl>
 
         @if($invoice->status === 'paid')

@@ -284,4 +284,11 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString("whereNull('applied_at')->lockForUpdate()", $service);
         $this->assertStringContainsString('$remaining / $periodDays', $service);
     }
+
+    public function testInvoicesShowVatAndFreezeItWhenPaid(): void
+    {
+        $this->assertStringContainsString("'vat_amount' => \$vat['vat'] ?? null", $this->source('app/Services/Nodexa/InvoicePaymentService.php'));
+        $this->assertStringContainsString('Heraf moms', $this->source('resources/views/store/client/invoices/show.blade.php'));
+        $this->assertStringContainsString("'invoice-settings' => 'store'", $this->source('app/Http/Middleware/AdminPermission.php'));
+    }
 }
