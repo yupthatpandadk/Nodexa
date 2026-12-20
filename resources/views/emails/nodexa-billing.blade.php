@@ -86,6 +86,9 @@
                 <td style="padding:12px 14px;font-size:15px;line-height:22px;color:#f8fafc;font-weight:700;">{{ $totalLabel ?? 'Total' }}</td>
                 <td align="right" style="padding:12px 14px;font-size:17px;line-height:22px;color:#f8fafc;font-weight:700;white-space:nowrap;">{{ $total }}</td>
             </tr>
+            @if(!empty($vatLine))
+            <tr><td colspan="2" align="right" style="padding:0 14px 12px;font-size:12px;line-height:18px;color:#a4b7d3;">{{ $vatLine }}</td></tr>
+            @endif
         </table>
     </td></tr>
     @endif

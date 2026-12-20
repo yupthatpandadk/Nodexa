@@ -145,6 +145,10 @@
                     <div><dt>Derefter</dt><dd>{{ $recurring }}</dd></div>
                 @endif
             @endif
+            @php $vat = \Pterodactyl\Services\Nodexa\InvoiceSettings::vat((float) $quote->total); @endphp
+            @if($vat)
+                <div class="nw-vat"><dt>Alle priser er inkl. {{ \Pterodactyl\Services\Nodexa\InvoiceSettings::rateLabel($vat['rate']) }} moms</dt><dd></dd></div>
+            @endif
         </dl>
 
         @if($quote->status === 'sent' && ($plan['prorated'] || $subNew))

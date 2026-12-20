@@ -413,3 +413,4 @@
     .nw-invoice-alert { flex-wrap: wrap; }
     .nw-invoice-alert-button { width: 100%; justify-content: center; }
 }
+.nw-totals .nw-vat dt, .nw-totals .nw-vat dd { color: var(--muted); font-size: 13px; }

@@ -398,3 +398,6 @@ Route::get('/quotes/{quote}', [Admin\QuoteController::class, 'edit'])->whereNumb
 Route::patch('/quotes/{quote}', [Admin\QuoteController::class, 'update'])->whereNumber('quote')->name('admin.quotes.update');
 Route::post('/quotes/{quote}/send', [Admin\QuoteController::class, 'send'])->whereNumber('quote')->name('admin.quotes.send');
 Route::delete('/quotes/{quote}', [Admin\QuoteController::class, 'destroy'])->whereNumber('quote')->name('admin.quotes.delete');
+
+Route::get('/invoice-settings', [Admin\InvoiceSettingsController::class, 'index'])->name('admin.invoice-settings');
+Route::patch('/invoice-settings', [Admin\InvoiceSettingsController::class, 'update'])->name('admin.invoice-settings.update');

@@ -119,6 +119,13 @@ class InvoicePdf
         $y -= 6;
         $this->text(370, $y, 'Total', 12, true);
         $this->textRight(self::W - self::M - 8, $y, $money($invoice->total), 12, true);
+        if (!empty($doc['vat'])) {
+            foreach ([['Heraf moms ' . InvoiceSettings::rateLabel($doc['vat']['rate']), $money($doc['vat']['vat'])], ['Beløb uden moms', $money($doc['vat']['net'])]] as [$label, $value]) {
+                $y -= 15;
+                $this->text(370, $y, $label, 9, false, [0.35, 0.35, 0.4]);
+                $this->textRight(self::W - self::M - 8, $y, $value, 9, false, [0.35, 0.35, 0.4]);
+            }
+        }
 
         if ($invoice->status === 'paid') {
             $methods = ['stripe' => 'kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'manuel betaling', 'discount' => 'rabat'];
