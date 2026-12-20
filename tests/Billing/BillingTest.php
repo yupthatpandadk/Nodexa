@@ -314,4 +314,53 @@ class BillingTest extends TestCase
         $this->assertSame('unpaid', $row->status);
         $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'invoice.transfer_reported')->exists());
     }
+
+    public function test_credit_notes_refund_to_wallet_and_stripe_and_stop_at_the_invoice_total(): void
+    {
+        InvoiceSettings::save(['vat_rate' => 25]);
+        $notes = $this->app->make(\Pterodactyl\Services\Nodexa\CreditNoteService::class);
+        $unpaid = $this->invoice(100);
+        try {
+            $notes->issue($unpaid, [['description' => 'X', 'unit_price' => 10]], 'wallet', null, null);
+            $this->fail('An unpaid invoice must not be credited.');
+        } catch (RuntimeException) {
+        }
+
+        $id = $this->invoice(200, 'paid');
+        $before = (int) DB::table('nodexa_wallets')->where('user_id', $this->userId)->value('balance_cents');
+        $first = $notes->issue($id, [['description' => 'Nedetid', 'quantity' => 1, 'unit_price' => 50]], 'wallet', 'Nedetid', null);
+        $note = DB::table('nodexa_credit_notes')->where('id', $first)->first();
+        $this->assertStringStartsWith('CN-', $note->number);
+        $this->assertNotNull($note->refunded_at);
+        $this->assertSame($before + 5000, (int) DB::table('nodexa_wallets')->where('user_id', $this->userId)->value('balance_cents'));
+        $this->assertSame('paid', DB::table('nodexa_invoices')->where('id', $id)->value('status'));
+        // Running the refund again must not credit the wallet twice.
+        $notes->refund(DB::table('nodexa_credit_notes')->where('id', $first)->first());
+        $this->assertSame($before + 5000, (int) DB::table('nodexa_wallets')->where('user_id', $this->userId)->value('balance_cents'));
+
+        // More than what is left is refused; Stripe is not offered for a non-Stripe payment.
+        try {
+            $notes->issue($id, [['description' => 'For meget', 'unit_price' => 151]], 'none', null, null);
+            $this->fail('Crediting more than the invoice must fail.');
+        } catch (RuntimeException) {
+        }
+        $this->assertArrayNotHasKey('stripe', \Pterodactyl\Services\Nodexa\CreditNoteService::methodsFor(DB::table('nodexa_invoices')->where('id', $id)->first()));
+
+        // A Stripe-paid invoice is refunded through Stripe for the rest of the amount.
+        DB::table('nodexa_invoices')->where('id', $id)->update(['payment_method' => 'stripe', 'payment_reference' => 'pi_test123']);
+        $stripe = Mockery::mock(\Pterodactyl\Services\Nodexa\StripePaymentService::class);
+        $stripe->shouldReceive('refundPayment')->once()->with('pi_test123', 15000, Mockery::type('string'), Mockery::type('string'))->andReturn('re_123');
+        $this->app->instance(\Pterodactyl\Services\Nodexa\StripePaymentService::class, $stripe);
+        $notes = $this->app->make(\Pterodactyl\Services\Nodexa\CreditNoteService::class);
+        $second = $notes->issue($id, [['description' => 'Resten', 'unit_price' => 150]], 'stripe', null, null);
+        $this->assertSame('re_123', DB::table('nodexa_credit_notes')->where('id', $second)->value('refund_reference'));
+        $this->assertSame('refunded', DB::table('nodexa_invoices')->where('id', $id)->value('status'));
+        $this->assertEquals(0, \Pterodactyl\Services\Nodexa\CreditNoteService::remaining(DB::table('nodexa_invoices')->where('id', $id)->first()));
+
+        // VAT is split out of the credited amount, and the PDF renders.
+        $this->assertEquals(30.0, (float) DB::table('nodexa_credit_notes')->where('id', $second)->value('vat_amount'));
+        $pdf = $this->app->make(\Pterodactyl\Services\Nodexa\CreditNotePdf::class)->response(DB::table('nodexa_credit_notes')->where('id', $second)->first());
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+        $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'credit_note.issued')->count() === 2);
+    }
 }

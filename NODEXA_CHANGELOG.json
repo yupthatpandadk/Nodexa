@@ -1,6 +1,19 @@
 {
-  "latest": "1.47.0",
+  "latest": "1.48.0",
   "releases": [
+    {
+      "version": "1.48.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Kreditnotaer og refunderinger",
+      "changes": [
+        "Kreditnota på betalte fakturaer, for hele beløbet eller en del af det (CN-numre, moms, PDF).",
+        "Refundering som kredit på kontoen, tilbage via Stripe (kort, MobilePay, PayPal), bankoverførsel eller ingen (rettelse).",
+        "Der kan aldrig krediteres mere end fakturaens beløb, og en fuldt krediteret faktura står som Refunderet.",
+        "Ny side Admin → Kreditnotaer og knappen Kreditnota på betalte fakturaer i Operations Center.",
+        "Kunden ser kreditnotaerne og kan hente PDF'en på fakturasiden."
+      ]
+    },
     {
       "version": "1.47.0",
       "date": "2026-12-20",

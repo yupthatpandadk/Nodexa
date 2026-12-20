@@ -80,6 +80,20 @@
             </div>
         </section>
     @endif
+    @if(collect($creditNotes ?? [])->isNotEmpty())
+    <section class="nw-card">
+        <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'invoice']) Kreditnotaer</h2>
+        <ul class="nw-credit-notes">
+            @foreach($creditNotes as $note)
+                <li>
+                    <a href="{{ route('store.client.invoices.credit-note', [$invoice->id, $note->id]) }}" target="_blank" rel="noopener"><strong>{{ $note->number }}</strong></a>
+                    <span>{{ $money($note->total) }}</span>
+                    <small class="nw-dim">{{ ['wallet' => 'Lagt på din kredit', 'stripe' => 'Tilbageført til din betalingsmetode', 'bank_transfer' => $note->refunded_at ? 'Overført til din bank' : 'Overføres til din bank', 'none' => 'Rettelse'][$note->refund_method] ?? '' }}@if($note->refunded_at) · {{ $date($note->refunded_at) }}@else · afventer @endif</small>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+    @endif
     <section class="nw-card">
         <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'overview']) Handlinger</h2>
         <ul class="nw-actions">

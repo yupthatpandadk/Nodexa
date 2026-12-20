@@ -30,6 +30,7 @@ class AdminPermission
         'announcements' => 'announcements',
         'quotes' => 'store',
         'invoice-settings' => 'store',
+        'credit-notes' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',

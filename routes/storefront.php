@@ -75,6 +75,7 @@ Route::middleware('auth.session')->group(function () {
     Route::get('/client/services', [\Pterodactyl\Http\Controllers\ClientServicesController::class, 'index'])->middleware('auth')->name('store.client.services');
     Route::get('/client/invoices', [\Pterodactyl\Http\Controllers\ClientInvoicesController::class, 'index'])->middleware('auth')->name('store.client.invoices');
     Route::get('/client/invoices/{invoice}', [\Pterodactyl\Http\Controllers\ClientInvoicesController::class, 'show'])->whereNumber('invoice')->middleware('auth')->name('store.client.invoices.show');
+    Route::get('/client/invoices/{invoice}/credit-notes/{note}/pdf', [\Pterodactyl\Http\Controllers\ClientInvoicesController::class, 'creditNotePdf'])->whereNumber('invoice')->whereNumber('note')->middleware('auth')->name('store.client.invoices.credit-note');
     Route::get('/client/invoices/{invoice}/pdf', [\Pterodactyl\Http\Controllers\ClientInvoicesController::class, 'pdf'])->whereNumber('invoice')->middleware('auth')->name('store.client.invoices.pdf');
     Route::post('/client/invoices/{invoice}/pay/wallet', [\Pterodactyl\Http\Controllers\ClientInvoicesController::class, 'payWallet'])->whereNumber('invoice')->middleware(['auth', 'throttle:10,1'])->name('store.client.invoices.pay.wallet');
     Route::post('/client/invoices/{invoice}/pay/card', [\Pterodactyl\Http\Controllers\ClientInvoicesController::class, 'payCard'])->whereNumber('invoice')->middleware(['auth', 'throttle:10,1'])->name('store.client.invoices.pay.card');
