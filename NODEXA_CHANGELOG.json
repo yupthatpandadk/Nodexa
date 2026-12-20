@@ -1,6 +1,18 @@
 {
-  "latest": "1.55.2",
+  "latest": "1.56.0",
   "releases": [
+    {
+      "version": "1.56.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Dokumentation for kunder og admins",
+      "changes": [
+        "22 nye artikler i Vidensbasen i 6 kategorier: Kom godt i gang, Din gameserver, Betaling og fakturaer, Domæner, Konto og sikkerhed, og Support.",
+        "Artiklerne kan rettes som alle andre artikler, og en opdatering overskriver ikke dine rettelser.",
+        "Ny side Admin → Dokumentation med 16 afsnit om at drive siden: butik og Stripe, fakturering, tilbud, kreditnotaer, rykkere, regnskab, kundegrupper, valutaer, domæner, mails, support, roller, opdateringer og servere.",
+        "Admin-dokumentationen følger med hver version og kan læses af alle med admin-adgang."
+      ]
+    },
     {
       "version": "1.55.2",
       "date": "2026-12-20",

@@ -627,4 +627,37 @@ class BillingTest extends TestCase
         $T::save('domain_expired', ['enabled' => false]);
         $this->assertFalse($T::sendMessage('domain_expired', $this->userId, ['domæne' => 'a.dk', 'udløber' => '', 'link' => '']));
     }
+
+    public function test_built_in_docs(): void
+    {
+        $D = \Pterodactyl\Services\Nodexa\DocsLibrary::class;
+        // The migration installed every customer article; running it again adds nothing and keeps edits.
+        $files = glob(resource_path('docs/customer/*.md'));
+        $this->assertSame(count($files), DB::table('knowledgebase_articles')->count());
+        DB::table('knowledgebase_articles')->where('slug', 'betalingsmetoder')->update(['content' => 'Rettet af admin']);
+        $this->assertSame(0, $D::installCustomerDocs());
+        $this->assertSame('Rettet af admin', DB::table('knowledgebase_articles')->where('slug', 'betalingsmetoder')->value('content'));
+        DB::table('knowledgebase_articles')->where('slug', 'tilbud')->delete();
+        $this->assertSame(1, $D::installCustomerDocs());
+
+        // Every link between articles points to an article that exists.
+        $slugs = DB::table('knowledgebase_articles')->pluck('slug')->all();
+        foreach (DB::table('knowledgebase_articles')->pluck('content') as $content) {
+            preg_match_all('#\(/knowledgebase/article/([a-z0-9-]+)\)#', $content, $m);
+            foreach ($m[1] as $slug) {
+                $this->assertContains($slug, $slugs);
+            }
+        }
+
+        // Admin guide pages parse, and links between them resolve.
+        $pages = $D::adminPages();
+        $this->assertGreaterThanOrEqual(10, count($pages));
+        foreach ($pages as $page) {
+            $this->assertNotSame($page['slug'], $page['title']);
+            preg_match_all('#\(/admin/docs/([a-z0-9-]+)\)#', $page['body'], $m);
+            foreach ($m[1] as $slug) {
+                $this->assertArrayHasKey($slug, $pages);
+            }
+        }
+    }
 }

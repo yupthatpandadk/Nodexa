@@ -1,0 +1,8 @@
+[
+  {"slug": "kom-godt-i-gang", "name": "Kom godt i gang", "icon": "🚀", "description": "Opret konto, bestil din første server og find rundt i kundeområdet."},
+  {"slug": "din-server", "name": "Din gameserver", "icon": "🎮", "description": "Konsol, filer, SFTP, backups, databaser og opgraderinger."},
+  {"slug": "betaling-og-fakturaer", "name": "Betaling og fakturaer", "icon": "💳", "description": "Betalingsmetoder, fakturaer, kredit, tilbud, abonnementer og kreditnotaer."},
+  {"slug": "domaener", "name": "Domæner", "icon": "🌐", "description": "Find, bestil og flyt domæner, og ret navneservere."},
+  {"slug": "konto-og-sikkerhed", "name": "Konto og sikkerhed", "icon": "🔐", "description": "Tofaktorgodkendelse, adgangskode, Discord, kontakter og e-mailhistorik."},
+  {"slug": "support", "name": "Support", "icon": "💬", "description": "Sådan får du hjælp, og hvad der sker med din ticket."}
+]

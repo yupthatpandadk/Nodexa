@@ -89,6 +89,11 @@
                                 <i class="fa fa-home"></i> <span>Overview</span>
                             </a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.docs') ?: 'active' }}">
+                            <a href="{{ route('admin.docs') }}">
+                                <i class="fa fa-book"></i> <span>Dokumentation</span>
+                            </a>
+                        </li>
                         @if(Auth::user()->root_admin)
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.settings') ?: 'active' }}">
                             <a href="{{ route('admin.settings')}}">
