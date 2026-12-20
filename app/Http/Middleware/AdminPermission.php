@@ -32,6 +32,8 @@ class AdminPermission
         'invoice-settings' => 'store',
         'credit-notes' => 'store',
         'accounting' => 'store',
+        'customer-groups' => 'store',
+        'fraud' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',

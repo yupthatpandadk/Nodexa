@@ -200,6 +200,12 @@
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.invoice-settings') ?: 'active' }}">
                             <a href="{{ route('admin.invoice-settings') }}"><i class="fa fa-percent"></i> <span>Fakturaindstillinger</span></a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.customer-groups') ?: 'active' }}">
+                            <a href="{{ route('admin.customer-groups') }}"><i class="fa fa-users"></i> <span>Kundegrupper</span></a>
+                        </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.fraud') ?: 'active' }}">
+                            <a href="{{ route('admin.fraud') }}"><i class="fa fa-shield"></i> <span>Svindelkontrol</span>@php $nxReview = \Illuminate\Support\Facades\Schema::hasColumn('nodexa_cart_checkouts', 'fraud_status') ? \Illuminate\Support\Facades\DB::table('nodexa_cart_checkouts')->where('status', 'review')->count() : 0; @endphp @if($nxReview)<span class="label label-warning pull-right">{{ $nxReview }}</span>@endif</a>
+                        </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.accounting') ?: 'active' }}">
                             <a href="{{ route('admin.accounting') }}"><i class="fa fa-line-chart"></i> <span>Regnskab</span></a>
                         </li>

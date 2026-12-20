@@ -230,6 +230,17 @@ class CartController extends Controller
 
         $request->session()->forget([self::SESSION_KEY, self::COUPON_KEY]);
 
+        try {
+            $held = app(\Pterodactyl\Services\Nodexa\FraudCheckService::class)->check($checkoutId, $request->ip());
+        } catch (\Throwable $exception) {
+            report($exception);
+            $held = false;
+        }
+        if ($held) {
+            return redirect()->route('store.cart.order', $checkoutId)
+                ->with('success', 'Tak for din ordre! Vi kigger den lige igennem, før den kan betales. Du får besked, når den er godkendt.');
+        }
+
         if ($paymentMethod === 'wallet') {
             return $this->payWallet($request, $checkoutId);
         }

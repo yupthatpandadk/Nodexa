@@ -191,8 +191,18 @@
 
                 <div class="summaryDivider"></div>
 
+                @if(!empty($summary['group']))
                 <div class="summaryRow">
-                    <span>Normal månedspris</span>
+                    <span>Listepris</span>
+                    <strong>{{ number_format((float)$summary['subtotal'] + (float)$summary['group_discount'],2,',','.') }} DKK</strong>
+                </div>
+                <div class="summaryRow">
+                    <span>{{ $summary['group']['name'] }} · {{ number_format($summary['group']['percent'],0,',','.') }}% fast rabat</span>
+                    <strong class="discountValue">-{{ number_format((float)$summary['group_discount'],2,',','.') }} DKK</strong>
+                </div>
+                @endif
+                <div class="summaryRow">
+                    <span>{{ !empty($summary['group']) ? 'Din månedspris' : 'Normal månedspris' }}</span>
                     <strong>{{ number_format((float)$summary['subtotal'],2,',','.') }} DKK</strong>
                 </div>
                 @if($summary['global_sale'])

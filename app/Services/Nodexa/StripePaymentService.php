@@ -134,6 +134,10 @@ class StripePaymentService
             throw new RuntimeException('Ordren er annulleret eller refunderet.');
         }
 
+        if ($checkout->status === 'review') {
+            throw new RuntimeException('Ordren bliver gennemgået og kan betales, når den er godkendt.');
+        }
+
         if (in_array($checkout->status, ['paid', 'completed'], true)) {
             return [
                 'url' => $this->orderUrl($checkoutId),
