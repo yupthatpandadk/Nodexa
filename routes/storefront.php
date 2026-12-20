@@ -94,6 +94,7 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/quotes/{quote}/accept', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'acceptQuote'])->whereNumber('quote')->middleware(['auth', 'throttle:10,1'])->name('store.client.quotes.accept');
     Route::post('/client/quotes/{quote}/decline', [\Pterodactyl\Http\Controllers\ClientExtrasController::class, 'declineQuote'])->whereNumber('quote')->middleware(['auth', 'throttle:10,1'])->name('store.client.quotes.decline');
     Route::get('/client/services/{type}/{id}', [\Pterodactyl\Http\Controllers\ClientServicesController::class, 'show'])->whereIn('type', ['server', 'vps', 'eup'])->whereNumber('id')->middleware('auth')->name('store.client.services.show');
+    Route::post('/client/services/server/{id}/upgrade', [\Pterodactyl\Http\Controllers\ClientServicesController::class, 'upgrade'])->whereNumber('id')->middleware(['auth', 'throttle:10,1'])->name('store.client.services.upgrade');
     Route::get('/client/billing', [StorefrontController::class, 'clientBilling'])->middleware('auth')->name('store.client.billing');
     Route::post('/client/billing/subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])->whereNumber('subscription')->middleware('throttle:5,1')->middleware('auth')->name('store.client.subscription.cancel');
     Route::post('/client/billing/subscriptions/{subscription}/undo', [SubscriptionController::class, 'undo'])->whereNumber('subscription')->middleware('throttle:5,1')->middleware('auth')->name('store.client.subscription.undo');

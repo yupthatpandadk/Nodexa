@@ -1,6 +1,18 @@
 {
-  "latest": "1.44.0",
+  "latest": "1.45.0",
   "releases": [
+    {
+      "version": "1.45.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Kunderne kan selv opgradere til en større pakke",
+      "changes": [
+        "På siden for en gameserver kan kunden nu vælge en større pakke, fx fra Iron til Gold eller Diamond. Kun pakker, der giver mere RAM, CPU eller disk, vises.",
+        "Kunden betaler kun forskellen for resten af den periode, der allerede er betalt (fx 13 af 31 dage), og ser prisen, før de vælger.",
+        "Når fakturaen er betalt, får serveren straks den nye pakkes ressourcer og grænser for databaser, backups og porte, og abonnementet får den nye pris.",
+        "Opgraderingen vises som et accepteret tilbud under Tilbud, så du kan se, hvem der har opgraderet."
+      ]
+    },
     {
       "version": "1.44.0",
       "date": "2026-12-20",

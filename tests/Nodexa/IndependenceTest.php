@@ -299,4 +299,12 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString('MailBody::blocks', $this->source('resources/views/emails/nodexa-message.blade.php'));
         $this->assertStringContainsString("name('admin.users.emails')", $this->source('routes/admin.php'));
     }
+
+    public function testCustomersCanUpgradeToABiggerPackage(): void
+    {
+        $this->assertStringContainsString("name('store.client.services.upgrade')", $this->source('routes/storefront.php'));
+        $service = $this->source('app/Services/Nodexa/SelfUpgradeService.php');
+        $this->assertStringContainsString("'price_monthly', '>', \$current->price_monthly", $service);
+        $this->assertStringContainsString('$this->quotes->accept($quoteId, $userId)', $service);
+    }
 }
