@@ -19,7 +19,15 @@ Route::get('/server/{react?}', function (?string $react = null) {
     return app(Base\IndexController::class)->index();
 })->where('react', '.*');
 
-Route::get('/panel', [Base\IndexController::class, 'index'])->name('index')->fallback();
+// Customers manage their servers from the client area; the panel's server list is for admins.
+Route::get('/panel', function () {
+    $user = request()->user();
+    if ($user && !$user->root_admin) {
+        return redirect('/client/services');
+    }
+
+    return app(Base\IndexController::class)->index();
+})->name('index')->fallback();
 Route::get('/account', [Base\IndexController::class, 'index'])
     ->withoutMiddleware(RequireTwoFactorAuthentication::class)
     ->name('account');

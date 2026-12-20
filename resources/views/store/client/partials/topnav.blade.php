@@ -37,7 +37,7 @@
             $nwHas('store.client.contacts') ? ['contacts', 'Kontakter', route('store.client.contacts')] : false,
             $nwHas('store.client.emails') ? ['mail', 'E-mailhistorik', route('store.client.emails')] : false,
             ['hub', 'Services Hub', route('store.client.hub')],
-            ['panel', 'Serverpanel', $nwPanel],
+            auth()->user()?->root_admin ? ['panel', 'Serverpanel', $nwPanel] : false,
         ], fn ($item) => $item !== false))],
     ];
 @endphp

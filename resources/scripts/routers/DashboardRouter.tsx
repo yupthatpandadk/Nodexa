@@ -4,6 +4,7 @@ import DashboardContainer from '@/components/dashboard/DashboardContainer';
 import { NotFound } from '@/components/elements/ScreenBlock';
 import TransitionRouter from '@/TransitionRouter';
 import { useLocation } from 'react-router';
+import { useStoreState } from 'easy-peasy';
 import Spinner from '@/components/elements/Spinner';
 import routes from '@/routers/routes';
 import PanelShell, { ShellLink, ShellNav, SideHeading } from '@/components/layout/PanelShell';
@@ -33,9 +34,19 @@ const accountLabels: Record<string, string> = {
     '/activity': 'Aktivitet',
 };
 
+const ToClientArea = () => {
+    React.useEffect(() => {
+        window.location.replace('/client/services');
+    }, []);
+
+    return <Spinner centered />;
+};
+
 export default () => {
     const location = useLocation();
     const onAccount = location.pathname.startsWith('/account');
+    // Customers manage their services in the client area; only admins get the panel's server list.
+    const rootAdmin = useStoreState((state) => state.user.data?.rootAdmin ?? false);
 
     const accountLinks: ShellLink[] = routes.account
         .filter((route) => !!route.name)
@@ -48,7 +59,13 @@ export default () => {
 
     const sidebar = (
         <>
-            <ShellNav links={[{ to: '/panel', label: 'Mine servere', icon: faServer, exact: true }]} />
+            <ShellNav
+                links={[
+                    rootAdmin
+                        ? { to: '/panel', label: 'Mine servere', icon: faServer, exact: true }
+                        : { to: '/client/services', label: 'Mine servere', icon: faServer, external: true },
+                ]}
+            />
             <SideHeading>Konto</SideHeading>
             <ShellNav links={accountLinks} />
             <SideHeading>Kundeområde</SideHeading>
@@ -77,7 +94,7 @@ export default () => {
                 <React.Suspense fallback={<Spinner centered />}>
                     <Switch location={location}>
                         <Route path={['/', '/panel']} exact>
-                            <DashboardContainer />
+                            {rootAdmin ? <DashboardContainer /> : <ToClientArea />}
                         </Route>
                         {routes.account.map(({ path, component: Component }) => (
                             <Route key={path} path={`/account/${path}`.replace('//', '/')} exact>
