@@ -283,6 +283,11 @@ fi
 progress 87 "Refreshing application cache…"
 php artisan optimize:clear
 php artisan config:cache || true
+# Cached routes, compiled views and events save work on every request.
+# A failed cache is removed again, so Laravel falls back to reading the files.
+php artisan route:cache || php artisan route:clear || true
+php artisan view:cache || php artisan view:clear || true
+php artisan event:cache || php artisan event:clear || true
 
 progress 93 "Finalizing permissions…"
 chown -R www-data:www-data storage bootstrap/cache public/assets 2>/dev/null || true

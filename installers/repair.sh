@@ -55,8 +55,9 @@ php artisan migrate --force
 info "Rydder og genopbygger Laravel caches..."
 php artisan optimize:clear || true
 php artisan config:cache
-php artisan route:cache
-php artisan view:cache
+php artisan route:cache || php artisan route:clear || true
+php artisan view:cache || php artisan view:clear || true
+php artisan event:cache || php artisan event:clear || true
 
 # Frontend assets. Prefer already-built public assets; rebuild only when toolchain is available.
 if [[ -f package.json ]]; then
