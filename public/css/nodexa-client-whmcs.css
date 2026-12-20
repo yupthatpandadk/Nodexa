@@ -464,3 +464,28 @@
 .nw-credit-notes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; }
 .nw-credit-notes li small { grid-column: 1 / -1; }
 .nw-credit-notes a { overflow-wrap: anywhere; }
+
+/* Domains */
+.nw-dm-search { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.nw-dm-search input { min-width: 0; }
+.nw-dm-results, .nw-dm-list { list-style: none; margin: 0; padding: 0 16px 8px; display: grid; gap: 10px; }
+.nw-dm-results li { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.nw-dm-results li.is-primary { border-color: color-mix(in srgb, var(--nd-accent) 60%, var(--line)); }
+.nw-dm-results li > div:first-child { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.nw-dm-results strong { overflow-wrap: anywhere; }
+.nw-dm-order { display: flex; gap: 8px; flex-wrap: wrap; }
+.nw-dm-order select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; max-width: 100%; }
+.nw-dm-transfer { flex-basis: 100%; }
+.nw-dm-transfer summary { cursor: pointer; color: var(--nd-accent); font-size: 13px; }
+.nw-dm-transfer .nw-form { padding: 10px 0 0; }
+.nw-dm-list details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.nw-dm-list summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.nw-dm-list summary::-webkit-details-marker { display: none; }
+.nw-dm-list summary span:first-child { display: grid; min-width: 0; }
+.nw-dm-list summary strong { overflow-wrap: anywhere; }
+.nw-dm-list summary small { color: var(--muted); font-size: 12px; }
+.nw-dm-prices { list-style: none; margin: 0; padding: 0 16px; }
+.nw-dm-prices li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.nw-dm-prices li span { text-align: right; min-width: 70px; }
+.nw-dm-prices .is-head { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+@media (max-width: 560px) { .nw-dm-search { grid-template-columns: 1fr; } .nw-dm-order { width: 100%; } .nw-dm-order select { flex: 1; } }

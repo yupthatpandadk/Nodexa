@@ -535,4 +535,58 @@ class BillingTest extends TestCase
         $this->expectException(RuntimeException::class);
         $quotes->save(null, $this->userId, 'Server', null, '2027-04-30', [['description' => 'Månedlig', 'unit_price' => 50, 'billing_cycle' => 'monthly']], null, null, null, [], 'EUR');
     }
+
+    public function test_domains_search_order_pay_register_and_renew(): void
+    {
+        $S = \Pterodactyl\Services\Nodexa\DomainService::class;
+        $this->assertSame(['mitfirma', 'mitfirma', 'dk'], $S::parse(' https://www.MitFirma.dk/side '));
+        $this->assertSame('xn--blbr-roah', $S::parse('blåbær.dk')[1]);
+        try {
+            $S::parse('-bad-.dk');
+            $this->fail('Invalid labels must be refused.');
+        } catch (RuntimeException) {
+        }
+        DB::table('nodexa_domain_tlds')->whereIn('tld', ['dk', 'com'])->update(['enabled' => true]);
+        \Illuminate\Support\Facades\Http::fake([
+            'rdap.org/domain/mitfirma.dk' => \Illuminate\Support\Facades\Http::response('', 404),
+            'rdap.org/domain/mitfirma.com' => \Illuminate\Support\Facades\Http::response(['ldhName' => 'mitfirma.com'], 200),
+        ]);
+        $domains = $this->app->make($S);
+        $results = $domains->search('mitfirma.dk');
+        $this->assertSame(['mitfirma.dk', 'available', true], [$results[0]['domain'], $results[0]['status'], $results[0]['primary']]);
+        $this->assertSame('taken', $results[1]['status']);
+
+        // 2 years .dk = 79 + 79.
+        $invoiceId = $domains->order($this->userId, 'mitfirma.dk', 'register', 2, ['ns1.example.dk', 'ns2.example.dk']);
+        $this->assertEquals(158.0, (float) DB::table('nodexa_invoices')->where('id', $invoiceId)->value('total'));
+        try {
+            $domains->order($this->userId, 'mitfirma.dk', 'register', 1);
+            $this->fail('A domain can not be ordered twice.');
+        } catch (RuntimeException) {
+        }
+        $this->app->make(\Pterodactyl\Services\Nodexa\InvoicePaymentService::class)->markPaid($invoiceId, 'manual');
+        $d = DB::table('nodexa_domains')->where('domain', 'mitfirma.dk')->first();
+        $this->assertSame(['pending', 'register'], [$d->status, $d->action_required]);
+        $domains->markDone((int) $d->id, null, 1);
+        $d = DB::table('nodexa_domains')->where('id', $d->id)->first();
+        $this->assertSame('active', $d->status);
+        $this->assertNull($d->action_required);
+        $this->assertSame(now()->addYears(2)->format('Y-m-d'), \Carbon\Carbon::parse($d->expires_at)->format('Y-m-d'));
+
+        // 20 days before expiry a renewal invoice is created once; paying it adds a year.
+        DB::table('nodexa_domains')->where('id', $d->id)->update(['expires_at' => now()->addDays(20)]);
+        $this->assertSame(1, $domains->runRenewals());
+        $this->assertSame(0, $domains->runRenewals());
+        $renewal = (int) DB::table('nodexa_domains')->where('id', $d->id)->value('renewal_invoice_id');
+        $this->app->make(\Pterodactyl\Services\Nodexa\InvoicePaymentService::class)->markPaid($renewal, 'manual');
+        $d = DB::table('nodexa_domains')->where('id', $d->id)->first();
+        $this->assertSame(now()->addDays(20)->addYear()->format('Y-m-d'), \Carbon\Carbon::parse($d->expires_at)->format('Y-m-d'));
+        $this->assertSame('renew', $d->action_required);
+        $this->assertNull($d->renewal_invoice_id);
+
+        // Expired domains lapse and their open renewal invoice is cancelled.
+        DB::table('nodexa_domains')->where('id', $d->id)->update(['expires_at' => now()->subDay()]);
+        $domains->runRenewals();
+        $this->assertSame('expired', DB::table('nodexa_domains')->where('id', $d->id)->value('status'));
+    }
 }
