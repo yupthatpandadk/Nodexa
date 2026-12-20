@@ -291,4 +291,12 @@ class IndependenceTest extends TestCase
         $this->assertStringContainsString('Heraf moms', $this->source('resources/views/store/client/invoices/show.blade.php'));
         $this->assertStringContainsString("'invoice-settings' => 'store'", $this->source('app/Http/Middleware/AdminPermission.php'));
     }
+
+    public function testPlatformMailsUseTheNewTemplateSafely(): void
+    {
+        $this->assertStringContainsString("CustomerMail::tag(\$message, 'security', true)", $this->source('app/Notifications/AccountCreated.php'));
+        $this->assertStringContainsString('Skriv dit svar over denne linje', $this->source('app/Services/Support/TicketMailImporter.php'));
+        $this->assertStringContainsString('MailBody::blocks', $this->source('resources/views/emails/nodexa-message.blade.php'));
+        $this->assertStringContainsString("name('admin.users.emails')", $this->source('routes/admin.php'));
+    }
 }

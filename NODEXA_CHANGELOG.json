@@ -1,6 +1,19 @@
 {
-  "latest": "1.42.0",
+  "latest": "1.43.0",
   "releases": [
+    {
+      "version": "1.43.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Nyt design på alle mails og e-mailhistorik for admins",
+      "changes": [
+        "Velkomstmails, supportmails og mails om, at en server er klar, har fået samme design som fakturamails: dit firmanavn og logo, tydelige knapper og en boks med detaljer.",
+        "Mailene er nu på dansk og bruger dit firmanavn i stedet for \"Nodexa\". CVR-nummeret står nederst.",
+        "Admin → Users → en bruger viser nu de seneste mails til brugeren, og \"Se alle\" viser hele historikken med indholdet af hver mail.",
+        "Sikkerhed: velkomstmailen med link til at oprette adgangskode bliver ikke længere vist i e-mailhistorikken og sendes aldrig som kopi til kontakter.",
+        "Svar på supportmails virker stadig: linjen \"Skriv dit svar over denne linje\" bruges til at klippe svaret ud."
+      ]
+    },
     {
       "version": "1.42.0",
       "date": "2026-12-20",

@@ -30,13 +30,14 @@ class TicketNotificationService
             $replyTo = $local . '+' . $ticket->reply_token . '@' . $domain;
         }
         $url = route('store.client.tickets.show', $ticket);
-        $body = "--- Reply above this line ---\n\n" . $body . "\n\nView ticket: " . $url . ($replyTo ? "\nYou can reply directly to this email. Keep the private reply address unchanged." : "\nPlease sign in to reply in the Client Area.");
+        $body = ($replyTo ? "--- Skriv dit svar over denne linje ---\n\n" : '') . "Hej " . ($user->name_first ?: ($user->name ?: $user->username)) . ",\n\n" . $body
+            . "\n\n" . $url . "\n\n" . ($replyTo ? 'Du kan svare direkte på denne mail.' : 'Log ind i kundeområdet for at svare.');
         try {
             Mail::send('emails.nodexa-message', ['recipient' => $user->name ?: $user->username, 'body' => $body], function ($mail) use ($user, $subject, $replyTo) {
                 $mail->to($user->email)->subject($subject);
                 \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'support');
                 if ($replyTo) {
-                    $mail->replyTo($replyTo, 'Nodexa Support');
+                    $mail->replyTo($replyTo, \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company') . ' Support');
                 }
             });
         } catch (\Throwable $e) {
@@ -59,7 +60,7 @@ class TicketNotificationService
 
     public function created(SupportTicket $ticket): void
     {
-        $this->mail($ticket, "[{$ticket->ticket_number}] Ticket received", "We have received your ticket: {$ticket->subject}.\nTicket: {$ticket->ticket_number}\nOur support team will respond as soon as possible.");
+        $this->mail($ticket, "[{$ticket->ticket_number}] Vi har modtaget din ticket", "Tak for din henvendelse. Vi har modtaget din ticket og svarer så hurtigt som muligt.\n\nTicket: {$ticket->ticket_number}\nEmne: {$ticket->subject}");
         $this->discord('New ticket · ' . $ticket->ticket_number, $ticket->subject . "\nDepartment: " . $ticket->department . "\n" . route('admin.tickets.show', $ticket), 15105570);
         \Pterodactyl\Services\Nodexa\Discord\DiscordNotifier::ticket($ticket, 'created');
     }
@@ -73,12 +74,12 @@ class TicketNotificationService
     public function staffReply(SupportTicket $ticket): void
     {
         $message = $ticket->messages()->where('staff', true)->where('internal', false)->latest('id')->value('message');
-        $this->mail($ticket, "[{$ticket->ticket_number}] Reply from Nodexa Support", "Your ticket: {$ticket->subject}\n\n" . $message);
+        $this->mail($ticket, "[{$ticket->ticket_number}] Nyt svar fra " . \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company') . " Support", "Der er et nyt svar på din ticket \"{$ticket->subject}\":\n\n" . $message);
     }
 
     public function closed(SupportTicket $ticket): void
     {
-        $this->mail($ticket, "[{$ticket->ticket_number}] Ticket closed", "Your ticket {$ticket->ticket_number} · {$ticket->subject} has been closed.\n\nHow was your experience? Open the ticket to leave a 1–5 rating and feedback.");
+        $this->mail($ticket, "[{$ticket->ticket_number}] Din ticket er lukket", "Din ticket {$ticket->ticket_number} · {$ticket->subject} er nu lukket.\n\nHvordan var din oplevelse? Åbn ticketen, og giv os en bedømmelse fra 1 til 5.");
     }
 
     public function escalated(SupportTicket $ticket): void

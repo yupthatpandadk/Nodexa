@@ -71,10 +71,11 @@ class MailCenterController extends Controller
     public function resendWelcome(User $user): RedirectResponse
     {
         $name = trim(($user->name_first ?? '') . ' ' . ($user->name_last ?? '')) ?: $user->username;
-        $body = "Hi {$name},\n\nWelcome to Nodexa. Your account is ready.\n\nUsername: {$user->username}\nEmail: {$user->email}\nPanel: " . url('/') . "\n\nRegards,\nThe Nodexa Team";
+        $brand = \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company');
+        $body = "Hej {$name},\n\nVelkommen til {$brand}. Din konto er klar.\n\nBrugernavn: {$user->username}\nE-mail: {$user->email}\n\nGå til kundeområdet: " . url('/client') . "\n\nHar du spørgsmål, er du altid velkommen til at skrive til os.\n\nVenlig hilsen\n{$brand}";
 
         Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user) {
-            $mail->to($user->email)->subject('Welcome to Nodexa');
+            $mail->to($user->email)->subject('Velkommen til ' . \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company'));
             \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'general');
         });
 
@@ -86,12 +87,12 @@ class MailCenterController extends Controller
         $server->loadMissing(['user', 'allocation', 'node']);
         $user = $server->user;
         $name = trim(($user->name_first ?? '') . ' ' . ($user->name_last ?? '')) ?: $user->username;
-        $address = $server->allocation ? ($server->allocation->ip_alias ?: $server->allocation->ip) . ':' . $server->allocation->port : 'Not assigned';
-        $node = $server->node ? $server->node->name : 'Unknown';
-        $body = "Hi {$name},\n\nA game server has been assigned to your Nodexa account.\n\nServer: {$server->name}\nServer ID: {$server->id}\nServer UUID: {$server->uuid}\nNode: {$node}\nAddress: {$address}\nMemory: {$server->memory} MB\nDisk: {$server->disk} MB\nCPU limit: {$server->cpu}%\n\nOpen panel: " . url('/server/' . $server->uuidShort) . "\n\nRegards,\nThe Nodexa Team";
+        $address = $server->allocation ? ($server->allocation->ip_alias ?: $server->allocation->ip) . ':' . $server->allocation->port : 'Ikke tildelt';
+        $node = $server->node ? $server->node->name : 'Ukendt';
+        $body = "Hej {$name},\n\nDin gameserver er klar.\n\nServer: {$server->name}\nAdresse: {$address}\nNode: {$node}\nRAM: " . ($server->memory ? round($server->memory / 1024, 1) . ' GB' : 'Ubegrænset') . "\nDisk: " . ($server->disk ? round($server->disk / 1024, 1) . ' GB' : 'Ubegrænset') . "\nCPU: " . ($server->cpu ? $server->cpu . ' %' : 'Ubegrænset') . "\n\nÅbn serveren: " . url('/server/' . $server->uuidShort) . "\n\nGod fornøjelse!\n" . \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company');
 
         Mail::send('emails.nodexa-message', ['recipient' => $name, 'body' => $body], function ($mail) use ($user, $server) {
-            $mail->to($user->email)->subject('Your Nodexa server is ready: ' . $server->name);
+            $mail->to($user->email)->subject('Din server er klar: ' . $server->name);
             \Pterodactyl\Services\Nodexa\CustomerMail::tag($mail, 'services');
         });
 

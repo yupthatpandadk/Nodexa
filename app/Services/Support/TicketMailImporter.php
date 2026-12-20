@@ -60,7 +60,7 @@ class TicketMailImporter
             if ($ticket->status === 'closed' && SupportSetting::value('allow_reopen', '1') !== '1') {
                 return $reject('Ticket is closed; reopening disabled');
             }
-            $body = trim(preg_split('/^\s*>*\s*--- Reply above this line ---/m', str_replace("\r\n", "\n", $body), 2)[0]);
+            $body = trim(preg_split('/^\s*>*\s*--- (?:Reply above this line|Skriv dit svar over denne linje) ---/m', str_replace("\r\n", "\n", $body), 2)[0]);
             if (Validator::make(['message' => $body, 'attachments' => $files], ['message' => 'required|string|min:2|max:20000', ...TicketWorkflow::FILE_RULES])->fails()) {
                 return $reject('Message or attachment failed validation');
             }
