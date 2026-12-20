@@ -1,6 +1,17 @@
 {
-  "latest": "1.55.0",
+  "latest": "1.55.1",
   "releases": [
+    {
+      "version": "1.55.1",
+      "date": "2026-12-20",
+      "type": "patch",
+      "title": "Kunder bruger kundeområdet til deres servere",
+      "changes": [
+        "Serverlisten i panelet (/panel) er kun for admins. Kunder sendes til Mine services i kundeområdet.",
+        "Serversiderne (konsol, filer, backups osv.) virker som før, med \"Tilbage til kundeområdet\" i stedet for \"Alle servere\".",
+        "\"Serverpanel\" er fjernet fra kundeområdets kontomenu for kunder."
+      ]
+    },
     {
       "version": "1.55.0",
       "date": "2026-12-20",

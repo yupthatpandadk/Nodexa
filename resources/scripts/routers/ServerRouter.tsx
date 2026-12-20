@@ -190,10 +190,17 @@ export default () => {
 
     const sidebar = (
         <>
-            <SideNavLink to={'/panel'} exact>
-                <FontAwesomeIcon icon={faArrowLeft} fixedWidth />
-                Alle servere
-            </SideNavLink>
+            {rootAdmin ? (
+                <SideNavLink to={'/panel'} exact>
+                    <FontAwesomeIcon icon={faArrowLeft} fixedWidth />
+                    Alle servere
+                </SideNavLink>
+            ) : (
+                <SideAnchor href={'/client/services'}>
+                    <FontAwesomeIcon icon={faArrowLeft} fixedWidth />
+                    Tilbage til kundeområdet
+                </SideAnchor>
+            )}
             {uuid && id && (
                 <>
                     <ServerSideCard />
