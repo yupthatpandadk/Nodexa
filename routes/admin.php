@@ -133,6 +133,10 @@ Route::patch('/addons/{addon}', [Admin\AddonController::class, 'update'])->name(
 
 // Nodexa Mail Center (shown under Settings -> Mail; old link redirects there)
 Route::get('/mail', [Admin\MailCenterController::class, 'index'])->name('admin.mail');
+Route::get('/mail/templates', [Admin\MailTemplateController::class, 'index'])->name('admin.mail.templates');
+Route::get('/mail/templates/{template}', [Admin\MailTemplateController::class, 'edit'])->where('template', '[a-z_]+')->name('admin.mail.templates.edit');
+Route::patch('/mail/templates/{template}', [Admin\MailTemplateController::class, 'update'])->where('template', '[a-z_]+')->name('admin.mail.templates.update');
+Route::delete('/mail/templates/{template}', [Admin\MailTemplateController::class, 'reset'])->where('template', '[a-z_]+')->name('admin.mail.templates.reset');
 Route::post('/mail/send', [Admin\MailCenterController::class, 'send'])->name('admin.mail.send');
 Route::post('/mail/vps-delivery', [Admin\MailCenterController::class, 'saveVpsDelivery'])->name('admin.mail.vps-delivery');
 Route::post('/mail/resend-vps/{service}', [Admin\MailCenterController::class, 'resendVps'])->whereNumber('service')->middleware('throttle:10,1')->name('admin.mail.resend-vps');
