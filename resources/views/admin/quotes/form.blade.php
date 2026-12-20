@@ -46,6 +46,18 @@
         <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check"></i><p><strong>Kunden har accepteret.</strong> Fakturaen er sendt til kunden. Lever ydelsen, når den er betalt.</p></div>
     @endif
 
+    @if($q && $q->product_type === 'game' && $q->order_id)
+        @if($q->apply_error && empty($q->service_type))
+            <div class="nx-st-alert nx-st-alert--bad"><i class="fa fa-exclamation-triangle"></i><p><strong>Serveren mangler.</strong> {{ $q->apply_error }}</p>
+                <form method="POST" action="{{ route('admin.quotes.retry', $q->id) }}" style="margin:0 0 0 auto">@csrf<button class="nx-st-btn nx-st-btn--sm" type="submit"><i class="fa fa-refresh"></i> Prøv igen</button></form>
+            </div>
+        @elseif($q->service_id)
+            <div class="nx-st-alert nx-st-alert--good"><i class="fa fa-check"></i><p><strong>Serveren er oprettet:</strong> {{ $q->server_name ?: 'server' }}. <a href="{{ route('admin.servers.view', $q->service_id) }}">Åbn serveren</a></p></div>
+        @endif
+    @elseif($q && $q->product_type === 'vps' && empty($q->service_type) && $q->apply_error)
+        <div class="nx-st-alert nx-st-alert--warn"><i class="fa fa-cloud"></i><p><strong>Betalt.</strong> {{ $q->apply_error }}</p></div>
+    @endif
+
     @if($q && $q->product_type === 'cfx_eup' && $q->apply_error && !$q->applied_at)
         <div class="nx-st-alert nx-st-alert--bad"><p>{{ $q->apply_error }} Tilføj flere nøgler under CFX EUP Keys.</p></div>
     @elseif($q && $q->service_type)

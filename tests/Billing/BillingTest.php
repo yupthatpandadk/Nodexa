@@ -1,0 +1,295 @@
+<?php
+
+namespace Pterodactyl\Tests\Billing;
+
+use Carbon\Carbon;
+use Mockery;
+use RuntimeException;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Testing\TestCase;
+use Pterodactyl\Models\Server;
+use Pterodactyl\Models\StoreOrder;
+use Pterodactyl\Services\Nodexa\CustomerMail;
+use Pterodactyl\Services\Nodexa\QuoteService;
+use Pterodactyl\Services\Nodexa\InvoiceSettings;
+use Pterodactyl\Services\Nodexa\SelfUpgradeService;
+use Pterodactyl\Services\Nodexa\InvoiceCheckoutService;
+use Pterodactyl\Services\Nodexa\InvoicePaymentService;
+use Pterodactyl\Services\Store\ProvisionStoreOrderService;
+use Pterodactyl\Services\Servers\BuildModificationService;
+
+/**
+ * End-to-end checks of the Client Area billing: paying invoices, quotes,
+ * prorated upgrades, new servers from quotes, VAT and customer mails.
+ * Runs against an in-memory SQLite database with the real migrations.
+ */
+class BillingTest extends TestCase
+{
+    private int $userId;
+    private int $serverId;
+    private int $subscriptionId;
+    /** @var array<int, array> resource changes sent to the panel */
+    private array $builds = [];
+
+    /** A migrated SQLite file, built once per test run and copied for every test. */
+    private static ?string $template = null;
+
+    public function createApplication()
+    {
+        if (!defined('LARAVEL_START')) {
+            define('LARAVEL_START', microtime(true));
+        }
+        foreach (['views', 'sessions', 'cache'] as $dir) {
+            $path = dirname(__DIR__, 2) . '/storage/framework/' . $dir;
+            if (!is_dir($path)) {
+                mkdir($path, 0777, true);
+            }
+        }
+        $app = require dirname(__DIR__, 2) . '/bootstrap/app.php';
+        $app->make(Kernel::class)->bootstrap();
+
+        if (self::$template === null) {
+            self::$template = tempnam(sys_get_temp_dir(), 'nx-billing-');
+            $app['config']->set('database.default', 'sqlite');
+            $app['config']->set('database.connections.sqlite', ['driver' => 'sqlite', 'database' => self::$template, 'prefix' => '', 'foreign_key_constraints' => false]);
+            $app['db']->purge('sqlite');
+            self::migrate();
+            $app['db']->purge('sqlite');
+        }
+        // Every test gets its own copy of the migrated database.
+        $database = tempnam(sys_get_temp_dir(), 'nx-billing-');
+        copy(self::$template, $database);
+        $app['config']->set('database.default', 'sqlite');
+        $app['config']->set('database.connections.sqlite', ['driver' => 'sqlite', 'database' => $database, 'prefix' => '', 'foreign_key_constraints' => false]);
+        $app['db']->purge('sqlite');
+
+        return $app;
+    }
+
+    /** Runs every migration once. A few old ones are MySQL-only; they don't touch billing. */
+    private static function migrate(): void
+    {
+        foreach (glob(database_path('migrations/*.php')) as $file) {
+            try {
+                $migration = require $file;
+                if (!is_object($migration) && preg_match('/class\s+(\w+)\s+extends/', (string) file_get_contents($file), $m) && class_exists($m[1], false)) {
+                    $migration = new $m[1]();
+                }
+                if (is_object($migration) && method_exists($migration, 'up')) {
+                    $migration->up();
+                }
+            } catch (\Throwable) {
+            }
+        }
+        // Added by a MySQL-only migration.
+        if (!\Illuminate\Support\Facades\Schema::hasColumn('servers', 'backup_limit')) {
+            \Illuminate\Support\Facades\Schema::table('servers', fn ($t) => $t->unsignedInteger('backup_limit')->default(0));
+        }
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        Carbon::setTestNow(Carbon::parse('2027-04-13 12:00:00'));
+
+        $this->builds = [];
+        $builds = Mockery::mock(BuildModificationService::class);
+        $builds->shouldReceive('handle')->andReturnUsing(function (Server $server, array $data) {
+            $this->builds[] = $data;
+            DB::table('servers')->where('id', $server->id)->update(array_intersect_key($data, array_flip(['memory', 'cpu', 'disk', 'database_limit', 'allocation_limit', 'backup_limit'])));
+
+            return $server;
+        });
+        $this->app->instance(BuildModificationService::class, $builds);
+
+        $this->userId = DB::table('users')->insertGetId([
+            'uuid' => (string) Str::uuid(), 'username' => 'kunde', 'email' => 'kunde@example.com', 'name_first' => 'Mikkel', 'name_last' => 'Hansen',
+            'password' => 'x', 'external_id' => '', 'language' => 'da', 'root_admin' => false, 'use_totp' => false, 'gravatar' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $this->serverId = DB::table('servers')->insertGetId([
+            'uuid' => (string) Str::uuid(), 'uuidShort' => Str::random(8), 'node_id' => 1, 'name' => 'Survival SMP', 'description' => '', 'owner_id' => $this->userId,
+            'memory' => 6144, 'swap' => 0, 'disk' => 30720, 'io' => 500, 'cpu' => 300, 'allocation_id' => 1, 'nest_id' => 1, 'egg_id' => 1,
+            'startup' => 'java', 'image' => 'java', 'database_limit' => 1, 'allocation_limit' => 1, 'backup_limit' => 1, 'oom_disabled' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $products = [['Iron', 69, 6144, 30720, 300], ['Gold', 89, 8192, 40960, 300], ['Diamond', 119, 10240, 61440, 300]];
+        $ids = [];
+        foreach ($products as [$name, $price, $memory, $disk, $cpu]) {
+            $ids[$name] = DB::table('nodexa_store_products')->insertGetId([
+                'name' => $name, 'slug' => Str::slug($name), 'game' => 'minecraft', 'price_monthly' => $price, 'egg_id' => 1,
+                'memory' => $memory, 'disk' => $disk, 'cpu' => $cpu, 'databases' => 3, 'backups' => 3, 'allocations' => 2,
+                'enabled' => true, 'featured' => false, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        $orderId = DB::table('nodexa_store_orders')->insertGetId([
+            'user_id' => $this->userId, 'product_id' => $ids['Iron'], 'status' => 'active', 'amount' => 69, 'currency' => 'DKK',
+            'server_id' => $this->serverId, 'server_name' => 'Survival SMP', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        // Paid on 1 April, renews 1 May.
+        $this->subscriptionId = DB::table('nodexa_subscriptions')->insertGetId([
+            'user_id' => $this->userId, 'server_id' => $this->serverId, 'order_id' => $orderId, 'status' => 'active', 'amount' => 69,
+            'currency' => 'DKK', 'interval' => 'monthly', 'next_invoice_at' => '2027-05-01 12:00:00', 'service_type' => 'game_server',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        DB::table('nodexa_wallets')->insert(['user_id' => $this->userId, 'balance_cents' => 10000, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+        Mockery::close();
+        parent::tearDown();
+    }
+
+    private function invoice(float $total, string $status = 'unpaid'): int
+    {
+        return DB::table('nodexa_invoices')->insertGetId([
+            'user_id' => $this->userId, 'number' => 'NX-T-' . Str::random(6), 'status' => $status, 'subtotal' => $total, 'tax' => 0,
+            'total' => $total, 'currency' => 'DKK', 'due_at' => now()->addWeek(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    public function test_wallet_pays_an_invoice_once_and_refuses_too_little_credit(): void
+    {
+        $checkout = $this->app->make(InvoiceCheckoutService::class);
+        $small = $this->invoice(89);
+        $checkout->payWithWallet($small, $this->userId);
+        $this->assertSame('paid', DB::table('nodexa_invoices')->where('id', $small)->value('status'));
+        $this->assertSame(1100, (int) DB::table('nodexa_wallets')->where('user_id', $this->userId)->value('balance_cents'));
+
+        $big = $this->invoice(149);
+        $this->expectException(RuntimeException::class);
+        $checkout->payWithWallet($big, $this->userId);
+    }
+
+    public function test_upgrade_quote_is_prorated_and_updates_price_and_server_when_paid(): void
+    {
+        $quotes = $this->app->make(QuoteService::class);
+        $id = $quotes->save(null, $this->userId, 'Mere RAM', null, '2027-04-30', [
+            ['description' => 'Ekstra 4 GB RAM', 'quantity' => 1, 'unit_price' => 30, 'billing_cycle' => 'monthly'],
+            ['description' => 'Opsætning', 'quantity' => 1, 'unit_price' => 50, 'billing_cycle' => 'one_time'],
+        ], null, 'server:' . $this->serverId, null, ['memory' => 4096]);
+        $quotes->send($id);
+        $invoiceId = $quotes->accept($id, $this->userId);
+
+        // 13 April → 1 May = 18 of 30 days: 30 × 18/30 + 50.
+        $this->assertSame(68.0, (float) DB::table('nodexa_invoices')->where('id', $invoiceId)->value('total'));
+
+        $this->app->make(InvoicePaymentService::class)->markPaid($invoiceId, 'manual', 'test');
+        $this->assertSame(99.0, (float) DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('amount'));
+        $this->assertSame(10240, (int) DB::table('servers')->where('id', $this->serverId)->value('memory'));
+
+        // Applying again (e.g. a duplicate webhook) changes nothing.
+        $quotes->applyPaidInvoice($invoiceId);
+        $this->assertSame(99.0, (float) DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('amount'));
+        $this->assertCount(1, $this->builds);
+    }
+
+    public function test_customer_upgrade_to_a_bigger_package(): void
+    {
+        $upgrades = $this->app->make(SelfUpgradeService::class);
+        $options = $upgrades->options($this->userId, $this->serverId);
+        $this->assertSame(['Gold', 'Diamond'], array_map(fn ($o) => $o['product']->name, $options['options']));
+
+        $gold = $options['options'][0];
+        $this->assertSame(12.0, $gold['now']); // (89 − 69) × 18/30
+        $invoiceId = $upgrades->start($this->userId, $this->serverId, (int) $gold['product']->id);
+        // Ordering twice returns the same unpaid invoice.
+        $this->assertSame($invoiceId, $upgrades->start($this->userId, $this->serverId, (int) $gold['product']->id));
+
+        $this->app->make(InvoicePaymentService::class)->markPaid($invoiceId, 'manual', 'test');
+        $server = DB::table('servers')->where('id', $this->serverId)->first();
+        $this->assertSame(8192, (int) $server->memory);
+        $this->assertSame(40960, (int) $server->disk);
+        $this->assertSame(3, (int) $server->database_limit);
+        $this->assertSame(89.0, (float) DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('amount'));
+        $orderProduct = DB::table('nodexa_store_orders')->where('server_id', $this->serverId)->value('product_id');
+        $this->assertSame('Gold', DB::table('nodexa_store_products')->where('id', $orderProduct)->value('name'));
+    }
+
+    public function test_paid_quote_for_a_new_server_creates_it_and_can_be_retried(): void
+    {
+        $fail = true;
+        $provision = Mockery::mock(ProvisionStoreOrderService::class);
+        $provision->shouldReceive('handle')->andReturnUsing(function (StoreOrder $order) use (&$fail) {
+            if ($fail) {
+                throw new RuntimeException('Ingen ledig node.');
+            }
+            $order->forceFill(['server_id' => $this->serverId, 'status' => 'active'])->save();
+        });
+        $this->app->instance(ProvisionStoreOrderService::class, $provision);
+
+        $quotes = $this->app->make(QuoteService::class);
+        $gold = DB::table('nodexa_store_products')->where('name', 'Gold')->value('id');
+        $id = $quotes->save(null, $this->userId, 'Ny server', null, '2027-04-30', [
+            ['description' => 'Minecraft Gold', 'quantity' => 1, 'unit_price' => 89, 'billing_cycle' => 'monthly'],
+        ], null, null, 'game:' . $gold);
+        $quotes->send($id);
+        $invoiceId = $quotes->accept($id, $this->userId, 'Mit netværk');
+        $this->assertSame(89.0, (float) DB::table('nodexa_invoices')->where('id', $invoiceId)->value('total'));
+
+        $result = $this->app->make(InvoicePaymentService::class)->markPaid($invoiceId, 'manual', 'test');
+        $this->assertStringContainsString('kunne ikke oprettes', (string) $result['warning']);
+        $quote = DB::table('nodexa_quotes')->where('id', $id)->first();
+        $this->assertNotEmpty($quote->order_id);
+
+        $fail = false;
+        $orders = DB::table('nodexa_store_orders')->count();
+        $this->assertNull($quotes->retryDelivery($id));
+        $this->assertSame($orders, DB::table('nodexa_store_orders')->count());
+        $sub = DB::table('nodexa_subscriptions')->where('order_id', $quote->order_id)->first();
+        $this->assertSame(89.0, (float) $sub->amount);
+        $this->assertSame('Mit netværk', DB::table('nodexa_store_orders')->where('id', $quote->order_id)->value('server_name'));
+    }
+
+    public function test_vat_is_shown_and_frozen_when_paid(): void
+    {
+        InvoiceSettings::save(['vat_rate' => '25']);
+        $this->assertSame(['rate' => 25.0, 'vat' => 20.0, 'net' => 80.0], InvoiceSettings::vat(100.0));
+
+        $id = $this->invoice(15);
+        $this->app->make(InvoicePaymentService::class)->markPaid($id, 'manual', 'test');
+        InvoiceSettings::save(['vat_rate' => '0']);
+        $row = DB::table('nodexa_invoices')->where('id', $id)->first();
+        $this->assertSame(3.0, (float) $row->vat_amount);
+        $this->assertNull(InvoiceSettings::vat(100.0));
+    }
+
+    public function test_mail_categories_keep_sensitive_mails_private(): void
+    {
+        $billing = new \Symfony\Component\Mime\Email();
+        $billing->subject('Ny faktura NX-1');
+        $this->assertSame('billing', CustomerMail::category($billing));
+
+        $reset = new \Symfony\Component\Mime\Email();
+        $reset->subject('Reset Password');
+        $this->assertTrue(CustomerMail::sensitive($reset));
+
+        $vps = new \Symfony\Component\Mime\Email();
+        $vps->subject('Din VPS er klar');
+        CustomerMail::tag($vps, 'services', true);
+        $this->assertSame('services', CustomerMail::category($vps));
+        $this->assertTrue(CustomerMail::sensitive($vps));
+    }
+
+    public function test_deleting_an_accepted_quote_keeps_its_invoice(): void
+    {
+        $quotes = $this->app->make(QuoteService::class);
+        $id = $quotes->save(null, $this->userId, 'Noget', null, '2027-04-30', [['description' => 'X', 'quantity' => 1, 'unit_price' => 10]], null);
+        $quotes->send($id);
+        $invoiceId = $quotes->accept($id, $this->userId);
+
+        $admin = new \Pterodactyl\Models\User();
+        $admin->forceFill(['id' => 999]);
+        $request = \Illuminate\Http\Request::create('/admin/quotes/' . $id, 'DELETE');
+        $request->setUserResolver(fn () => $admin);
+        $this->app->make(\Pterodactyl\Http\Controllers\Admin\QuoteController::class)->destroy($request, $id);
+
+        $this->assertFalse(DB::table('nodexa_quotes')->where('id', $id)->exists());
+        $this->assertTrue(DB::table('nodexa_invoices')->where('id', $invoiceId)->exists());
+    }
+}

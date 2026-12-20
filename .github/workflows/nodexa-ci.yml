@@ -34,6 +34,9 @@ jobs:
       - name: Support desk tests
         if: ${{ !cancelled() }}
         run: vendor/bin/phpunit -c phpunit-support.xml
+      - name: Billing tests
+        if: ${{ !cancelled() }}
+        run: vendor/bin/phpunit -c phpunit-billing.xml
   frontend:
     runs-on: ubuntu-latest
     steps:
