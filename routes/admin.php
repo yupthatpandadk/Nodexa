@@ -416,6 +416,11 @@ Route::post('/customer-groups/user/{user}', [Admin\CustomerGroupController::clas
 Route::get('/fraud', [Admin\CustomerGroupController::class, 'fraud'])->name('admin.fraud');
 Route::patch('/fraud', [Admin\CustomerGroupController::class, 'saveFraud'])->name('admin.fraud.update');
 Route::post('/fraud/{checkout}', [Admin\CustomerGroupController::class, 'review'])->whereNumber('checkout')->name('admin.fraud.review');
+Route::get('/currencies', [Admin\CurrencyController::class, 'index'])->name('admin.currencies');
+Route::post('/currencies', [Admin\CurrencyController::class, 'store'])->name('admin.currencies.store');
+Route::post('/currencies/refresh', [Admin\CurrencyController::class, 'refresh'])->name('admin.currencies.refresh');
+Route::patch('/currencies/{code}', [Admin\CurrencyController::class, 'update'])->where('code', '[A-Z]{3}')->name('admin.currencies.update');
+Route::delete('/currencies/{code}', [Admin\CurrencyController::class, 'destroy'])->where('code', '[A-Z]{3}')->name('admin.currencies.delete');
 Route::get('/accounting', [Admin\AccountingReportController::class, 'index'])->name('admin.accounting');
 Route::get('/accounting/export', [Admin\AccountingReportController::class, 'export'])->name('admin.accounting.export');
 Route::get('/credit-notes', [Admin\CreditNoteController::class, 'index'])->name('admin.credit-notes');

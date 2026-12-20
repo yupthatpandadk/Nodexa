@@ -89,11 +89,23 @@
                         <label for="qt-subject">Emne</label>
                         <input id="qt-subject" name="subject" required maxlength="160" value="{{ old('subject', $q?->subject) }}" placeholder="Fx Dedikeret Minecraft-server med opsætning">
                     </div>
+                    @php $qtCurrencies = \Pterodactyl\Services\Nodexa\Currencies::enabled(); $qtCurrency = old('currency', $q?->currency ?: 'DKK'); @endphp
+                    @if(count($qtCurrencies) > 1)
+                    <div class="nx-st-field" style="max-width:260px">
+                        <label for="qt-currency">Valuta</label>
+                        <select id="qt-currency" name="currency">
+                            @foreach($qtCurrencies as $code => $c)<option value="{{ $code }}" @selected($qtCurrency === $code)>{{ $code }} · {{ $c->name }}</option>@endforeach
+                        </select>
+                        <p class="nx-st-hint">Andre valutaer end DKK kan kun bruges til engangsbeløb uden server eller produkt. Kunden betaler med kort via Stripe.</p>
+                    </div>
+                    @else
+                    <input type="hidden" name="currency" value="DKK" id="qt-currency">
+                    @endif
                     <div class="nx-st-field">
                         <label>Linjer</label>
                         <div style="overflow-x:auto"><table class="nx-mg-table" id="qt-lines" style="min-width:760px;table-layout:fixed">
                             <colgroup><col><col style="width:80px"><col style="width:130px"><col style="width:150px"><col style="width:120px"><col style="width:52px"></colgroup>
-                            <thead><tr><th>Beskrivelse</th><th>Antal</th><th>Pris (DKK)</th><th>Periode</th><th style="text-align:right">I alt</th><th></th></tr></thead>
+                            <thead><tr><th>Beskrivelse</th><th>Antal</th><th>Stykpris</th><th>Periode</th><th style="text-align:right">I alt</th><th></th></tr></thead>
                             <tbody>
                             @foreach($rows as $i => $row)
                                 <tr>
@@ -246,8 +258,9 @@
             total += line;
             if (cycle !== 'one_time') recurring[cycle] = (recurring[cycle] || 0) + line;
         });
-        document.getElementById('qt-total').textContent = fmt(total) + ' DKK';
-        var parts = order.filter(function (c) { return recurring[c]; }).map(function (c) { return fmt(recurring[c]) + ' DKK' + suffix[c]; });
+        var cur = (document.getElementById('qt-currency') || {}).value || 'DKK';
+        document.getElementById('qt-total').textContent = fmt(total) + ' ' + cur;
+        var parts = order.filter(function (c) { return recurring[c]; }).map(function (c) { return fmt(recurring[c]) + ' ' + cur + suffix[c]; });
         document.getElementById('qt-recurring-row').hidden = !parts.length;
         document.getElementById('qt-recurring').textContent = parts.join(' + ');
     }
@@ -257,6 +270,7 @@
         });
     }
     table.addEventListener('input', recalc);
+    var qtCur = document.getElementById('qt-currency'); if (qtCur) qtCur.addEventListener('change', recalc);
     table.addEventListener('change', recalc);
     table.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-remove]');

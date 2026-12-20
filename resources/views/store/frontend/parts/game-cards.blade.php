@@ -13,9 +13,9 @@
                 @if($globalSale)
                     <span class="nx-theme-sale">{{ $globalSale->label }} · -{{ number_format($globalSale->percent,0,',','.') }}%</span>
                     <small class="nx-theme-price-old">{{ number_format((float) $p->price_monthly,2,',','.') }} kr</small>
-                    <strong>{{ number_format(round((float) $p->price_monthly * (1-((float) $globalSale->percent/100)),2),2,',','.') }} kr</strong>
+                    <strong>{{ number_format(round((float) $p->price_monthly * (1-((float) $globalSale->percent/100)),2),2,',','.') }} kr</strong>@if($nxA = \Pterodactyl\Services\Nodexa\Currencies::approx((float) $p->price_monthly * (1-((float) $globalSale->percent/100))))<small style="display:block;font-size:10px;color:#7f97b2;font-weight:600">{{ $nxA }}</small>@endif
                 @else
-                    <strong>{{ number_format((float) $p->price_monthly,2,',','.') }} kr</strong>
+                    <strong>{{ number_format((float) $p->price_monthly,2,',','.') }} kr</strong>@if($nxA = \Pterodactyl\Services\Nodexa\Currencies::approx((float) $p->price_monthly))<small style="display:block;font-size:10px;color:#7f97b2;font-weight:600">{{ $nxA }}</small>@endif
                 @endif
                 <span>/ måned</span>
             </div>

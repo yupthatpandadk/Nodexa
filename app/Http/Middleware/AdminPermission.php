@@ -34,6 +34,7 @@ class AdminPermission
         'accounting' => 'store',
         'customer-groups' => 'store',
         'fraud' => 'store',
+        'currencies' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',

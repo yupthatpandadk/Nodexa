@@ -180,6 +180,7 @@ class QuoteController extends Controller
             'upgrade_cpu' => 'nullable|integer|min:0|max:10000',
             'upgrade_disk_gb' => 'nullable|numeric|min:0|max:10240',
             'items.*.billing_cycle' => 'nullable|in:' . implode(',', array_keys(QuoteService::CYCLES)),
+            'currency' => 'nullable|string|size:3',
         ]);
         $lookup = trim($data['customer']);
         $user = DB::table('users')->where('email', $lookup)->orWhere('username', $lookup)
@@ -193,7 +194,7 @@ class QuoteController extends Controller
                 'memory' => (int) round(((float) ($data['upgrade_memory_gb'] ?? 0)) * 1024),
                 'cpu' => (int) ($data['upgrade_cpu'] ?? 0),
                 'disk' => (int) round(((float) ($data['upgrade_disk_gb'] ?? 0)) * 1024),
-            ]);
+            ], $data['currency'] ?? null);
         } catch (RuntimeException $e) {
             return back()->withInput()->withErrors(['items' => $e->getMessage()]);
         }

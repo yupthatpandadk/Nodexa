@@ -169,8 +169,12 @@ class QuoteService
     /**
      * @param array<int, array{description: string, quantity: float|int|string, unit_price: float|int|string}> $items
      */
-    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null, ?string $product = null, array $upgrade = []): int
+    public function save(?int $quoteId, int $userId, string $subject, ?string $notes, ?string $validUntil, array $items, ?int $adminId, ?string $service = null, ?string $product = null, array $upgrade = [], ?string $currency = null): int
     {
+        $currency = strtoupper($currency ?: Currencies::BASE);
+        if (!array_key_exists($currency, Currencies::enabled())) {
+            throw new RuntimeException('Valutaen ' . $currency . ' er ikke slået til.');
+        }
         $upgradeValues = [
             'upgrade_memory' => max(0, min(1048576, (int) ($upgrade['memory'] ?? 0))),
             'upgrade_cpu' => max(0, min(10000, (int) ($upgrade['cpu'] ?? 0))),
@@ -202,8 +206,11 @@ class QuoteService
         if ($total <= 0) {
             throw new RuntimeException('Tilbuddets total skal være over 0.');
         }
+        if ($currency !== Currencies::BASE && ($serviceType || $productType || collect($lines)->contains(fn ($l) => $l['billing_cycle'] !== 'one_time'))) {
+            throw new RuntimeException('Tilbud på servere, produkter og abonnementer skal være i DKK. Andre valutaer kan kun bruges til engangsbeløb.');
+        }
 
-        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId, $productType, $productId, $upgradeValues) {
+        return DB::transaction(function () use ($quoteId, $userId, $subject, $notes, $validUntil, $lines, $total, $adminId, $serviceType, $serviceId, $productType, $productId, $upgradeValues, $currency) {
             $values = [
                 'user_id' => $userId,
                 'service_type' => $serviceType,
@@ -219,6 +226,7 @@ class QuoteService
                 'valid_until' => $validUntil,
                 'subtotal' => $total,
                 'total' => $total,
+                'currency' => $currency,
                 'updated_at' => now(),
             ];
             if ($quoteId) {
@@ -235,7 +243,6 @@ class QuoteService
                 $quoteId = DB::table('nodexa_quotes')->insertGetId($values + [
                     'number' => 'NX-Q-' . now()->format('Ym') . '-' . strtoupper(Str::random(6)),
                     'status' => 'draft',
-                    'currency' => 'DKK',
                     'created_by' => $adminId,
                     'created_at' => now(),
                 ]);
