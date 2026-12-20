@@ -221,7 +221,7 @@ class StripePaymentService
             $description .= ($description !== '' ? ' · ' : '') . 'Rabatkode ' . $checkout->coupon_code;
         }
 
-        $params = [
+        $params = $this->paymentMethodParams() + [
             'mode' => 'payment',
             'success_url' => $this->successUrl($checkoutId),
             'cancel_url' => $this->orderUrl($checkoutId) . '?stripe=cancelled',
@@ -472,7 +472,7 @@ class StripePaymentService
         // session); a new session after an expired one gets a new key.
         $idempotencyKey = 'nodexa-invoice-' . $invoiceId . '-' . $cents . '-after-' . ($invoice->stripe_session_id ?: 'none');
 
-        $response = $this->request('POST', '/checkout/sessions', [
+        $response = $this->request('POST', '/checkout/sessions', $this->paymentMethodParams() + [
             'mode' => 'payment',
             'success_url' => $this->invoiceUrl($invoiceId) . '/stripe/success?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => $this->invoiceUrl($invoiceId) . '?stripe=cancelled',
@@ -1053,5 +1053,22 @@ class StripePaymentService
     private function moneyToCents(float|int|string $amount): int
     {
         return (int) round(((float) $amount) * 100);
+    }
+
+    /**
+     * payment_method_types[] for Checkout when the admin picked methods
+     * (e.g. card + MobilePay + PayPal). Without a choice, Stripe shows the
+     * methods switched on in the Stripe dashboard.
+     *
+     * @return array<string, string>
+     */
+    private function paymentMethodParams(): array
+    {
+        $params = [];
+        foreach (InvoiceSettings::stripeMethods() as $i => $method) {
+            $params['payment_method_types[' . $i . ']'] = $method;
+        }
+
+        return $params;
     }
 }

@@ -387,7 +387,7 @@ class OperationsController extends Controller
         try {
             $result = $payments->markPaid(
                 $invoice,
-                (string) $request->input('payment_method', 'manual'),
+                in_array($request->input('payment_method'), ['manual', 'bank_transfer'], true) ? (string) $request->input('payment_method') : 'manual',
                 (string) $request->input('payment_reference', '')
             );
         } catch (\RuntimeException $exception) {

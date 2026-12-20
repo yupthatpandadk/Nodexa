@@ -25,7 +25,7 @@
         && $subscription->next_invoice_at && \Illuminate\Support\Carbon::parse($subscription->next_invoice_at)->isFuture();
     $canUndo = $service->owned && $subscription && $subscription->status === 'cancel_pending'
         && $subscription->cancel_at && \Illuminate\Support\Carbon::parse($subscription->cancel_at)->isFuture();
-    $paymentLabels = ['stripe' => 'Kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel', 'discount' => 'Rabat'];
+    $paymentLabels = ['stripe' => 'Kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel', 'bank_transfer' => 'Bankoverførsel', 'discount' => 'Rabat'];
     $ticketUrl = route('store.client.tickets.create', $service->type === 'server' && $service->owned ? ['server' => $service->id] : []);
 @endphp
 

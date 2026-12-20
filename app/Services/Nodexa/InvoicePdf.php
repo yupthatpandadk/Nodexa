@@ -128,7 +128,7 @@ class InvoicePdf
         }
 
         if ($invoice->status === 'paid') {
-            $methods = ['stripe' => 'kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'manuel betaling', 'discount' => 'rabat'];
+            $methods = ['stripe' => 'kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'manuel betaling', 'bank_transfer' => 'bankoverførsel', 'discount' => 'rabat'];
             $y -= 34;
             $this->text(self::M, $y, 'Betalt ' . $date($invoice->paid_at) . ' med ' . ($methods[$invoice->payment_method] ?? ($invoice->payment_method ?: 'ukendt metode')) . '.', 10, false, [0.09, 0.55, 0.3]);
         }

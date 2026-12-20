@@ -142,7 +142,7 @@ class InvoiceMailService
             return;
         }
         $date = fn ($v) => $v ? Carbon::parse($v)->locale('da')->isoFormat('D. MMMM YYYY') : null;
-        $methods = ['stripe' => 'Kort', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel betaling', 'discount' => 'Rabat'];
+        $methods = ['stripe' => 'Kort', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel betaling', 'bank_transfer' => 'Bankoverførsel', 'discount' => 'Rabat'];
         $vars = [
             'total' => $this->money($invoice->total, $invoice->currency),
             'due' => $date($invoice->due_at) ?? 'snarest',

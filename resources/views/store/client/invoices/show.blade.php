@@ -17,7 +17,7 @@
         'unpaid' => 'warn',
         default => 'mute',
     };
-    $methods = ['stripe' => 'Kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel betaling', 'discount' => 'Rabat'];
+    $methods = ['stripe' => 'Kort (Stripe)', 'wallet' => 'Wallet-kredit', 'manual' => 'Manuel betaling', 'bank_transfer' => 'Bankoverførsel', 'discount' => 'Rabat'];
     $customerName = trim($customer->name_first . ' ' . $customer->name_last) ?: $customer->username;
 @endphp
 
@@ -38,7 +38,7 @@
                     @if($options['card'])
                         <form method="POST" action="{{ route('store.client.invoices.pay.card', $invoice->id) }}">
                             @csrf
-                            <button class="nw-button nw-button-primary" type="submit">@include('store.client.dashboard.icon', ['icon' => 'card']) Betal med kort</button>
+                            <button class="nw-button nw-button-primary" type="submit">@include('store.client.dashboard.icon', ['icon' => 'card']) Betal med {{ $options['card_label'] ?? 'kort' }}</button>
                         </form>
                     @endif
                     @if($options['wallet_allowed'])
@@ -54,7 +54,26 @@
                             @unless($options['wallet_enough']) Ikke nok til hele fakturaen. @endunless
                         </p>
                     @endif
-                    @if(!$options['card'] && !($options['wallet_allowed'] && $options['wallet_enough']))
+                    @if($options['bank'])
+                        <details class="nw-decline nw-bank" @if($options['transfer_reported_at']) open @endif>
+                            <summary>Betal med bankoverførsel</summary>
+                            <dl class="nw-bank-details">
+                                <div><dt>Beløb</dt><dd>{{ $money($invoice->total) }}</dd></div>
+                                <div><dt>Tekst til modtager</dt><dd class="nw-mono">{{ $invoice->number }}</dd></div>
+                            </dl>
+                            <p class="nw-bank-text">{!! nl2br(e($options['bank_details'])) !!}</p>
+                            @if($options['transfer_reported_at'])
+                                <p class="nw-dim">Du meldte overførslen {{ $date($options['transfer_reported_at']) }}. Vi markerer fakturaen som betalt, når pengene er modtaget.</p>
+                            @else
+                                <form method="POST" action="{{ route('store.client.invoices.transfer', $invoice->id) }}">
+                                    @csrf
+                                    <button class="nw-button" type="submit">Jeg har overført beløbet</button>
+                                </form>
+                                <p class="nw-dim">Husk fakturanummeret som tekst, så vi kan finde betalingen.</p>
+                            @endif
+                        </details>
+                    @endif
+                    @if(!$options['card'] && !$options['bank'] && !($options['wallet_allowed'] && $options['wallet_enough']))
                         <p class="nw-dim">Fakturaen kan ikke betales online lige nu. <a href="{{ route('store.client.tickets.create') }}">Kontakt support</a>, så hjælper vi.</p>
                     @endif
                 @endif

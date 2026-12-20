@@ -292,4 +292,26 @@ class BillingTest extends TestCase
         $this->assertFalse(DB::table('nodexa_quotes')->where('id', $id)->exists());
         $this->assertTrue(DB::table('nodexa_invoices')->where('id', $invoiceId)->exists());
     }
+
+    public function test_payment_methods_and_bank_transfer(): void
+    {
+        InvoiceSettings::save(['stripe_methods' => 'card,mobilepay,paypal']);
+        $this->assertSame('kort, MobilePay eller PayPal', InvoiceSettings::stripeMethodsLabel());
+        $params = (new \ReflectionMethod(\Pterodactyl\Services\Nodexa\StripePaymentService::class, 'paymentMethodParams'))
+            ->invoke($this->app->make(\Pterodactyl\Services\Nodexa\StripePaymentService::class));
+        $this->assertSame(['payment_method_types[0]' => 'card', 'payment_method_types[1]' => 'mobilepay', 'payment_method_types[2]' => 'paypal'], $params);
+
+        InvoiceSettings::save(['stripe_methods' => '']);
+        $this->assertNull(InvoiceSettings::stripeMethodsLabel());
+
+        $checkout = $this->app->make(InvoiceCheckoutService::class);
+        $id = $this->invoice(149);
+        InvoiceSettings::save(['bank_enabled' => true, 'bank_details' => 'Reg.nr. 1234 · Kontonr. 1234567890']);
+        $checkout->reportTransfer($id, $this->userId);
+        $row = DB::table('nodexa_invoices')->where('id', $id)->first();
+        $this->assertNotNull($row->transfer_reported_at);
+        // Reporting a transfer never marks the invoice paid by itself.
+        $this->assertSame('unpaid', $row->status);
+        $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'invoice.transfer_reported')->exists());
+    }
 }
