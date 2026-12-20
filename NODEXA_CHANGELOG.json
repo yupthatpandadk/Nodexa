@@ -1,6 +1,19 @@
 {
-  "latest": "1.48.0",
+  "latest": "1.49.0",
   "releases": [
+    {
+      "version": "1.49.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "Regnskab og momsrapport",
+      "changes": [
+        "Ny side Admin → Regnskab med omsætning, salgsmoms, udestående og MRR.",
+        "Momsangivelse for måned, kvartal, halvår eller år, med kreditnotaer trukket fra.",
+        "Måned for måned: fakturaer, ordrer, kreditnotaer, moms og nye og opsagte abonnementer.",
+        "CSV-eksport til e-conomic, Dinero og Excel (semikolon, danske decimaler).",
+        "Stripe-refundering af kreditnotaer bruger nu betalingens payment intent."
+      ]
+    },
     {
       "version": "1.48.0",
       "date": "2026-12-20",

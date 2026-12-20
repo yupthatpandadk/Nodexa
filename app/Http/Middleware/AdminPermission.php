@@ -31,6 +31,7 @@ class AdminPermission
         'quotes' => 'store',
         'invoice-settings' => 'store',
         'credit-notes' => 'store',
+        'accounting' => 'store',
         'operations' => 'operations',
         'wallet' => 'wallet',
         'cfx-eup' => 'cfx_eup',
