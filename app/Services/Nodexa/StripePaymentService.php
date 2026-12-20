@@ -1071,4 +1071,25 @@ class StripePaymentService
 
         return $params;
     }
+
+    /**
+     * Refunds (part of) a card payment. Returns the Stripe refund id.
+     * The idempotency key makes a retried request refund only once.
+     */
+    public function refundPayment(string $paymentIntent, int $cents, string $idempotencyKey, string $reason = ''): string
+    {
+        if (!str_starts_with($paymentIntent, 'pi_') || $cents <= 0) {
+            throw new RuntimeException('Betalingen kan ikke refunderes via Stripe.');
+        }
+        $response = $this->request('POST', '/refunds', array_filter([
+            'payment_intent' => $paymentIntent,
+            'amount' => $cents,
+            'metadata[reason]' => mb_substr($reason, 0, 400),
+        ], fn ($v) => $v !== ''), $idempotencyKey);
+        if (!$response->successful()) {
+            throw new RuntimeException('Stripe afviste refunderingen: ' . (string) ($response->json('error.message') ?? $response->status()));
+        }
+
+        return (string) $response->json('id');
+    }
 }

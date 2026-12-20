@@ -87,7 +87,17 @@ class ClientInvoicesController extends Controller
             'labels' => self::STATUS_LABELS,
             'company' => $this->company(),
             'customer' => $user,
+            'creditNotes' => \Illuminate\Support\Facades\Schema::hasTable('nodexa_credit_notes') ? DB::table('nodexa_credit_notes')->where('invoice_id', $row->id)->orderBy('id')->get() : collect(),
         ]);
+    }
+
+    public function creditNotePdf(Request $request, int $invoice, int $note, \Pterodactyl\Services\Nodexa\CreditNotePdf $pdf): Response
+    {
+        $row = $this->find((int) $request->user()->id, $invoice);
+        $credit = DB::table('nodexa_credit_notes')->where('id', $note)->where('invoice_id', $row->id)->where('user_id', $request->user()->id)->first();
+        abort_unless($credit, 404);
+
+        return $pdf->response($credit, $request->boolean('download'));
     }
 
     public function reportTransfer(Request $request, int $invoice, InvoiceCheckoutService $checkout): RedirectResponse
