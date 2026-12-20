@@ -200,6 +200,9 @@
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.invoice-settings') ?: 'active' }}">
                             <a href="{{ route('admin.invoice-settings') }}"><i class="fa fa-percent"></i> <span>Fakturaindstillinger</span></a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.accounting') ?: 'active' }}">
+                            <a href="{{ route('admin.accounting') }}"><i class="fa fa-line-chart"></i> <span>Regnskab</span></a>
+                        </li>
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.credit-notes') ?: 'active' }}">
                             <a href="{{ route('admin.credit-notes') }}"><i class="fa fa-undo"></i> <span>Kreditnotaer</span></a>
                         </li>

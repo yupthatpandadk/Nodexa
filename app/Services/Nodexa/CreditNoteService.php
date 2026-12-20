@@ -30,11 +30,23 @@ class CreditNoteService
         return round(max(0, (float) $invoice->total - $credited), 2);
     }
 
+    /** The Stripe payment intent an invoice was paid with, if known. */
+    public static function paymentIntent(object $invoice): ?string
+    {
+        foreach ([$invoice->stripe_payment_intent_id ?? null, $invoice->payment_reference ?? null] as $value) {
+            if (is_string($value) && str_starts_with($value, 'pi_')) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
     /** Refund methods that fit how the invoice was paid. */
     public static function methodsFor(object $invoice): array
     {
         $methods = self::METHODS;
-        if ($invoice->payment_method !== 'stripe' || !str_starts_with((string) $invoice->payment_reference, 'pi_')) {
+        if ($invoice->payment_method !== 'stripe' || self::paymentIntent($invoice) === null) {
             unset($methods['stripe']);
         }
         if (strtoupper((string) $invoice->currency) !== 'DKK') {
@@ -133,7 +145,7 @@ class CreditNoteService
         }
 
         try {
-            $refundId = $this->stripe->refundPayment((string) $invoice->payment_reference, $cents, 'nodexa-credit-note-' . $note->id, 'Kreditnota ' . $note->number);
+            $refundId = $this->stripe->refundPayment((string) self::paymentIntent($invoice), $cents, 'nodexa-credit-note-' . $note->id, 'Kreditnota ' . $note->number);
         } catch (\Throwable $e) {
             DB::table('nodexa_credit_notes')->where('id', $note->id)->update(['refund_reference' => mb_substr('Fejl: ' . $e->getMessage(), 0, 120)]);
             throw new RuntimeException('Kreditnotaen er oprettet, men Stripe-refunderingen fejlede: ' . $e->getMessage() . ' Prøv igen fra kreditnotaen.');

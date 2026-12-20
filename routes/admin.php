@@ -404,6 +404,8 @@ Route::delete('/quotes/{quote}', [Admin\QuoteController::class, 'destroy'])->whe
 
 Route::get('/invoice-settings', [Admin\InvoiceSettingsController::class, 'index'])->name('admin.invoice-settings');
 Route::patch('/invoice-settings', [Admin\InvoiceSettingsController::class, 'update'])->name('admin.invoice-settings.update');
+Route::get('/accounting', [Admin\AccountingReportController::class, 'index'])->name('admin.accounting');
+Route::get('/accounting/export', [Admin\AccountingReportController::class, 'export'])->name('admin.accounting.export');
 Route::get('/credit-notes', [Admin\CreditNoteController::class, 'index'])->name('admin.credit-notes');
 Route::get('/credit-notes/invoice/{invoice}', [Admin\CreditNoteController::class, 'create'])->whereNumber('invoice')->name('admin.credit-notes.create');
 Route::post('/credit-notes/invoice/{invoice}', [Admin\CreditNoteController::class, 'store'])->whereNumber('invoice')->name('admin.credit-notes.store');

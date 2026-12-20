@@ -363,4 +363,30 @@ class BillingTest extends TestCase
         $this->assertStringStartsWith('%PDF', $pdf->getContent());
         $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'credit_note.issued')->count() === 2);
     }
+
+    public function test_accounting_report_nets_credit_notes_and_exports_csv(): void
+    {
+        InvoiceSettings::save(['vat_rate' => 25]);
+        $paid = $this->invoice(250, 'paid');
+        DB::table('nodexa_invoices')->where('id', $paid)->update(['paid_at' => now(), 'payment_method' => 'manual']);
+        $this->invoice(80);
+        $this->app->make(\Pterodactyl\Services\Nodexa\CreditNoteService::class)->issue($paid, [['description' => '=HYPERLINK("x")', 'unit_price' => 50]], 'none', null, null);
+        DB::table('nodexa_subscriptions')->insert(['user_id' => $this->userId, 'status' => 'active', 'amount' => 120, 'currency' => 'DKK', 'interval' => 'quarterly', 'created_at' => now(), 'updated_at' => now()]);
+
+        $reports = $this->app->make(\Pterodactyl\Services\Nodexa\AccountingReportService::class);
+        $from = \Carbon\CarbonImmutable::now()->startOfMonth();
+        $to = \Carbon\CarbonImmutable::now()->endOfMonth();
+        $r = $reports->report($from, $to);
+        $this->assertEquals(200.0, $r['total']);
+        $this->assertEquals(40.0, $r['vat']);
+        $this->assertEquals(160.0, $r['net']);
+        $this->assertEquals(-50.0, $r['credits']);
+        $this->assertEquals(80.0, $r['outstanding']['total']);
+        $this->assertEquals(40.0 + (float) DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('amount'), $r['mrr']['mrr']);
+
+        $csv = $reports->csv($from, $to);
+        $this->assertStringStartsWith("\xEF\xBB\xBF\"Dato\";", $csv);
+        $this->assertStringContainsString('"200,00";"50,00";"250,00"', $csv);
+        $this->assertStringContainsString('"-40,00";"-10,00";"-50,00"', $csv);
+    }
 }
