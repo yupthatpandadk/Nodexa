@@ -40,6 +40,10 @@ class InvoiceCheckoutService
             'wallet_allowed' => $walletAllowed && strtoupper((string) $invoice->currency) === 'DKK',
             'wallet_enough' => $balance >= $cents,
             'card' => $this->stripe->isEnabled() && $cents >= 250,
+            'card_label' => InvoiceSettings::stripeMethodsLabel(),
+            'bank' => InvoiceSettings::get('bank_enabled') && trim(InvoiceSettings::get('bank_details')) !== '',
+            'bank_details' => InvoiceSettings::get('bank_details'),
+            'transfer_reported_at' => $invoice->transfer_reported_at ?? null,
         ];
     }
 
@@ -97,5 +101,25 @@ class InvoiceCheckoutService
         }
 
         return $invoice;
+    }
+
+    /**
+     * The customer says they paid by bank transfer. Nothing is marked paid:
+     * an admin checks the bank account and confirms it.
+     */
+    public function reportTransfer(int $invoiceId, int $userId): void
+    {
+        $invoice = $this->invoiceFor($invoiceId, $userId);
+        if (!InvoiceSettings::get('bank_enabled')) {
+            throw new RuntimeException('Bankoverførsel er ikke slået til.');
+        }
+        if ($invoice->transfer_reported_at) {
+            return;
+        }
+        DB::table('nodexa_invoices')->where('id', $invoiceId)->update(['transfer_reported_at' => now(), 'updated_at' => now()]);
+        $events = app(NodexaEventService::class);
+        $events->audit($userId, 'billing', 'invoice.transfer_reported', 'Kunden har meldt bankoverførsel for faktura ' . $invoice->number, 'invoice', $invoiceId);
+        $events->emit('invoice.transfer_reported', ['invoice_id' => $invoiceId, 'number' => $invoice->number], $userId);
+        PushService::pingAdmins('store');
     }
 }

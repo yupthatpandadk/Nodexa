@@ -71,6 +71,24 @@
                     </div>
                 </section>
                 <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-credit-card"></i></span><div><h2>Betalingsmetoder</h2><p>Hvad kunderne kan betale med.</p></div></div>
+                    <div class="nx-st-card-body" style="display:grid;gap:12px">
+                        <div class="nx-st-field">
+                            <label>Via Stripe</label>
+                            @php $methods = old('stripe_methods', array_filter(explode(',', $s['stripe_methods']))); @endphp
+                            @foreach(\Pterodactyl\Services\Nodexa\InvoiceSettings::STRIPE_METHODS as $key => $label)
+                                <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" name="stripe_methods[]" value="{{ $key }}" @checked(in_array($key, $methods, true))> {{ $label }}</label>
+                            @endforeach
+                            <p class="nx-st-hint">MobilePay og PayPal skal også slås til i Stripe Dashboard → Settings → Payment methods. Vælger du ingen, viser Stripe de metoder, der er slået til dér.</p>
+                        </div>
+                        <label class="nx-st-switch"><span><strong>Bankoverførsel</strong><small>Kunden overfører selv, og du markerer fakturaen som betalt under Operations.</small></span><input type="hidden" name="bank_enabled" value="0"><input type="checkbox" name="bank_enabled" value="1" @checked(old('bank_enabled', $s['bank_enabled']))><span class="nx-st-toggle" aria-hidden="true"></span></label>
+                        <div class="nx-st-field">
+                            <label for="is-bank">Bankoplysninger</label>
+                            <textarea id="is-bank" name="bank_details" rows="4" maxlength="1000" placeholder="Reg.nr. 1234 · Kontonr. 1234567890&#10;IBAN DK00 1234 1234 5678 90 · BIC DABADKKK">{{ old('bank_details', $s['bank_details']) }}</textarea>
+                        </div>
+                    </div>
+                </section>
+                <section class="nx-st-card">
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-envelope"></i></span><div><h2>Mails</h2></div></div>
                     <div class="nx-st-card-body">
                         <label class="nx-st-switch"><span><strong>Fakturamails</strong><small>Nye fakturaer, påmindelser, forfaldne fakturaer, kvitteringer og tilbud.</small></span><input type="hidden" name="emails" value="0"><input type="checkbox" name="emails" value="1" @checked(old('emails', $s['emails']))><span class="nx-st-toggle" aria-hidden="true"></span></label>

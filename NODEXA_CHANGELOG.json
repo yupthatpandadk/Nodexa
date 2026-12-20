@@ -1,6 +1,18 @@
 {
-  "latest": "1.46.0",
+  "latest": "1.47.0",
   "releases": [
+    {
+      "version": "1.47.0",
+      "date": "2026-12-20",
+      "type": "minor",
+      "title": "MobilePay, PayPal og bankoverførsel",
+      "changes": [
+        "Vælg under Admin → Fakturaindstillinger, hvilke betalingsmetoder Stripe skal vise: kort, MobilePay og PayPal. Knappen hedder så fx \"Betal med kort, MobilePay eller PayPal\". Metoderne skal også være slået til i dit Stripe-dashboard.",
+        "Bankoverførsel: skriv dine bankoplysninger, og kunden får dem vist på fakturaen sammen med beløb og fakturanummer som tekst.",
+        "Kunden kan trykke \"Jeg har overført beløbet\". Du får besked, og fakturaen vises med \"Overførsel meldt\" under Operations, hvor du markerer den som betalt, når pengene er modtaget.",
+        "Betalingsmetoden \"Bankoverførsel\" står på fakturaen, i PDF'en og på kvitteringen."
+      ]
+    },
     {
       "version": "1.46.0",
       "date": "2026-12-20",

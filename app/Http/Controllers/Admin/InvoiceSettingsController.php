@@ -31,6 +31,10 @@ class InvoiceSettingsController extends Controller
             'vat_rate' => 'nullable|numeric|min:0|max:100',
             'footer' => 'nullable|string|max:1000',
             'emails' => 'nullable|boolean',
+            'stripe_methods' => 'nullable|array',
+            'stripe_methods.*' => 'in:' . implode(',', array_keys(InvoiceSettings::STRIPE_METHODS)),
+            'bank_enabled' => 'nullable|boolean',
+            'bank_details' => 'nullable|string|max:1000',
         ], ['cvr.regex' => 'CVR-nummeret skal bestå af tal, fx 12345678 eller DK12345678.']);
 
         InvoiceSettings::save([
@@ -40,7 +44,13 @@ class InvoiceSettingsController extends Controller
             'vat_rate' => (string) (float) ($data['vat_rate'] ?? 0),
             'footer' => trim((string) ($data['footer'] ?? '')),
             'emails' => (bool) ($data['emails'] ?? false),
+            'stripe_methods' => implode(',', $data['stripe_methods'] ?? []),
+            'bank_enabled' => (bool) ($data['bank_enabled'] ?? false),
+            'bank_details' => trim((string) ($data['bank_details'] ?? '')),
         ]);
+        if (!empty($data['bank_enabled']) && trim((string) ($data['bank_details'] ?? '')) === '') {
+            $this->alert->warning('Bankoverførsel vises først for kunderne, når du har skrevet bankoplysningerne.')->flash();
+        }
         $this->alert->success('Fakturaindstillingerne er gemt.')->flash();
 
         return redirect()->route('admin.invoice-settings');

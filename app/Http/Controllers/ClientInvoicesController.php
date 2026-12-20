@@ -90,6 +90,17 @@ class ClientInvoicesController extends Controller
         ]);
     }
 
+    public function reportTransfer(Request $request, int $invoice, InvoiceCheckoutService $checkout): RedirectResponse
+    {
+        try {
+            $checkout->reportTransfer($invoice, (int) $request->user()->id);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', 'Tak! Vi markerer fakturaen som betalt, så snart overførslen er modtaget. Det tager normalt 1–2 bankdage.');
+    }
+
     public function payWallet(Request $request, int $invoice): RedirectResponse
     {
         try {

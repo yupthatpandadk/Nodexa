@@ -17,7 +17,10 @@ use Illuminate\Support\Facades\Schema;
  */
 final class InvoiceSettings
 {
-    public const KEYS = ['company', 'pay_to', 'cvr', 'vat_rate', 'footer', 'emails'];
+    public const KEYS = ['company', 'pay_to', 'cvr', 'vat_rate', 'footer', 'emails', 'stripe_methods', 'bank_enabled', 'bank_details'];
+
+    /** Stripe Checkout payment methods admins can choose (Stripe type => label). */
+    public const STRIPE_METHODS = ['card' => 'Kort', 'mobilepay' => 'MobilePay', 'paypal' => 'PayPal'];
     private const PREFIX = 'nodexa:invoice:';
 
     /** @var array<string, string|null>|null */
@@ -36,13 +39,16 @@ final class InvoiceSettings
                 'cvr' => config('nodexa.invoice.cvr', ''),
                 'vat_rate' => config('nodexa.invoice.vat_rate', 0),
                 'emails' => config('nodexa.invoice.emails', true),
+                'stripe_methods' => '',
+                'bank_enabled' => false,
+                'bank_details' => '',
                 default => null,
             };
         }
 
         return match ($key) {
             'vat_rate' => max(0.0, min(100.0, (float) str_replace(',', '.', (string) $value))),
-            'emails' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            'emails', 'bank_enabled' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             default => (string) $value,
         };
     }
@@ -57,6 +63,30 @@ final class InvoiceSettings
             DB::table('settings')->updateOrInsert(['key' => self::PREFIX . $key], ['value' => is_bool($value) ? ($value ? '1' : '0') : (string) ($value ?? '')]);
         }
         self::$stored = null;
+    }
+
+    /**
+     * Stripe payment methods chosen by the admin. Empty means "whatever is
+     * switched on in the Stripe dashboard" (Stripe's automatic payment methods).
+     *
+     * @return list<string>
+     */
+    public static function stripeMethods(): array
+    {
+        return array_values(array_intersect(array_keys(self::STRIPE_METHODS), array_filter(explode(',', self::get('stripe_methods')))));
+    }
+
+    /** "kort, MobilePay eller PayPal" for buttons; null when automatic. */
+    public static function stripeMethodsLabel(): ?string
+    {
+        $labels = array_map(fn ($m) => self::STRIPE_METHODS[$m], self::stripeMethods());
+        if ($labels === []) {
+            return null;
+        }
+        $labels[0] = $labels[0] === 'Kort' ? 'kort' : $labels[0];
+        $last = array_pop($labels);
+
+        return $labels ? implode(', ', $labels) . ' eller ' . $last : $last;
     }
 
     /** Company block for invoice and quote pages and PDFs. */
