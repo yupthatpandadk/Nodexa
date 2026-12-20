@@ -67,11 +67,30 @@ class ClientServicesController extends Controller
                 ->get();
         }
 
+        $upgrade = $service->type === 'server' && $service->owned
+            ? app(\Pterodactyl\Services\Nodexa\SelfUpgradeService::class)->options((int) $request->user()->id, (int) $service->id)
+            : null;
+
         return view('store.client.services.show', [
+            'upgrade' => $upgrade,
             'service' => $service,
             'invoices' => $service->owned ? $this->catalog->invoices($service, (int) $request->user()->id) : collect(),
             'addons' => $addons,
             'activeAddons' => $activeAddons,
         ]);
+    }
+
+    /** Orders an upgrade to a bigger package and sends the customer to the invoice. */
+    public function upgrade(Request $request, int $id): \Illuminate\Http\RedirectResponse
+    {
+        $data = $request->validate(['product_id' => 'required|integer', 'confirm' => 'accepted']);
+        try {
+            $invoiceId = app(\Pterodactyl\Services\Nodexa\SelfUpgradeService::class)->start((int) $request->user()->id, $id, (int) $data['product_id']);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('store.client.invoices.show', $invoiceId)
+            ->with('success', 'Opgraderingen er bestilt. Når fakturaen er betalt, får serveren de nye ressourcer med det samme.');
     }
 }

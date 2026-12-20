@@ -565,6 +565,17 @@ class QuoteService
                     'updated_at' => now(),
                 ]);
             }
+            // A package upgrade: the server's order now points at the new package.
+            if ($quote->product_type === 'game' && $quote->service_type === 'server' && $plan['subscription'] && $plan['subscription']->order_id) {
+                $package = DB::table('nodexa_store_products')->where('id', $quote->product_id)->first();
+                if ($package) {
+                    DB::table('nodexa_store_orders')->where('id', $plan['subscription']->order_id)->where('user_id', $quote->user_id)->update([
+                        'product_id' => $package->id,
+                        'amount' => round((float) $plan['subscription']->amount + $plan['increase'], 2),
+                        'updated_at' => now(),
+                    ]);
+                }
+            }
             DB::table('nodexa_quotes')->where('id', $quote->id)->update(['applied_at' => now(), 'apply_error' => null, 'updated_at' => now()]);
 
             return ['quote' => $quote, 'plan' => $plan];
@@ -579,7 +590,7 @@ class QuoteService
         $plan = $claimed['plan'];
         $warning = null;
 
-        $hasUpgrade = ($quote->upgrade_memory + $quote->upgrade_cpu + $quote->upgrade_disk) > 0;
+        $hasUpgrade = ($quote->upgrade_memory + $quote->upgrade_cpu + $quote->upgrade_disk) > 0 || $quote->product_type === 'game';
         if ($hasUpgrade && $quote->service_type === 'server') {
             $expected = null;
             $failure = null;
@@ -591,14 +602,16 @@ class QuoteService
                     'cpu' => $server->cpu > 0 ? $server->cpu + (int) $quote->upgrade_cpu : 0,
                     'disk' => $server->disk > 0 ? $server->disk + (int) $quote->upgrade_disk : 0,
                 ];
+                // Moving to a bigger package also raises its database, backup and port limits.
+                $package = $quote->product_type === 'game' ? DB::table('nodexa_store_products')->where('id', $quote->product_id)->first() : null;
                 app(BuildModificationService::class)->handle($server, $expected + [
                     'swap' => $server->swap,
                     'io' => $server->io,
                     'threads' => $server->threads,
                     'allocation_id' => $server->allocation_id,
-                    'database_limit' => $server->database_limit,
-                    'allocation_limit' => $server->allocation_limit,
-                    'backup_limit' => $server->backup_limit,
+                    'database_limit' => max((int) $server->database_limit, (int) ($package->databases ?? 0)),
+                    'allocation_limit' => max((int) $server->allocation_limit, (int) ($package->allocations ?? 0)),
+                    'backup_limit' => max((int) $server->backup_limit, (int) ($package->backups ?? 0)),
                     'oom_disabled' => $server->oom_disabled,
                 ]);
             } catch (\Throwable $e) {

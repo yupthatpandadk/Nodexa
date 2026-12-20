@@ -111,6 +111,44 @@
         @endif
     </section>
 
+    @if($upgrade && (count($upgrade['options']) || $upgrade['pending']))
+        @php
+            $gb = fn ($mb) => (int) $mb === 0 ? 'Ubegrænset' : rtrim(rtrim(number_format($mb / 1024, 1, ',', ''), '0'), ',') . ' GB';
+            $cur = $upgrade['current'];
+        @endphp
+        <section class="nw-card" id="pakke">
+            <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'activity']) Skift til en større pakke</h2>
+            @if($upgrade['pending'])
+                <div class="nw-flash nw-flash-warn" style="margin:0 16px 16px">
+                    {{ $upgrade['pending']->subject }} venter på betaling ({{ $money($upgrade['pending']->total) }}).
+                    <a href="{{ route('store.client.invoices.show', $upgrade['pending']->invoice_id) }}"><strong>Betal fakturaen →</strong></a>
+                </div>
+            @else
+                <p class="nw-note" style="padding-bottom:6px">Du har <strong>{{ $cur->name }}</strong> ({{ $gb($cur->memory) }} RAM). Vælg en større pakke. Du betaler kun forskellen for resten af den periode, du allerede har betalt for, og serveren får de nye ressourcer, så snart betalingen er gennemført.</p>
+                <div class="nw-packages">
+                    @foreach($upgrade['options'] as $o)
+                        @php $p = $o['product']; @endphp
+                        <form class="nw-package" method="POST" action="{{ route('store.client.services.upgrade', $service->id) }}" onsubmit="return window.confirm({{ \Illuminate\Support\Js::from('Opgradere til ' . $p->name . '? Du betaler ' . $money($o['now']) . ' nu, og abonnementet bliver ' . $money($o['new_amount']) . ' pr. måned.') }})">
+                            @csrf
+                            <input type="hidden" name="product_id" value="{{ $p->id }}">
+                            <input type="hidden" name="confirm" value="1">
+                            <div class="nw-package-head"><strong>{{ $p->name }}</strong><span class="nw-price">+ {{ $money($o['diff']) }} / md.</span></div>
+                            <ul>
+                                <li>{{ $gb($p->memory) }} RAM @if($p->memory > $cur->memory)<em>+{{ $gb($p->memory - $cur->memory) }}</em>@endif</li>
+                                <li>{{ $p->cpu ? round($p->cpu / 100, 2) . ' CPU' : 'Ubegrænset CPU' }}</li>
+                                <li>{{ $gb($p->disk) }} disk</li>
+                            </ul>
+                            <div class="nw-package-foot">
+                                <small>Betal nu <strong>{{ $money($o['now']) }}</strong>@if($o['prorated']) · {{ $o['remaining_days'] }} dage @endif<br>Derefter {{ $money($o['new_amount']) }}/md.</small>
+                                <button class="nw-button nw-button-primary" type="submit">Vælg</button>
+                            </div>
+                        </form>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
+
     @if($service->can_upgrade)
         <section class="nw-card" id="opgrader">
             <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'plus']) Opgrader med add-ons</h2>
