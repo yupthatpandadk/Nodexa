@@ -389,4 +389,49 @@ class BillingTest extends TestCase
         $this->assertStringContainsString('"200,00";"50,00";"250,00"', $csv);
         $this->assertStringContainsString('"-40,00";"-10,00";"-50,00"', $csv);
     }
+
+    public function test_dunning_suspends_adds_a_late_fee_and_closes_the_service(): void
+    {
+        InvoiceSettings::save(['vat_rate' => 25, 'suspend_days' => 3, 'late_fee' => 100, 'late_fee_days' => 10, 'terminate_days' => 14]);
+        $make = function (int $daysAgo) {
+            $id = $this->invoice(125, 'overdue');
+            DB::table('nodexa_invoices')->where('id', $id)->update(['subscription_id' => $this->subscriptionId, 'due_at' => now()->subDays($daysAgo)]);
+
+            return $id;
+        };
+        $suspension = Mockery::mock(\Pterodactyl\Services\Servers\SuspensionService::class);
+        $suspension->shouldReceive('toggle')->once()->andReturnUsing(fn ($server) => DB::table('servers')->where('id', $server->id)->update(['status' => 'suspended']));
+        $this->app->instance(\Pterodactyl\Services\Servers\SuspensionService::class, $suspension);
+        $cancellations = Mockery::mock(\Pterodactyl\Services\Nodexa\SubscriptionCancellationService::class);
+        $cancellations->shouldReceive('processDue')->once()->andReturn(1);
+        $this->app->instance(\Pterodactyl\Services\Nodexa\SubscriptionCancellationService::class, $cancellations);
+        $run = fn () => (new \ReflectionMethod(\Pterodactyl\Services\Nodexa\NodexaAutomationService::class, 'runDunning'))->invoke($this->app->make(\Pterodactyl\Services\Nodexa\NodexaAutomationService::class));
+
+        $fresh = $make(1);
+        $late = $make(11);
+        $run();
+        $this->assertNull(DB::table('nodexa_invoices')->where('id', $fresh)->value('suspended_at'));
+        $this->assertNull(DB::table('nodexa_invoices')->where('id', $fresh)->value('late_fee'));
+        $row = DB::table('nodexa_invoices')->where('id', $late)->first();
+        $this->assertNotNull($row->suspended_at);
+        $this->assertEquals(100.0, (float) $row->late_fee);
+        $this->assertEquals(225.0, (float) $row->total);
+        $this->assertTrue(DB::table('nodexa_invoice_items')->where('invoice_id', $late)->where('description', 'like', 'Rykkergebyr%')->exists());
+        $this->assertNotNull($row->termination_warned_at);
+        // The fee is outside VAT: 25 % of 125 only.
+        $this->assertEquals(25.0, InvoiceSettings::invoiceVat($row)['vat']);
+        $this->assertEquals(200.0, InvoiceSettings::invoiceVat($row)['net']);
+        $this->assertSame('active', DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('status'));
+
+        // Running again adds nothing twice.
+        $run();
+        $this->assertEquals(225.0, (float) DB::table('nodexa_invoices')->where('id', $late)->value('total'));
+
+        // After 14 days the subscription is closed and the invoice cancelled.
+        DB::table('nodexa_invoices')->where('id', $late)->update(['due_at' => now()->subDays(15)]);
+        $run();
+        $this->assertSame('cancel_pending', DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('status'));
+        $this->assertSame('cancelled', DB::table('nodexa_invoices')->where('id', $late)->value('status'));
+        $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'subscription.terminated_unpaid')->exists());
+    }
 }

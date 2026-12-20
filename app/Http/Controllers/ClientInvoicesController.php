@@ -167,7 +167,7 @@ class ClientInvoicesController extends Controller
         $items = DB::table('nodexa_invoice_items')->where('invoice_id', $row->id)->orderBy('id')->get();
         $filename = 'Faktura-' . preg_replace('/[^A-Za-z0-9-]/', '', (string) $row->number) . '.pdf';
 
-        $vat = \Pterodactyl\Services\Nodexa\InvoiceSettings::vat((float) $row->total, $row->vat_amount !== null ? (float) $row->vat_amount : null, $row->vat_rate !== null ? (float) $row->vat_rate : null);
+        $vat = \Pterodactyl\Services\Nodexa\InvoiceSettings::invoiceVat($row);
 
         return response($pdf->render($row, $items, $user, $this->company(), ['vat' => $vat]), 200, [
             'Content-Type' => 'application/pdf',

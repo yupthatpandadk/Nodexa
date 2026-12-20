@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Schema;
  */
 final class InvoiceSettings
 {
-    public const KEYS = ['company', 'pay_to', 'cvr', 'vat_rate', 'footer', 'emails', 'stripe_methods', 'bank_enabled', 'bank_details'];
+    public const KEYS = ['company', 'pay_to', 'cvr', 'vat_rate', 'footer', 'emails', 'stripe_methods', 'bank_enabled', 'bank_details', 'suspend_days', 'late_fee', 'late_fee_days', 'terminate_days'];
 
     /** Stripe Checkout payment methods admins can choose (Stripe type => label). */
     public const STRIPE_METHODS = ['card' => 'Kort', 'mobilepay' => 'MobilePay', 'paypal' => 'PayPal'];
@@ -42,6 +42,10 @@ final class InvoiceSettings
                 'stripe_methods' => '',
                 'bank_enabled' => false,
                 'bank_details' => '',
+                'suspend_days' => 0,
+                'late_fee' => 0,
+                'late_fee_days' => 10,
+                'terminate_days' => 0,
                 default => null,
             };
         }
@@ -49,6 +53,8 @@ final class InvoiceSettings
         return match ($key) {
             'vat_rate' => max(0.0, min(100.0, (float) str_replace(',', '.', (string) $value))),
             'emails', 'bank_enabled' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
+            'suspend_days', 'late_fee_days', 'terminate_days' => max(0, min(365, (int) $value)),
+            'late_fee' => max(0.0, min(10000.0, (float) str_replace(',', '.', (string) $value))),
             default => (string) $value,
         };
     }
@@ -121,6 +127,22 @@ final class InvoiceSettings
         $vat = round($total * $rate / (100 + $rate), 2);
 
         return ['rate' => $rate, 'vat' => $vat, 'net' => round($total - $vat, 2)];
+    }
+
+    /**
+     * VAT on an invoice. A late fee (rykkergebyr) is outside VAT, so it is
+     * left out of the VAT calculation but stays in the amount without VAT.
+     */
+    public static function invoiceVat(object $invoice): ?array
+    {
+        $fee = (float) ($invoice->late_fee ?? 0);
+        $total = (float) $invoice->total;
+        $vat = self::vat($total - $fee, isset($invoice->vat_amount) && $invoice->vat_amount !== null ? (float) $invoice->vat_amount : null, isset($invoice->vat_rate) && $invoice->vat_rate !== null ? (float) $invoice->vat_rate : null);
+        if ($vat) {
+            $vat['net'] = round($total - $vat['vat'], 2);
+        }
+
+        return $vat;
     }
 
     public static function rateLabel(float $rate): string

@@ -49,7 +49,7 @@ class InvoicePaymentService
             throw new RuntimeException('Kun ubetalte eller forfaldne fakturaer kan betales.');
         }
 
-        $vat = InvoiceSettings::vat((float) $row->total);
+        $vat = InvoiceSettings::invoiceVat((object) ['total' => $row->total, 'late_fee' => $row->late_fee ?? 0]);
         $updated = DB::table('nodexa_invoices')->where('id', $invoiceId)
             ->whereIn('status', ['unpaid', 'overdue'])
             ->update([
