@@ -820,4 +820,35 @@ class BillingTest extends TestCase
         $json = $this->getJson('/status.json')->assertOk()->json();
         $this->assertSame('maintenance', $json['status']);
     }
+
+    public function test_status_page_shows_each_node(): void
+    {
+        $locationId = DB::table('locations')->insertGetId(['short' => 'dk', 'long' => 'Danmark', 'created_at' => now(), 'updated_at' => now()]);
+        $nodeId = DB::table('nodes')->insertGetId([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(), 'public' => true, 'name' => 'DK-1 Ryzen', 'location_id' => $locationId,
+            'fqdn' => 'node.invalid', 'memory' => 1024, 'disk' => 1024, 'daemon_token' => 'x', 'daemon_token_id' => 'abcdefghijklmnop',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $monitor = $this->app->make(\Pterodactyl\Services\Nodexa\StatusMonitor::class);
+        $up = true;
+        $monitor->nodeProbe = function () use (&$up) { return ['engine' => $up, 'sftp' => true, 'ms' => $up ? 12 : null]; };
+        $monitor->run();
+        $this->assertSame('operational', DB::table('nodexa_status_nodes')->where('node_id', $nodeId)->value('engine_status'));
+        $name = DB::table('nodes')->where('id', $nodeId)->value('name');
+        $this->get('/status')->assertOk()->assertSee($name);
+
+        // Down after two failed checks, and the Game Nodes component follows.
+        $up = false;
+        $monitor->run();
+        $this->assertSame('operational', DB::table('nodexa_status_nodes')->where('node_id', $nodeId)->value('engine_status'));
+        $monitor->run();
+        $this->assertSame('major_outage', DB::table('nodexa_status_nodes')->where('node_id', $nodeId)->value('engine_status'));
+        $this->assertSame('major_outage', DB::table('nodexa_status_components')->where('check_type', 'nodes')->value('status'));
+        $json = $this->getJson('/status.json')->json();
+        $this->assertSame('major_outage', $json['nodes'][0]['status']);
+
+        // Admins can hide the nodes.
+        DB::table('settings')->insert(['key' => 'nodexa:status:show_nodes', 'value' => '0']);
+        $this->get('/status')->assertOk()->assertDontSee('<h2 class="sp-h2">Nodes</h2>', false);
+    }
 }

@@ -167,8 +167,9 @@ class OperationsController extends Controller
     public function statusSettings(Request $request): RedirectResponse
     {
         DB::table('settings')->updateOrInsert(['key' => 'nodexa:status:auto_incidents'], ['value' => $request->boolean('auto_incidents') ? '1' : '0']);
+        DB::table('settings')->updateOrInsert(['key' => 'nodexa:status:show_nodes'], ['value' => $request->boolean('show_nodes') ? '1' : '0']);
 
-        return back()->with('success', $request->boolean('auto_incidents') ? 'Hændelser oprettes nu automatisk ved nedbrud.' : 'Hændelser oprettes ikke længere automatisk.');
+        return back()->with('success', 'Indstillingerne for statussiden er gemt.');
     }
 
     public function deleteComponent(Request $request, int $component): RedirectResponse

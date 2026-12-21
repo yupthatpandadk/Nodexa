@@ -1,6 +1,19 @@
 {
-  "latest": "1.60.0",
+  "latest": "1.60.1",
   "releases": [
+    {
+      "version": "1.60.1",
+      "date": "2026-12-21",
+      "type": "patch",
+      "title": "Nodes på statussiden",
+      "changes": [
+        "Statussiden viser igen hver node med status, lokation, svartid og oppetid for 90 dage.",
+        "En node vises som nede efter to fejlede tjek i træk, og som delvist nede, hvis kun SFTP ikke svarer.",
+        "Nodes i vedligeholdstilstand vises som Vedligehold.",
+        "Skjul nodes med \"Vis nodes\" under Operations Center → Komponenter.",
+        "Nodes er også med i /status.json."
+      ]
+    },
     {
       "version": "1.60.0",
       "date": "2026-12-21",
