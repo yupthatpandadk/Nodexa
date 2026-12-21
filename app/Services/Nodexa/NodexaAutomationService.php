@@ -95,29 +95,24 @@ class NodexaAutomationService
             $count++;
         }
 
-        $latest = DB::table('nodexa_health_checks as h')
-            ->joinSub(
-                DB::table('nodexa_health_checks')
-                    ->selectRaw('node_id, MAX(checked_at) as checked_at')
-                    ->groupBy('node_id'),
-                'latest',
-                function ($join) {
-                    $join->on('h.node_id', '=', 'latest.node_id')
-                        ->on('h.checked_at', '=', 'latest.checked_at');
-                }
-            )
-            ->pluck('h.status');
-
-        if ($latest->isNotEmpty()) {
-            $offline = $latest->filter(fn ($status) => $status !== 'online')->count();
-            $status = $offline === 0
-                ? 'operational'
-                : ($offline === $latest->count() ? 'major_outage' : 'degraded');
-
-            DB::table('nodexa_status_components')->where('slug', 'game-nodes')->update([
-                'status' => $status,
-                'updated_at' => now(),
-            ]);
+        // The status page component is updated every minute by StatusMonitor
+        // (nodexa:status:check); only components set to manual are left alone.
+        if (DB::table('nodexa_status_components')->where('slug', 'game-nodes')->where('auto', false)->exists() === false
+            && !DB::table('nodexa_status_components')->where('check_type', 'nodes')->where('auto', true)->exists()) {
+            $latest = DB::table('nodexa_health_checks as h')
+                ->joinSub(
+                    DB::table('nodexa_health_checks')->selectRaw('node_id, MAX(checked_at) as checked_at')->groupBy('node_id'),
+                    'latest',
+                    fn ($join) => $join->on('h.node_id', '=', 'latest.node_id')->on('h.checked_at', '=', 'latest.checked_at')
+                )
+                ->pluck('h.status');
+            if ($latest->isNotEmpty()) {
+                $offline = $latest->filter(fn ($status) => $status !== 'online')->count();
+                DB::table('nodexa_status_components')->where('slug', 'game-nodes')->update([
+                    'status' => $offline === 0 ? 'operational' : ($offline === $latest->count() ? 'major_outage' : 'degraded'),
+                    'updated_at' => now(),
+                ]);
+            }
         }
 
         return $count;

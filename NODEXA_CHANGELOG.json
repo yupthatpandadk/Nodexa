@@ -1,6 +1,20 @@
 {
-  "latest": "1.59.0",
+  "latest": "1.60.0",
   "releases": [
+    {
+      "version": "1.60.0",
+      "date": "2026-12-21",
+      "type": "minor",
+      "title": "Automatisk driftsstatus og ny statusside",
+      "changes": [
+        "Hjemmeside, kontrolpanel, database, game nodes og SFTP tjekkes automatisk hvert minut.",
+        "En tjeneste vises først som nede efter to fejlede tjek i træk, og kommer tilbage med det samme, når den virker igen.",
+        "Hændelser oprettes og lukkes automatisk ved nedbrud på over 5 minutter. Kan slås fra.",
+        "Ny statusside med samlet status, oppetid for 90 dage pr. tjeneste, aktive hændelser med forløb og de seneste hændelser.",
+        "Status findes også som JSON på /status.json.",
+        "I Operations Center vælger du, hvad hver komponent tjekker, og ser seneste tjek, svartid, fejl og oppetid."
+      ]
+    },
     {
       "version": "1.59.0",
       "date": "2026-12-21",

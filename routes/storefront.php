@@ -46,6 +46,7 @@ Route::post('/currency', function (\Illuminate\Http\Request $request) {
     return back()->withCookie(cookie()->forever(\Pterodactyl\Services\Nodexa\Currencies::COOKIE, $code));
 })->middleware('throttle:30,1')->name('store.currency');
 Route::get('/status', [StatusController::class, 'index'])->name('store.status');
+Route::get('/status.json', [StatusController::class, 'json'])->middleware('throttle:60,1')->name('store.status.json');
 Route::get('/r/{code}', [ClientHubController::class, 'referral'])->name('store.referral');
 Route::get('/hosting', [StorefrontController::class, 'hosting'])->name('store.hosting');
 Route::get('/vps', [FlaxVpsController::class, 'index'])->name('store.vps');
