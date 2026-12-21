@@ -247,7 +247,7 @@ class NodexaAutomationService
                     ->where('id', $candidate->id)->lockForUpdate()->first();
                 if (!$subscription || $subscription->status !== 'active'
                     || !$subscription->next_invoice_at || $subscription->next_invoice_at > now()
-                    || $subscription->cancel_at
+                    || $subscription->cancel_at || !empty($subscription->free)
                 ) {
                     return null;
                 }

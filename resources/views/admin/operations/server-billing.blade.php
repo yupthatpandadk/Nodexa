@@ -27,7 +27,7 @@
         <div>
             <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><a href="{{ route('admin.operations') }}">Operations Center</a><i class="fa fa-angle-right"></i><span>Servere uden betaling</span></div>
             <h1>Servere uden betaling</h1>
-            <p>Servere, der er oprettet i hånden og ikke har et abonnement. Start betaling, så kunden får faktura, påmindelser og kan opgradere og opsige som ved en server købt i butikken.</p>
+            <p>Servere, der er oprettet i hånden og ikke har et abonnement. Start betaling, så kunden får faktura, påmindelser og kan opgradere og opsige som ved en server købt i butikken. Eller sæt serveren til gratis. Abonnementer kan senere skiftes mellem gratis og betalt under Operations Center → Abonnementer.</p>
         </div>
     </div>
 
@@ -55,7 +55,7 @@
                                     <option value="{{ $p->id }}" data-price="{{ $p->price_monthly }}" @selected($suggest && $suggest->id === $p->id)>{{ $p->name }} · {{ number_format((float) $p->price_monthly, 2, ',', '.') }} kr./md.{{ $p->enabled ? '' : ' (ikke til salg)' }}</option>
                                 @endforeach
                             </select>
-                            <input name="amount" type="number" step="0.01" min="1" required value="{{ $suggest ? $suggest->price_monthly : '' }}" aria-label="Pris pr. periode for {{ $s->name }}" title="Pris pr. periode, inkl. moms" data-amount>
+                            <input name="amount" type="number" step="0.01" min="0" required value="{{ $suggest ? $suggest->price_monthly : '' }}" aria-label="Pris pr. periode for {{ $s->name }}" title="Pris pr. periode, inkl. moms" data-amount>
                             <select name="interval" aria-label="Periode for {{ $s->name }}" data-interval>
                                 @foreach($intervals as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach
                             </select>
@@ -66,7 +66,10 @@
                                 </select>
                                 <input type="date" name="first_date" min="{{ now()->format('Y-m-d') }}" value="{{ now()->addMonthNoOverflow()->startOfMonth()->format('Y-m-d') }}" aria-label="Dato for første faktura" hidden>
                             </span>
-                            <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary" type="submit">Start betaling</button>
+                            <span style="display:flex;gap:6px">
+                                <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary" type="submit" name="mode" value="paid">Start betaling</button>
+                                <button class="nx-st-btn nx-st-btn--sm" type="submit" name="mode" value="free" title="Serveren kører videre uden fakturaer">Gratis</button>
+                            </span>
                         </form>
                     </div>
                 @endforeach
@@ -92,8 +95,12 @@
             // The admin layout re-submits forms after refreshing the CSRF token; ask only once.
             if (form.dataset.confirmed) return;
             var name = form.closest('.nx-sb-row').querySelector('strong').textContent.trim();
+            var free = e.submitter && e.submitter.value === 'free';
             var when = first.value === 'now' ? 'Kunden får en faktura nu.' : 'Første faktura kommer ' + date.value + '.';
-            if (!window.confirm('Start betaling for ' + name + ': ' + amount.value + ' kr. ' + interval.selectedOptions[0].textContent.toLowerCase() + '? ' + when)) { e.preventDefault(); return; }
+            var text = free ? 'Sæt ' + name + ' til gratis? Serveren kører videre og bliver ikke faktureret.'
+                : 'Start betaling for ' + name + ': ' + amount.value + ' kr. ' + interval.selectedOptions[0].textContent.toLowerCase() + '? ' + when;
+            if (!window.confirm(text)) { e.preventDefault(); return; }
+            if (free) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'mode'; h.value = 'free'; form.appendChild(h); }
             form.dataset.confirmed = '1';
         });
     });

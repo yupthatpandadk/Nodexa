@@ -291,10 +291,11 @@ class ClientServiceCatalog
         ], $data, [
             'status_label' => self::STATUS_LABELS[$data['status']] ?? ucfirst($data['status']),
             'amount' => $amount !== null ? (float) $amount : null,
+            'free' => !empty($subscription->free),
             'currency' => $subscription->currency ?? $data['fallback_currency'] ?? 'DKK',
             'interval' => $interval,
             'interval_label' => $interval ? (self::INTERVAL_LABELS[$interval] ?? $interval) : null,
-            'next_due_at' => $subscription && $subscription->status === 'active' ? $this->date($subscription->next_invoice_at) : null,
+            'next_due_at' => $subscription && $subscription->status === 'active' && empty($subscription->free) ? $this->date($subscription->next_invoice_at) : null,
             'cancel_at' => $subscription && $subscription->status === 'cancel_pending' ? $this->date($subscription->cancel_at) : null,
             'detail_url' => route('store.client.services.show', [$data['type'], $data['id']]),
         ]);

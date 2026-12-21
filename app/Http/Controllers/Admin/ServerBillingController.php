@@ -37,18 +37,45 @@ class ServerBillingController extends Controller
             'interval' => 'required|in:' . implode(',', array_keys(ServerBillingService::INTERVALS)),
             'first' => 'required|in:now,date',
             'first_date' => 'nullable|required_if:first,date|date',
+            'mode' => 'nullable|in:paid,free',
         ]);
+        $free = ($data['mode'] ?? 'paid') === 'free';
         try {
             $this->billing->start($server, (int) $data['product_id'], (float) $data['amount'], $data['interval'],
-                $data['first'] === 'now' ? 'now' : (string) $data['first_date'], (int) $request->user()->id);
+                $data['first'] === 'now' ? 'now' : (string) $data['first_date'], (int) $request->user()->id, $free);
             $name = DB::table('servers')->where('id', $server)->value('name');
-            $this->alert->success($data['first'] === 'now'
+            $this->alert->success($free ? $name . ' er sat til gratis. Den bliver ikke faktureret.' : ($data['first'] === 'now'
                 ? 'Betaling er startet for ' . $name . '. Kunden får den første faktura inden for et par minutter.'
-                : 'Betaling er startet for ' . $name . '. Den første faktura kommer ' . \Carbon\Carbon::parse($data['first_date'])->format('d.m.Y') . '.')->flash();
+                : 'Betaling er startet for ' . $name . '. Den første faktura kommer ' . \Carbon\Carbon::parse($data['first_date'])->format('d.m.Y') . '.'))->flash();
         } catch (RuntimeException $e) {
             $this->alert->danger($e->getMessage())->flash();
         }
 
         return redirect()->route('admin.operations.server-billing');
+    }
+
+    public function free(Request $request, int $subscription): RedirectResponse
+    {
+        try {
+            $this->billing->makeFree($subscription, (int) $request->user()->id);
+            $this->alert->success('Abonnementet er nu gratis. Åbne fakturaer er annulleret.')->flash();
+        } catch (RuntimeException $e) {
+            $this->alert->danger($e->getMessage())->flash();
+        }
+
+        return redirect()->to(route('admin.operations') . '#subscriptions');
+    }
+
+    public function resume(Request $request, int $subscription): RedirectResponse
+    {
+        $data = $request->validate(['amount' => 'required|numeric|min:1|max:100000']);
+        try {
+            $this->billing->resume($subscription, (float) $data['amount'], 'now', (int) $request->user()->id);
+            $this->alert->success('Betalingen er startet igen. Kunden får en faktura inden for et par minutter.')->flash();
+        } catch (RuntimeException $e) {
+            $this->alert->danger($e->getMessage())->flash();
+        }
+
+        return redirect()->to(route('admin.operations') . '#subscriptions');
     }
 }
