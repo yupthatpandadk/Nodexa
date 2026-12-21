@@ -1,6 +1,19 @@
 {
-  "latest": "1.56.1",
+  "latest": "1.57.0",
   "releases": [
+    {
+      "version": "1.57.0",
+      "date": "2026-12-21",
+      "type": "minor",
+      "title": "Betaling for servere oprettet af admin",
+      "changes": [
+        "Ny side Operations Center → Servere uden betaling med alle servere, der ikke har et abonnement.",
+        "Start månedlig, kvartalsvis, halvårlig eller årlig betaling med ét klik. Produkt og pris foreslås ud fra serverens spil og RAM.",
+        "Vælg om første faktura sendes nu eller fra en bestemt dato.",
+        "Serveren får fakturaer, påmindelser, opgradering og opsigelse som en server købt i butikken.",
+        "Rettet: halvårlige abonnementer blev faktureret hver måned."
+      ]
+    },
     {
       "version": "1.56.1",
       "date": "2026-12-20",

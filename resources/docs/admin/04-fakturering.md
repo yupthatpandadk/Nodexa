@@ -21,6 +21,17 @@ Her ser du alle fakturaer og ordrer.
 - **Overførsel meldt**: kunden har klikket "Jeg har overført beløbet". Tjek din bank, og markér fakturaen som betalt, når pengene er der.
 - **Kreditnota**: på betalte fakturaer. Se [Kreditnotaer](/admin/docs/06-kreditnotaer).
 
+## Servere uden betaling
+
+Servere, du har oprettet i hånden under **Servers**, har ikke et abonnement. Gå til **Operations Center → Servere uden betaling** for at starte betaling:
+
+1. Vælg det produkt, serveren svarer til. Prisen udfyldes, men du kan rette den.
+2. Vælg periode: månedlig, kvartalsvis, halvårlig eller årlig. Prisen er for hele perioden.
+3. Vælg **Fakturér nu** eller en dato for første faktura.
+4. Klik **Start betaling**.
+
+Serveren får så en ordre og et abonnement som en server købt i butikken. Kunden får fakturaer, påmindelser og kan opgradere og opsige fra kundeområdet. Servere på admin-konti, fx dine egne, står for sig selv nederst.
+
 ## Wallet & Kredit
 
 Her kan du give en kunde kredit, fx som kompensation. Kredit kan bruges på fakturaer og ved checkout, men kan ikke udbetales.

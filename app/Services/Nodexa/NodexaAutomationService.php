@@ -332,11 +332,7 @@ class NodexaAutomationService
                 'updated_at' => now(),
             ]);
 
-            $next = match ($subscription->interval) {
-                'yearly' => now()->addYear(),
-                'quarterly' => now()->addMonths(3),
-                default => now()->addMonth(),
-            };
+            $next = now()->addMonths(QuoteService::intervalMonths($subscription->interval));
 
             $subscriptionUpdate = [
                 'next_invoice_at' => $next,
