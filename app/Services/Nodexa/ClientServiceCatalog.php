@@ -292,6 +292,7 @@ class ClientServiceCatalog
             'status_label' => self::STATUS_LABELS[$data['status']] ?? ucfirst($data['status']),
             'amount' => $amount !== null ? (float) $amount : null,
             'free' => !empty($subscription->free),
+            'free_until' => !empty($subscription->free) && !empty($subscription->free_until) ? $this->date($subscription->free_until)?->locale('da')->isoFormat('D. MMM YYYY') : null,
             'currency' => $subscription->currency ?? $data['fallback_currency'] ?? 'DKK',
             'interval' => $interval,
             'interval_label' => $interval ? (self::INTERVAL_LABELS[$interval] ?? $interval) : null,

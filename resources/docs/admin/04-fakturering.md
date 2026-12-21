@@ -36,7 +36,13 @@ Serveren får så en ordre og et abonnement som en server købt i butikken. Kund
 
 ## Gratis abonnementer
 
-Under **Operations Center → Abonnementer** kan du klikke **Gør gratis** på et aktivt abonnement. Det bliver ikke faktureret mere, åbne fakturaer for det annulleres, og en server, der var suspenderet for manglende betaling, startes igen. Kunden ser "Gratis" i kundeområdet.
+Under **Operations Center → Abonnementer** kan du gøre et aktivt abonnement gratis. Vælg **Altid** eller 1–12 måneder, og klik **Gør gratis**. Åbne fakturaer for det annulleres, og en server, der var suspenderet for manglende betaling, startes igen.
+
+- **Altid**: abonnementet bliver ikke faktureret, før du selv starter betalingen igen.
+- **1–12 måneder**: de gratis måneder lægges efter den periode, kunden allerede har betalt for. Når de er gået, faktureres den normale pris igen automatisk, og abonnementet fortsætter som før. Kunden får besked og ser "Gratis til" datoen i kundeområdet.
+- **Forlæng**: på et abonnement med en gratis periode kan du lægge flere måneder til.
+
+På **Servere uden betaling** kan du også vælge "Gratis i 1–12 måneder". Så skal du skrive den pris, kunden skal betale bagefter.
 
 Vil du tage betaling igen, skriver du prisen og klikker **Start betaling**. Den normale pris står allerede i feltet, og kunden får en faktura med det samme.
 

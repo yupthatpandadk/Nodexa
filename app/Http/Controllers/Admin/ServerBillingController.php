@@ -38,13 +38,17 @@ class ServerBillingController extends Controller
             'first' => 'required|in:now,date',
             'first_date' => 'nullable|required_if:first,date|date',
             'mode' => 'nullable|in:paid,free',
+            'free_months' => 'nullable|integer|min:0|max:12',
         ]);
+        $freeMonths = (int) ($data['free_months'] ?? 0) ?: null;
         $free = ($data['mode'] ?? 'paid') === 'free';
         try {
             $this->billing->start($server, (int) $data['product_id'], (float) $data['amount'], $data['interval'],
-                $data['first'] === 'now' ? 'now' : (string) $data['first_date'], (int) $request->user()->id, $free);
+                $data['first'] === 'now' ? 'now' : (string) $data['first_date'], (int) $request->user()->id, $free, $freeMonths);
             $name = DB::table('servers')->where('id', $server)->value('name');
-            $this->alert->success($free ? $name . ' er sat til gratis. Den bliver ikke faktureret.' : ($data['first'] === 'now'
+            $this->alert->success($free ? ($freeMonths
+                ? $name . ' er gratis i ' . $freeMonths . ' ' . ($freeMonths === 1 ? 'måned' : 'måneder') . '. Derefter faktureres ' . number_format((float) $data['amount'], 2, ',', '.') . ' kr. pr. periode.'
+                : $name . ' er sat til gratis. Den bliver ikke faktureret.') : ($data['first'] === 'now'
                 ? 'Betaling er startet for ' . $name . '. Kunden får den første faktura inden for et par minutter.'
                 : 'Betaling er startet for ' . $name . '. Den første faktura kommer ' . \Carbon\Carbon::parse($data['first_date'])->format('d.m.Y') . '.'))->flash();
         } catch (RuntimeException $e) {
@@ -56,9 +60,13 @@ class ServerBillingController extends Controller
 
     public function free(Request $request, int $subscription): RedirectResponse
     {
+        $months = (int) ($request->validate(['months' => 'nullable|integer|min:0|max:12'])['months'] ?? 0) ?: null;
         try {
-            $this->billing->makeFree($subscription, (int) $request->user()->id);
-            $this->alert->success('Abonnementet er nu gratis. Åbne fakturaer er annulleret.')->flash();
+            $this->billing->makeFree($subscription, (int) $request->user()->id, $months);
+            $until = DB::table('nodexa_subscriptions')->where('id', $subscription)->value('free_until');
+            $this->alert->success($until
+                ? 'Abonnementet er gratis til ' . \Carbon\Carbon::parse($until)->format('d.m.Y') . '. Derefter faktureres den normale pris igen.'
+                : 'Abonnementet er nu gratis. Åbne fakturaer er annulleret.')->flash();
         } catch (RuntimeException $e) {
             $this->alert->danger($e->getMessage())->flash();
         }

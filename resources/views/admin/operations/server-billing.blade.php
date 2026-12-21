@@ -70,6 +70,12 @@
                                 <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary" type="submit" name="mode" value="paid">Start betaling</button>
                                 <button class="nx-st-btn nx-st-btn--sm" type="submit" name="mode" value="free" title="Serveren kører videre uden fakturaer">Gratis</button>
                             </span>
+                            <label class="nx-sb-meta" style="grid-column:1/-1;display:flex;gap:6px;align-items:center;justify-content:flex-end">Gratis i
+                                <select name="free_months" aria-label="Antal gratis måneder" style="width:auto">
+                                    <option value="0">altid</option>
+                                    @for($m = 1; $m <= 12; $m++)<option value="{{ $m }}">{{ $m }} {{ $m === 1 ? 'måned' : 'måneder' }}, derefter prisen ovenfor</option>@endfor
+                                </select>
+                            </label>
                         </form>
                     </div>
                 @endforeach
@@ -97,7 +103,9 @@
             var name = form.closest('.nx-sb-row').querySelector('strong').textContent.trim();
             var free = e.submitter && e.submitter.value === 'free';
             var when = first.value === 'now' ? 'Kunden får en faktura nu.' : 'Første faktura kommer ' + date.value + '.';
-            var text = free ? 'Sæt ' + name + ' til gratis? Serveren kører videre og bliver ikke faktureret.'
+            var fm = parseInt(form.querySelector('[name=free_months]').value || '0', 10);
+            var text = free ? (fm ? 'Gør ' + name + ' gratis i ' + fm + (fm === 1 ? ' måned' : ' måneder') + '? Derefter faktureres ' + amount.value + ' kr. ' + interval.selectedOptions[0].textContent.toLowerCase() + '.'
+                    : 'Sæt ' + name + ' til gratis? Serveren kører videre og bliver ikke faktureret.')
                 : 'Start betaling for ' + name + ': ' + amount.value + ' kr. ' + interval.selectedOptions[0].textContent.toLowerCase() + '? ' + when;
             if (!window.confirm(text)) { e.preventDefault(); return; }
             if (free) { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'mode'; h.value = 'free'; form.appendChild(h); }

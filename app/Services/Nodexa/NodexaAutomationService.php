@@ -232,6 +232,14 @@ class NodexaAutomationService
             }
         }
 
+        // Limited free periods that are over get their normal price back first,
+        // so they are invoiced in this same run.
+        try {
+            app(ServerBillingService::class)->endFreePeriods();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+
         $subscriptions = DB::table('nodexa_subscriptions')
             ->where('status', 'active')
             ->whereNotNull('next_invoice_at')

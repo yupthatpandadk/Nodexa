@@ -47,8 +47,12 @@ class ServerBillingService
         return $pool->sortBy(fn ($p) => abs((int) $p->memory - (int) $server->memory))->first();
     }
 
-    public function start(int $serverId, int $productId, float $amount, string $interval, string $firstInvoice, ?int $adminId, bool $free = false): int
+    public function start(int $serverId, int $productId, float $amount, string $interval, string $firstInvoice, ?int $adminId, bool $free = false, ?int $freeMonths = null): int
     {
+        $freeMonths = $free && $freeMonths ? max(1, min(12, $freeMonths)) : null;
+        if ($freeMonths && $amount <= 0) {
+            throw new RuntimeException('Skriv den pris, kunden skal betale, når den gratis periode er slut.');
+        }
         if (!array_key_exists($interval, self::INTERVALS)) {
             throw new RuntimeException('Vælg en gyldig periode.');
         }
@@ -65,7 +69,7 @@ class ServerBillingService
             throw new RuntimeException('Datoen for første faktura kan ikke ligge i fortiden.');
         }
 
-        $subscriptionId = DB::transaction(function () use ($server, $product, $amount, $interval, $first, $free) {
+        $subscriptionId = DB::transaction(function () use ($server, $product, $amount, $interval, $first, $free, $freeMonths) {
             DB::table('servers')->where('id', $server->id)->lockForUpdate()->first();
             if (DB::table('nodexa_subscriptions')->where('server_id', $server->id)->whereNotIn('status', ['cancelled'])->exists()) {
                 throw new RuntimeException($server->name . ' har allerede et abonnement.');
@@ -83,41 +87,90 @@ class ServerBillingService
                 'service_type' => 'game_server', 'description' => $product->name . ' · ' . $server->name,
                 'status' => 'active', 'amount' => $free ? 0 : round($amount, 2), 'currency' => 'DKK', 'interval' => $interval,
                 'free' => $free, 'regular_amount' => round(max(0, $amount), 2),
+                'free_until' => $freeMonths ? now()->addMonthsNoOverflow($freeMonths) : null,
                 'next_invoice_at' => $free ? null : $first, 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
 
         $this->events->audit($adminId, 'billing', $free ? 'subscription.free_by_admin' : 'subscription.started_by_admin',
-            $free ? $server->name . ' er sat til gratis' : 'Betaling startet for ' . $server->name . ': ' . number_format($amount, 2, ',', '.') . ' kr. ' . strtolower(self::INTERVALS[$interval]),
+            $free ? $server->name . ' er sat til gratis' . ($freeMonths ? ' i ' . $freeMonths . ' md.' : '') : 'Betaling startet for ' . $server->name . ': ' . number_format($amount, 2, ',', '.') . ' kr. ' . strtolower(self::INTERVALS[$interval]),
             'subscription', $subscriptionId, ['server_id' => $server->id, 'product_id' => $product->id]);
 
         return $subscriptionId;
     }
 
     /**
-     * Makes a subscription free: no more invoices, open invoices for it are
-     * cancelled and a server suspended for an unpaid invoice is started again.
+     * Makes a subscription free, for good or for 1–12 months. No invoices are
+     * made in the free period, open invoices for it are cancelled and a server
+     * suspended for an unpaid invoice is started again. A limited free period
+     * starts after the time the customer has already paid for; when it ends,
+     * the automation invoices the normal price again.
      */
-    public function makeFree(int $subscriptionId, ?int $adminId): void
+    public function makeFree(int $subscriptionId, ?int $adminId, ?int $months = null): void
     {
         $sub = DB::table('nodexa_subscriptions')->where('id', $subscriptionId)->first();
         if (!$sub || !in_array($sub->status, ['active', 'past_due', 'pending'], true)) {
             throw new RuntimeException('Kun aktive abonnementer kan gøres gratis.');
         }
-        if ($sub->free) {
+        $months = $months ? max(1, min(12, $months)) : null;
+        if ($sub->free && !$months && !$sub->free_until) {
             return;
         }
-        $cancelled = DB::transaction(function () use ($sub) {
+        $until = null;
+        $cancelled = DB::transaction(function () use ($sub, $months, &$until) {
+            $cancelled = DB::table('nodexa_invoices')->where('subscription_id', $sub->id)->whereIn('status', ['unpaid', 'overdue'])
+                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+            if ($months) {
+                // Extending a free period adds to it; otherwise start after the paid-up time.
+                $from = $sub->free && $sub->free_until ? \Carbon\Carbon::parse($sub->free_until)
+                    : ($cancelled === 0 && $sub->next_invoice_at && \Carbon\Carbon::parse($sub->next_invoice_at)->isFuture()
+                        ? \Carbon\Carbon::parse($sub->next_invoice_at) : now());
+                $until = $from->copy()->addMonthsNoOverflow($months);
+            }
             DB::table('nodexa_subscriptions')->where('id', $sub->id)->update([
-                'free' => true, 'regular_amount' => $sub->amount, 'amount' => 0, 'next_invoice_at' => null,
-                'status' => 'active', 'updated_at' => now(),
+                'free' => true, 'free_until' => $until,
+                'regular_amount' => $sub->free ? $sub->regular_amount : $sub->amount,
+                'amount' => 0, 'next_invoice_at' => null, 'status' => 'active', 'updated_at' => now(),
             ]);
 
-            return DB::table('nodexa_invoices')->where('subscription_id', $sub->id)->whereIn('status', ['unpaid', 'overdue'])
-                ->update(['status' => 'cancelled', 'updated_at' => now()]);
+            return $cancelled;
         });
         $this->unsuspend($sub);
-        $this->events->audit($adminId, 'billing', 'subscription.made_free', 'Abonnement #' . $sub->id . ' er gjort gratis', 'subscription', (int) $sub->id, ['cancelled_invoices' => $cancelled]);
+        $this->events->audit($adminId, 'billing', 'subscription.made_free',
+            'Abonnement #' . $sub->id . ' er gjort gratis' . ($until ? ' til ' . $until->format('d.m.Y') : ''),
+            'subscription', (int) $sub->id, ['cancelled_invoices' => $cancelled, 'months' => $months]);
+        if ($until) {
+            $this->events->notify((int) $sub->user_id, 'Gratis periode',
+                'Din service er gratis til ' . $until->locale('da')->isoFormat('D. MMMM YYYY') . '. Derefter betaler du som normalt.',
+                'billing', '/client/billing');
+        }
+    }
+
+    /**
+     * Ends limited free periods that have run out: the normal price applies
+     * again and the next invoice is made right away. Run by the automation.
+     */
+    public function endFreePeriods(): int
+    {
+        $ended = 0;
+        $due = DB::table('nodexa_subscriptions')->where('free', true)->whereNotNull('free_until')
+            ->where('free_until', '<=', now())->where('status', 'active')->get();
+        foreach ($due as $sub) {
+            $amount = (float) ($sub->regular_amount ?? 0);
+            if ($amount <= 0) {
+                continue;
+            }
+            $done = DB::table('nodexa_subscriptions')->where('id', $sub->id)->where('free', true)->whereNotNull('free_until')->update([
+                'free' => false, 'free_until' => null, 'amount' => $amount, 'regular_amount' => null,
+                'next_invoice_at' => now(), 'updated_at' => now(),
+            ]);
+            if ($done) {
+                $ended++;
+                $this->events->audit(null, 'billing', 'subscription.free_ended', 'Gratis periode slut for abonnement #' . $sub->id, 'subscription', (int) $sub->id);
+            }
+        }
+
+        return $ended;
     }
 
     /** Starts billing again for a free subscription. */
@@ -132,7 +185,7 @@ class ServerBillingService
         }
         $first = $firstInvoice === 'now' ? now() : \Carbon\Carbon::parse($firstInvoice)->startOfDay()->setTime(9, 0);
         DB::table('nodexa_subscriptions')->where('id', $sub->id)->update([
-            'free' => false, 'amount' => round($amount, 2), 'regular_amount' => null, 'next_invoice_at' => $first, 'updated_at' => now(),
+            'free' => false, 'free_until' => null, 'amount' => round($amount, 2), 'regular_amount' => null, 'next_invoice_at' => $first, 'updated_at' => now(),
         ]);
         $this->events->audit($adminId, 'billing', 'subscription.billing_resumed', 'Betaling startet igen for abonnement #' . $sub->id, 'subscription', (int) $sub->id);
     }
