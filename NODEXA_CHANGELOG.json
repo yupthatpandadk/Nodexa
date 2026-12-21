@@ -1,6 +1,18 @@
 {
-  "latest": "1.60.2",
+  "latest": "1.61.0",
   "releases": [
+    {
+      "version": "1.61.0",
+      "date": "2026-12-21",
+      "type": "minor",
+      "title": "Nodexa AI – hostingassistent",
+      "changes": [
+        "Ny read-only chatbot i kundeområdet, Admin og Game Panel med Ollama som standard.",
+        "Owner kan konfigurere provider og model, teste forbindelsen og vælge kundeadgang.",
+        "AI bruger valgte servergrænser og publiceret vidensbase; kan forklare manuelt indsatte loguddrag.",
+        "Ingen automatiske handlinger eller adgang til hemmeligheder. Chat kræver samtykke og er deaktiveret som standard."
+      ]
+    },
     {
       "version": "1.60.2",
       "date": "2026-12-21",
