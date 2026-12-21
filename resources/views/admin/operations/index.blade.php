@@ -258,21 +258,32 @@
                             <tr>
                                 <td>{{ $subscription->user_email }}</td>
                                 <td>#{{ $subscription->id }} · {{ $subscription->server_name ?: ($subscription->description ?: ($subscription->service_type ?: 'Gameserver')) }}</td>
-                                <td style="white-space:nowrap">@if(!empty($subscription->free))<span class="nx-mg-pill nx-mg-pill--good">Gratis</span>@else{{ $money($subscription->amount) }} {{ $subscription->currency }}@endif</td>
+                                <td style="white-space:nowrap">@if(!empty($subscription->free))<span class="nx-mg-pill nx-mg-pill--good">Gratis{{ $subscription->free_until ? ' til ' . \Carbon\Carbon::parse($subscription->free_until)->format('d.m.Y') : '' }}</span>@if($subscription->free_until && $subscription->regular_amount)<br><small>Derefter {{ $money($subscription->regular_amount) }} {{ $subscription->currency }}</small>@endif @else{{ $money($subscription->amount) }} {{ $subscription->currency }}@endif</td>
                                 <td>{{ !empty($subscription->free) ? '–' : $subscription->next_invoice_at }}</td>
                                 <td><span class="nx-mg-pill nx-mg-pill--{{ $subscription->status === 'active' ? 'good' : ($subscription->status === 'cancel_pending' ? 'warn' : 'mute') }}">{{ $subscription->status }}</span>
                                     @if($subscription->cancellation_last_error)<div style="margin-top:6px;color:var(--st-bad);font-size:11px"><strong>Opsigelsesfejl:</strong> {{ $subscription->cancellation_last_error }}</div>@endif</td>
                                 <td>{{ $subscription->cancel_at ?: '–' }}</td>
                                 <td style="white-space:nowrap">
                                     @if(!empty($subscription->free))
+                                        @if($subscription->free_until)
+                                        <form method="POST" action="{{ route('admin.operations.subscriptions.free', $subscription->id) }}" style="display:inline-flex;gap:6px;margin-bottom:6px" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Forlæng den gratis periode med ' + this.months.value + ' md.?')) return false; this.dataset.ok = 1; return true;">
+                                            @csrf
+                                            <select name="months" aria-label="Forlæng med" style="width:auto">@for($m = 1; $m <= 12; $m++)<option value="{{ $m }}">+{{ $m }} md.</option>@endfor</select>
+                                            <button class="nx-st-btn nx-st-btn--sm">Forlæng</button>
+                                        </form><br>
+                                        @endif
                                         <form method="POST" action="{{ route('admin.operations.subscriptions.resume', $subscription->id) }}" style="display:inline-flex;gap:6px" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Start betaling igen? Kunden får en faktura med det samme.')) return false; this.dataset.ok = 1; return true;">
                                             @csrf
                                             <input type="number" name="amount" step="0.01" min="1" required value="{{ (float) ($subscription->regular_amount ?? 0) ?: '' }}" placeholder="Pris" aria-label="Pris pr. periode" style="width:90px">
                                             <button class="nx-st-btn nx-st-btn--sm">Start betaling</button>
                                         </form>
                                     @elseif(in_array($subscription->status, ['active', 'past_due', 'pending'], true))
-                                        <form method="POST" action="{{ route('admin.operations.subscriptions.free', $subscription->id) }}" style="display:inline" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Gør abonnementet gratis? Det bliver ikke faktureret mere, og åbne fakturaer annulleres.')) return false; this.dataset.ok = 1; return true;">
+                                        <form method="POST" action="{{ route('admin.operations.subscriptions.free', $subscription->id) }}" style="display:inline-flex;gap:6px" onsubmit="if (this.dataset.ok) return true; var m = this.months.value; if (!window.confirm(m === '0' ? 'Gør abonnementet gratis for altid? Åbne fakturaer annulleres.' : 'Gør abonnementet gratis i ' + m + ' md.? Derefter faktureres den normale pris igen. Åbne fakturaer annulleres.')) return false; this.dataset.ok = 1; return true;">
                                             @csrf
+                                            <select name="months" aria-label="Hvor længe gratis" style="width:auto">
+                                                <option value="0">Altid</option>
+                                                @for($m = 1; $m <= 12; $m++)<option value="{{ $m }}">{{ $m }} md.</option>@endfor
+                                            </select>
                                             <button class="nx-st-btn nx-st-btn--sm">Gør gratis</button>
                                         </form>
                                     @endif

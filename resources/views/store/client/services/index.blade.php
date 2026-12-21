@@ -86,7 +86,7 @@
                             </td>
                             <td class="nw-num" data-label="Pris">
                                 @if(!empty($service->free))
-                                    <span class="nd-badge nd-badge-good">Gratis</span>
+                                    <span class="nd-badge nd-badge-good">Gratis{{ $service->free_until ? ' til ' . $service->free_until : '' }}</span>
                                 @elseif($service->amount !== null)
                                     {{ $money($service->amount, $service->currency) }}
                                     <span class="nw-sub">{{ $service->interval_label }}</span>

@@ -728,4 +728,49 @@ class BillingTest extends TestCase
         $this->assertNull($row->next_invoice_at);
         $this->assertFalse($billing->unbilled()->contains('id', $serverId));
     }
+
+    public function test_free_for_some_months_then_billing_again(): void
+    {
+        $billing = $this->app->make(\Pterodactyl\Services\Nodexa\ServerBillingService::class);
+        $automation = $this->app->make(\Pterodactyl\Services\Nodexa\NodexaAutomationService::class);
+        $suspension = Mockery::mock(\Pterodactyl\Services\Servers\SuspensionService::class);
+        $suspension->shouldReceive('toggle')->andReturnNull();
+        $this->app->instance(\Pterodactyl\Services\Servers\SuspensionService::class, $suspension);
+
+        // Paid up until 10 days from now: 3 free months start after that.
+        $paidUntil = now()->addDays(10);
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['next_invoice_at' => $paidUntil]);
+        $billing->makeFree($this->subscriptionId, 1, 3);
+        $sub = DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->first();
+        $this->assertSame($paidUntil->copy()->addMonthsNoOverflow(3)->format('Y-m-d'), \Carbon\Carbon::parse($sub->free_until)->format('Y-m-d'));
+
+        // Extending adds to the free period.
+        $billing->makeFree($this->subscriptionId, 1, 1);
+        $until = \Carbon\Carbon::parse(DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('free_until'));
+        $this->assertSame($paidUntil->copy()->addMonthsNoOverflow(3)->addMonthsNoOverflow(1)->format('Y-m-d'), $until->format('Y-m-d'));
+
+        // Nothing is invoiced during the free period.
+        $before = DB::table('nodexa_invoices')->count();
+        $automation->runBilling();
+        $this->assertSame($before, DB::table('nodexa_invoices')->count());
+
+        // When it ends, the normal price is invoiced and monthly billing continues.
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['free_until' => now()->subMinute()]);
+        $automation->runBilling();
+        $sub = DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->first();
+        $this->assertFalse((bool) $sub->free);
+        $this->assertNull($sub->free_until);
+        $this->assertEquals(69.0, (float) $sub->amount);
+        $this->assertEquals(69.0, (float) DB::table('nodexa_invoices')->where('subscription_id', $this->subscriptionId)->orderByDesc('id')->value('total'));
+        $this->assertSame(now()->addMonth()->format('Y-m-d'), \Carbon\Carbon::parse($sub->next_invoice_at)->format('Y-m-d'));
+
+        // A hand-made server can start with free months and needs a price for afterwards.
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['status' => 'cancelled']);
+        $serverId = (int) $sub->server_id;
+        $product = (int) DB::table('nodexa_store_products')->where('name', 'Iron')->value('id');
+        $id = $billing->start($serverId, $product, 99, 'monthly', 'now', 1, true, 2);
+        $row = DB::table('nodexa_subscriptions')->where('id', $id)->first();
+        $this->assertSame(now()->addMonthsNoOverflow(2)->format('Y-m-d'), \Carbon\Carbon::parse($row->free_until)->format('Y-m-d'));
+        $this->assertEquals(99.0, (float) $row->regular_amount);
+    }
 }
