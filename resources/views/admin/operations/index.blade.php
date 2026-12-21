@@ -25,6 +25,7 @@
             <p>Driftsstatus, hændelser, fakturering, tilvalg og automatik samlet ét sted.</p>
         </div>
         <div class="nx-st-actions">
+            <a class="nx-st-btn" href="{{ route('admin.operations.server-billing') }}"><i class="fa fa-refresh"></i> Servere uden betaling</a>
             <a class="nx-st-btn" href="{{ route('store.status') }}" target="_blank" rel="noopener"><i class="fa fa-external-link"></i> Statusside</a>
             <form method="POST" action="{{ route('admin.operations.automation') }}">@csrf<button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-play"></i> Kør automatik nu</button></form>
         </div>

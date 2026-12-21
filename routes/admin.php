@@ -59,6 +59,8 @@ Route::post('/operations/invoices/{invoice}/paid', [Admin\OperationsController::
 Route::post('/operations/cart-checkouts/{checkout}/paid', [Admin\OperationsController::class, 'markCartCheckoutPaid'])->name('admin.operations.cart-checkouts.paid');
 Route::delete('/operations/cart-checkouts/{checkout}', [Admin\OperationsController::class, 'removeCartCheckout'])->name('admin.operations.cart-checkouts.remove');
 Route::post('/operations/cart-checkouts/{checkout}/archive-refunded', [Admin\OperationsController::class, 'archiveRefundedCartCheckout'])->name('admin.operations.cart-checkouts.archive-refunded');
+Route::get('/operations/server-billing', [Admin\ServerBillingController::class, 'index'])->name('admin.operations.server-billing');
+Route::post('/operations/server-billing/{server}', [Admin\ServerBillingController::class, 'store'])->whereNumber('server')->name('admin.operations.server-billing.store');
 Route::post('/operations/subscriptions/sync', [Admin\OperationsController::class, 'syncSubscriptions'])->name('admin.operations.subscriptions.sync');
 Route::post('/operations/affiliates/{affiliate}/payout', [Admin\OperationsController::class, 'payAffiliate'])->name('admin.operations.affiliates.payout');
 Route::post('/operations/automation/run', [Admin\OperationsController::class, 'runAutomation'])->name('admin.operations.automation');

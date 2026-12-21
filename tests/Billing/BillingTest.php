@@ -660,4 +660,32 @@ class BillingTest extends TestCase
             }
         }
     }
+
+    public function test_admin_made_server_gets_recurring_billing(): void
+    {
+        $serverId = (int) DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('server_id');
+        $billing = $this->app->make(\Pterodactyl\Services\Nodexa\ServerBillingService::class);
+        // A server that already has a subscription is not listed and can not get a second one.
+        $this->assertFalse($billing->unbilled()->contains('id', $serverId));
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['status' => 'cancelled']);
+        $this->assertTrue($billing->unbilled()->contains('id', $serverId));
+
+        $product = (int) DB::table('nodexa_store_products')->where('name', 'Iron')->value('id');
+        $sub = $billing->start($serverId, $product, 414, 'semiannual', 'now', 1);
+        $row = DB::table('nodexa_subscriptions')->where('id', $sub)->first();
+        $this->assertSame(['active', 'semiannual', 414.0], [$row->status, $row->interval, (float) $row->amount]);
+        $this->assertSame('active', DB::table('nodexa_store_orders')->where('id', $row->order_id)->value('status'));
+        try {
+            $billing->start($serverId, $product, 69, 'monthly', 'now', 1);
+            $this->fail('A server can only have one subscription.');
+        } catch (RuntimeException) {
+        }
+
+        // The automation invoices it and moves the next invoice six months ahead.
+        $this->app->make(\Pterodactyl\Services\Nodexa\NodexaAutomationService::class)->runBilling();
+        $invoice = DB::table('nodexa_invoices')->where('subscription_id', $sub)->first();
+        $this->assertEquals(414.0, (float) $invoice->total);
+        $next = \Carbon\Carbon::parse(DB::table('nodexa_subscriptions')->where('id', $sub)->value('next_invoice_at'));
+        $this->assertSame(now()->addMonths(6)->format('Y-m-d'), $next->format('Y-m-d'));
+    }
 }
