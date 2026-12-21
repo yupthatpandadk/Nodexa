@@ -1,6 +1,17 @@
 {
-  "latest": "1.60.1",
+  "latest": "1.60.2",
   "releases": [
+    {
+      "version": "1.60.2",
+      "date": "2026-12-21",
+      "type": "patch",
+      "title": "Rettet højrekliksmenu i File Manager",
+      "changes": [
+        "Højrekliksmenuen lukker ikke længere utilsigtet ved åbning.",
+        "Højreklik på en anden fil skifter menu, og klik udenfor eller Escape lukker den.",
+        "Eksisterende filhandlinger og permissions er uændrede."
+      ]
+    },
     {
       "version": "1.60.1",
       "date": "2026-12-21",
