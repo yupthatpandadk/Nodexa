@@ -54,7 +54,7 @@
 .sp-bar:hover .sp-tip,.sp-bar:focus .sp-tip{opacity:1}
 .sp-bars .sp-bar:nth-child(-n+8) .sp-tip{left:0;transform:none}.sp-bars .sp-bar:nth-last-child(-n+8) .sp-tip{left:auto;right:0;transform:none}
 .sp-axis{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--sp-dim)}
-.sp-axis span:nth-child(2){flex:1;height:1px;background:var(--sp-line)}
+.sp-axis > span:nth-child(2),.sp-axis > span:nth-child(4){flex:1;height:1px;background:var(--sp-line)}
 .sp-axis .sp-from-30{display:none}
 .sp-inc{padding:18px 20px}
 .sp-inc + .sp-inc{border-top:1px solid var(--sp-line)}
@@ -129,18 +129,27 @@
                     <span class="sp-state sp-c-{{ $c->status }}"><span class="sp-dot sp-b-{{ $c->status }}" aria-hidden="true"></span>{{ $labels[$c->status] ?? $c->status }}</span>
                 </div>
                 @if($c->uptime !== null || ($c->auto ?? false))
-                    <div class="sp-bars" role="img" aria-label="Oppetid for {{ $c->name }} de sidste {{ $days }} dage: {{ $c->uptime !== null ? number_format($c->uptime, 2, ',', '.') . ' %' : 'ingen data endnu' }}">
-                        @foreach($c->bars as $bar)
-                            <span class="sp-bar sp-b-{{ $bar['level'] }}" tabindex="-1"><span class="sp-tip"><strong>{{ $bar['date']->locale('da')->isoFormat('D. MMM YYYY') }}</strong>{{ $levelText[$bar['level']] }}@if($bar['uptime'] !== null) · {{ number_format($bar['uptime'], 2, ',', '.') }} % oppe @endif @if($bar['down_minutes'] > 0)<br>Ca. {{ $bar['down_minutes'] }} min. nedetid @endif </span></span>
-                        @endforeach
-                    </div>
-                    <div class="sp-axis"><span><span class="sp-from-90">{{ $days }} dage siden</span><span class="sp-from-30">30 dage siden</span></span><span></span><span>{{ $c->uptime !== null ? number_format($c->uptime, 2, ',', '.') . ' % oppetid' : 'Måler …' }}</span><span></span><span>I dag</span></div>
+                    @include('store.partials.status-bars', ['item' => $c])
                 @endif
             </div>
         @empty
             <div class="sp-comp"><p style="margin:0;color:var(--sp-dim)">Der er ingen tjenester at vise.</p></div>
         @endforelse
     </div>
+    @if($nodes->isNotEmpty())
+        <h2 class="sp-h2">Nodes</h2>
+        <div class="sp-card">
+            @foreach($nodes as $n)
+                <div class="sp-comp">
+                    <div class="sp-comp-head">
+                        <div class="sp-comp-name">{{ $n->name }}<small>{{ trim(($n->location_long ?: $n->location) . ($n->response_ms !== null && $n->status === 'operational' ? ' · ' . $n->response_ms . ' ms' : '')) ?: 'Gameserver-node' }}@if($n->note) · {{ $n->note }}@endif</small></div>
+                        <span class="sp-state sp-c-{{ $n->status }}"><span class="sp-dot sp-b-{{ $n->status }}" aria-hidden="true"></span>{{ $labels[$n->status] ?? $n->status }}</span>
+                    </div>
+                    @include('store.partials.status-bars', ['item' => $n, 'c' => $n])
+                </div>
+            @endforeach
+        </div>
+    @endif
     <div class="sp-legend" aria-hidden="true">
         <span><i class="sp-b-operational"></i>Ingen nedetid</span><span><i class="sp-b-degraded"></i>Langsom</span><span><i class="sp-b-partial_outage"></i>Kortvarig nedetid</span><span><i class="sp-b-major_outage"></i>Nedetid</span><span><i class="sp-b-none"></i>Ingen data</span>
     </div>

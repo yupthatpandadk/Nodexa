@@ -31,10 +31,36 @@ class StatusController extends Controller
                 'name' => $c->name, 'status' => $c->status, 'uptime_90d' => $c->uptime,
                 'response_ms' => $c->response_ms, 'checked_at' => $c->last_checked_at,
             ])->values(),
+            'nodes' => $d['nodes']->map(fn ($n) => [
+                'name' => $n->name, 'location' => $n->location, 'status' => $n->status, 'uptime_90d' => $n->uptime,
+                'response_ms' => $n->response_ms, 'checked_at' => $n->last_checked_at,
+            ])->values(),
             'incidents' => $d['activeIncidents']->map(fn ($i) => [
                 'title' => $i->title, 'status' => $i->status, 'severity' => $i->severity, 'started_at' => $i->started_at,
             ])->values(),
         ])->header('Cache-Control', 'public, max-age=30');
+    }
+
+    /** 90 daily bars and the uptime over the period from daily rows (checks, down_checks, degraded_checks). */
+    private function bars($rows, CarbonImmutable $from, int $days): array
+    {
+        $bars = [];
+        $checks = 0;
+        $up = 0;
+        for ($i = 0; $i < $days; $i++) {
+            $day = $from->addDays($i);
+            $r = $rows[$day->toDateString()] ?? null;
+            $total = (int) ($r->checks ?? 0);
+            $down = (int) ($r->down_checks ?? 0);
+            $slow = (int) ($r->degraded_checks ?? 0);
+            $checks += $total;
+            $up += $total - $down;
+            $level = $total === 0 ? 'none' : ($down === 0 ? ($slow > $total * 0.1 ? 'degraded' : 'operational')
+                : ($down / $total > 0.1 ? 'major_outage' : 'partial_outage'));
+            $bars[] = ['date' => $day, 'level' => $level, 'uptime' => $total ? round(($total - $down) / $total * 100, 2) : null, 'down_minutes' => $down];
+        }
+
+        return [$bars, $checks ? round($up / $checks * 100, 2) : null];
     }
 
     private function data(): array
@@ -51,27 +77,7 @@ class StatusController extends Controller
 
         foreach ($components as $c) {
             $rows = ($daily[$c->id] ?? collect())->keyBy(fn ($r) => substr((string) $r->day, 0, 10));
-            $bars = [];
-            $checks = 0;
-            $up = 0;
-            for ($i = 0; $i < $days; $i++) {
-                $day = $from->addDays($i);
-                $r = $rows[$day->toDateString()] ?? null;
-                $total = (int) ($r->checks ?? 0);
-                $down = (int) ($r->down_checks ?? 0);
-                $slow = (int) ($r->degraded_checks ?? 0);
-                $checks += $total;
-                $up += $total - $down;
-                $level = $total === 0 ? 'none' : ($down === 0 ? ($slow > $total * 0.1 ? 'degraded' : 'operational')
-                    : ($down / $total > 0.1 ? 'major_outage' : 'partial_outage'));
-                $bars[] = [
-                    'date' => $day, 'level' => $level,
-                    'uptime' => $total ? round(($total - $down) / $total * 100, 2) : null,
-                    'down_minutes' => $down,
-                ];
-            }
-            $c->bars = $bars;
-            $c->uptime = $checks ? round($up / $checks * 100, 2) : null;
+            [$c->bars, $c->uptime] = $this->bars($rows, $from, $days);
         }
 
         $active = $allIncidents->whereNull('resolved_at')->values();
@@ -110,10 +116,34 @@ class StatusController extends Controller
             ];
         }
 
+        // Each node with its own 90-day bar, unless an admin hid them.
+        $nodes = collect();
+        if (StatusMonitor::showNodes()) {
+            try {
+                $nodes = DB::table('nodes as n')->leftJoin('nodexa_status_nodes as s', 's.node_id', '=', 'n.id')
+                    ->leftJoin('locations as l', 'l.id', '=', 'n.location_id')
+                    ->orderBy('n.name')->get(['n.id', 'n.name', 'n.maintenance_mode', 'l.short as location', 'l.long as location_long', 's.engine_status', 's.sftp_status', 's.response_ms', 's.last_checked_at']);
+                $nodeDaily = DB::table('nodexa_status_node_daily')->whereIn('node_id', $nodes->pluck('id'))
+                    ->where('day', '>=', $from->toDateString())->get()->groupBy('node_id');
+                foreach ($nodes as $n) {
+                    $rows = ($nodeDaily[$n->id] ?? collect())->keyBy(fn ($r) => substr((string) $r->day, 0, 10));
+                    [$n->bars, $n->uptime] = $this->bars($rows, $from, $days);
+                    $n->status = $n->maintenance_mode ? 'maintenance'
+                        : ($n->engine_status === null ? 'operational'
+                        : ($n->engine_status !== 'operational' ? 'major_outage' : ($n->sftp_status !== 'operational' ? 'partial_outage' : 'operational')));
+                    $n->note = $n->engine_status === 'operational' && $n->sftp_status !== 'operational' && $n->sftp_status !== null ? 'SFTP svarer ikke' : null;
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                $nodes = collect();
+            }
+        }
+
         $updatedAt = $components->max('last_checked_at');
 
         return [
             'components' => $components,
+            'nodes' => $nodes,
             'activeIncidents' => $activeIncidents,
             'maintenance' => $maintenance,
             'history' => $history,

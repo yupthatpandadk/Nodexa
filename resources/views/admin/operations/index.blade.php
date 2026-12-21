@@ -53,8 +53,9 @@
             <div class="nx-st-stack">
                 <section class="nx-st-card">
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-th-list"></i></span><div><h2>Komponenter</h2><p>Det kunderne ser på statussiden. Automatiske komponenter tjekkes hvert minut. Sæt status til Vedligehold for at sætte tjekket på pause.</p></div>
-                        <form method="POST" action="{{ route('admin.operations.status-settings') }}">@csrf
+                        <form method="POST" action="{{ route('admin.operations.status-settings') }}" style="display:flex;gap:6px;flex-wrap:wrap">@csrf
                             <label class="nx-st-chip" title="Opret og luk hændelser automatisk ved nedbrud på over 5 minutter"><input type="checkbox" name="auto_incidents" value="1" @checked(\Pterodactyl\Services\Nodexa\StatusMonitor::autoIncidents()) onchange="this.form.submit()"><span><i class="fa fa-bullhorn"></i> Automatiske hændelser</span></label>
+                            <label class="nx-st-chip" title="Vis hver node med status og oppetid på statussiden"><input type="checkbox" name="show_nodes" value="1" @checked(\Pterodactyl\Services\Nodexa\StatusMonitor::showNodes()) onchange="this.form.submit()"><span><i class="fa fa-server"></i> Vis nodes</span></label>
                         </form></div>
                     <div class="nx-st-card-body">
                         @if(collect($components)->isEmpty())

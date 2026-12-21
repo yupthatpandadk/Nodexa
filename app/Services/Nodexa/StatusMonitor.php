@@ -60,8 +60,27 @@ class StatusMonitor
         return $value === null ? true : filter_var($value, FILTER_VALIDATE_BOOLEAN);
     }
 
+    /** @var callable|null test hook: fn(object $node): array{engine: bool, sftp: bool, ms: ?int} */
+    public $nodeProbe = null;
+
+    /** @var array<int, array{engine: bool, sftp: bool, ms: ?int}>|null results for this run */
+    private ?array $nodeResults = null;
+
+    public static function showNodes(): bool
+    {
+        try {
+            $value = DB::table('settings')->where('key', 'nodexa:status:show_nodes')->value('value');
+        } catch (\Throwable) {
+            return true;
+        }
+
+        return $value === null ? true : filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
     public function run(): int
     {
+        $this->nodeResults = null;
+        $this->checkNodes();
         $components = DB::table('nodexa_status_components')->where('auto', true)->where('check_type', '!=', 'manual')->get();
         $results = [];
         foreach ($components as $component) {
@@ -78,6 +97,60 @@ class StatusMonitor
         return count($results);
     }
 
+    /** Checks the Engine and SFTP port of every node once, and records each node for the status page. */
+    private function checkNodes(): array
+    {
+        if ($this->nodeResults !== null) {
+            return $this->nodeResults;
+        }
+        $this->nodeResults = [];
+        foreach (Node::query()->orderBy('name')->get() as $node) {
+            $r = $this->nodeProbe ? ($this->nodeProbe)($node) : [
+                'engine' => $this->tcp($node->fqdn, (int) $node->daemonListen, $ms),
+                'sftp' => $this->tcp($node->fqdn, (int) $node->daemonSFTP, $ignored),
+                'ms' => $ms,
+            ];
+            $this->nodeResults[$node->id] = $r + ['name' => $node->name];
+            try {
+                $prev = DB::table('nodexa_status_nodes')->where('node_id', $node->id)->first();
+                $bad = !$r['engine'] || !$r['sftp'];
+                $fails = $bad ? (int) ($prev->fail_count ?? 0) + 1 : 0;
+                // Same rule as components: show a problem after two failed checks.
+                $confirmed = !$bad || $fails >= self::CONFIRM_AFTER;
+                DB::table('nodexa_status_nodes')->updateOrInsert(['node_id' => $node->id], [
+                    'engine_status' => $confirmed ? ($r['engine'] ? 'operational' : 'major_outage') : ($prev->engine_status ?? 'operational'),
+                    'sftp_status' => $confirmed ? ($r['sftp'] ? 'operational' : 'major_outage') : ($prev->sftp_status ?? 'operational'),
+                    'fail_count' => min($fails, 65000), 'response_ms' => $r['ms'], 'last_checked_at' => now(),
+                ]);
+                $day = now()->toDateString();
+                DB::table('nodexa_status_node_daily')->insertOrIgnore(['node_id' => $node->id, 'day' => $day]);
+                DB::table('nodexa_status_node_daily')->where('node_id', $node->id)->where('day', $day)->update([
+                    'checks' => DB::raw('checks + 1'),
+                    'down_checks' => DB::raw('down_checks + ' . (!$r['engine'] ? 1 : 0)),
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $this->nodeResults;
+    }
+
+    private function tcp(string $host, int $port, ?int &$ms): bool
+    {
+        $start = microtime(true);
+        $socket = @fsockopen($host, $port, $errno, $error, 3.0);
+        $ms = (int) round((microtime(true) - $start) * 1000);
+        if (is_resource($socket)) {
+            fclose($socket);
+
+            return true;
+        }
+        $ms = null;
+
+        return false;
+    }
+
     /** @return array{status: string, ms: ?int, error: ?string} */
     public function check(string $type): array
     {
@@ -86,8 +159,8 @@ class StatusMonitor
                 'website' => $this->http(rtrim((string) config('app.url'), '/') . '/'),
                 'panel' => $this->http(rtrim((string) config('app.url'), '/') . '/auth/login'),
                 'database' => $this->database(),
-                'nodes' => $this->nodes(fn ($node) => [$node->fqdn, (int) $node->daemonListen]),
-                'sftp' => $this->nodes(fn ($node) => [$node->fqdn, (int) $node->daemonSFTP]),
+                'nodes' => $this->nodes('engine'),
+                'sftp' => $this->nodes('sftp'),
                 default => ['status' => 'operational', 'ms' => null, 'error' => null],
             };
         } catch (\Throwable $e) {
@@ -123,30 +196,18 @@ class StatusMonitor
         return ['status' => $ms > self::SLOW_MS ? 'degraded' : 'operational', 'ms' => $ms, 'error' => null];
     }
 
-    /** TCP connect to every node; partial outage when some fail. */
-    private function nodes(callable $target): array
+    /** Every node's Engine or SFTP port; partial outage when some fail. */
+    private function nodes(string $port): array
     {
-        $nodes = Node::query()->get();
-        if ($nodes->isEmpty()) {
+        $results = $this->checkNodes();
+        if ($results === []) {
             return ['status' => 'operational', 'ms' => null, 'error' => null];
         }
-        $down = [];
-        $times = [];
-        foreach ($nodes as $node) {
-            [$host, $port] = $target($node);
-            $start = microtime(true);
-            $socket = @fsockopen($host, $port, $errno, $error, 3.0);
-            if (is_resource($socket)) {
-                fclose($socket);
-                $times[] = (int) round((microtime(true) - $start) * 1000);
-            } else {
-                $down[] = $node->name;
-            }
-        }
-        $status = $down === [] ? 'operational' : (count($down) === $nodes->count() ? 'major_outage' : 'partial_outage');
-        $ms = $times ? (int) round(array_sum($times) / count($times)) : null;
+        $down = array_column(array_filter($results, fn ($r) => !$r[$port]), 'name');
+        $times = array_filter(array_column($results, 'ms'), fn ($v) => $v !== null);
+        $status = $down === [] ? 'operational' : (count($down) === count($results) ? 'major_outage' : 'partial_outage');
 
-        return ['status' => $status, 'ms' => $ms, 'error' => $down ? 'Ingen forbindelse til ' . implode(', ', $down) : null];
+        return ['status' => $status, 'ms' => $times ? (int) round(array_sum($times) / count($times)) : null, 'error' => $down ? 'Ingen forbindelse til ' . implode(', ', $down) : null];
     }
 
     private function record(object $component, array $result): void
@@ -208,6 +269,7 @@ class StatusMonitor
         }
         DB::table('nodexa_status_samples')->where('checked_at', '<', now()->subDays(2))->delete();
         DB::table('nodexa_status_daily')->where('day', '<', now()->subDays(120)->toDateString())->delete();
+        DB::table('nodexa_status_node_daily')->where('day', '<', now()->subDays(120)->toDateString())->delete();
     }
 
     /** Uptime in percent over the last $days days, or null without data. */

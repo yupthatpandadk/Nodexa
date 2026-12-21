@@ -35,6 +35,7 @@ Statussiden (`/status`) opdaterer sig selv. Hvert minut tjekkes hjemmesiden og k
 - En tjeneste vises først som nede efter to fejlede tjek i træk, så et enkelt langsomt svar ikke giver falsk alarm.
 - Er en tjeneste nede i 5 minutter, oprettes en hændelse automatisk, og den lukkes igen, når tjenesten kører. Slå det fra med **Automatiske hændelser** under **Operations Center → Komponenter**.
 - Sæt en komponent til **Vedligehold** for at sætte tjekket på pause, fx under en planlagt opdatering. Slå **Automatisk** fra for at styre status helt selv.
+- Hver node vises for sig med status, lokation og oppetid. Skjul dem med **Vis nodes**, hvis du ikke vil vise dem.
 - Siden viser oppetid for de sidste 90 dage. Den samme status findes som JSON på `/status.json`, fx til en Discord-bot.
 
 Tjekket kører via panelets planlagte opgaver (`php artisan schedule:run` hvert minut i cron).
