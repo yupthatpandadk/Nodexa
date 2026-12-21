@@ -24,6 +24,7 @@ interface State {
 
 class DropdownMenu extends React.PureComponent<Props, State> {
     menu = createRef<HTMLDivElement>();
+    root = createRef<HTMLDivElement>();
 
     state: State = {
         posX: 0,
@@ -37,9 +38,15 @@ class DropdownMenu extends React.PureComponent<Props, State> {
     componentDidUpdate(prevProps: Readonly<Props>, prevState: Readonly<State>) {
         const menu = this.menu.current;
 
-        if (this.state.visible && !prevState.visible && menu) {
-            document.addEventListener('click', this.windowListener);
-            document.addEventListener('contextmenu', this.contextMenuListener);
+        if (this.state.visible && !prevState.visible) {
+            // Capture runs before React's opening handler. A bubble listener added
+            // during that handler can otherwise dismiss the very same event.
+            document.addEventListener('click', this.windowListener, true);
+            document.addEventListener('contextmenu', this.contextMenuListener, true);
+            document.addEventListener('keydown', this.keyListener);
+        }
+
+        if (this.state.visible && menu && (!prevState.visible || this.state.posX !== prevState.posX)) {
             menu.style.left = `${Math.round(this.state.posX - menu.clientWidth)}px`;
         }
 
@@ -49,42 +56,47 @@ class DropdownMenu extends React.PureComponent<Props, State> {
     }
 
     removeListeners = () => {
-        document.removeEventListener('click', this.windowListener);
-        document.removeEventListener('contextmenu', this.contextMenuListener);
+        document.removeEventListener('click', this.windowListener, true);
+        document.removeEventListener('contextmenu', this.contextMenuListener, true);
+        document.removeEventListener('keydown', this.keyListener);
     };
 
     onClickHandler = (e: React.MouseEvent<any, MouseEvent>) => {
         e.preventDefault();
-        this.triggerMenu(e.clientX);
+        if (this.state.visible) {
+            this.setState({ visible: false });
+        } else {
+            this.triggerMenu(e.clientX);
+        }
     };
 
     contextMenuListener = () => this.setState({ visible: false });
 
-    windowListener = (e: MouseEvent) => {
-        const menu = this.menu.current;
-
-        if (e.button === 2 || !this.state.visible || !menu) {
-            return;
-        }
-
-        if (e.target === menu || menu.contains(e.target as Node)) {
-            return;
-        }
-
-        if (e.target !== menu && !menu.contains(e.target as Node)) {
+    keyListener = (e: KeyboardEvent) => {
+        if (e.key === 'Escape' && this.state.visible) {
             this.setState({ visible: false });
         }
     };
 
-    triggerMenu = (posX: number) =>
-        this.setState((s) => ({
-            posX: !s.visible ? posX : s.posX,
-            visible: !s.visible,
-        }));
+    windowListener = (e: MouseEvent) => {
+        const root = this.root.current;
+
+        if (e.button === 2 || !this.state.visible || !root) {
+            return;
+        }
+
+        // Let the toggle and menu's own click handlers decide when to close.
+        if (!root.contains(e.target as Node)) {
+            this.setState({ visible: false });
+        }
+    };
+
+    // Context clicks always open (or reposition) rather than toggle.
+    triggerMenu = (posX: number) => this.setState({ posX, visible: true });
 
     render() {
         return (
-            <div>
+            <div ref={this.root}>
                 {this.props.renderToggle(this.onClickHandler)}
                 <Fade timeout={150} in={this.state.visible} unmountOnExit>
                     <div
