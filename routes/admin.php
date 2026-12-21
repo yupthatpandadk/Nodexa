@@ -63,6 +63,7 @@ Route::get('/operations/server-billing', [Admin\ServerBillingController::class, 
 Route::post('/operations/server-billing/{server}', [Admin\ServerBillingController::class, 'store'])->whereNumber('server')->name('admin.operations.server-billing.store');
 Route::post('/operations/subscriptions/{subscription}/free', [Admin\ServerBillingController::class, 'free'])->whereNumber('subscription')->name('admin.operations.subscriptions.free');
 Route::post('/operations/subscriptions/{subscription}/resume', [Admin\ServerBillingController::class, 'resume'])->whereNumber('subscription')->name('admin.operations.subscriptions.resume');
+Route::post('/operations/status-settings', [Admin\OperationsController::class, 'statusSettings'])->name('admin.operations.status-settings');
 Route::post('/operations/subscriptions/sync', [Admin\OperationsController::class, 'syncSubscriptions'])->name('admin.operations.subscriptions.sync');
 Route::post('/operations/affiliates/{affiliate}/payout', [Admin\OperationsController::class, 'payAffiliate'])->name('admin.operations.affiliates.payout');
 Route::post('/operations/automation/run', [Admin\OperationsController::class, 'runAutomation'])->name('admin.operations.automation');

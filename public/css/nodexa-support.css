@@ -96,10 +96,13 @@ span.nx-sp-prio[style] { border-radius: 50%; align-self: center; }
 
 /* Operations */
 .nx-op-components { display: grid; gap: 8px; }
-.nx-op-comp { display: grid; grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1.4fr) auto auto auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-field); }
+.nx-op-comp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto auto auto auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-field); }
 .nx-op-comp > * { min-width: 0; }
 .nx-op-comp strong { color: var(--st-text); display: flex; align-items: center; gap: 8px; }
 .nx-op-comp select, .nx-op-comp input[type=text] { min-height: 36px !important; }
+.nx-op-comp > strong { grid-column: 1 / -1; grid-row: 1; }
+.nx-op-comp > .nx-op-desc { grid-column: 1 / -1; grid-row: 3; order: 10; }
+.nx-op-comp > .nx-op-meta { grid-column: 1 / -1; grid-row: 4; order: 11; color: var(--st-dim); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .nx-op-st { display: inline-block; width: 10px; height: 10px; flex: 0 0 10px; border-radius: 50%; background: var(--st-good); }
 .nx-op-st--degraded, .nx-op-st--maintenance { background: var(--st-warn); }
 .nx-op-st--partial_outage { background: #fb923c; } .nx-op-st--major_outage { background: var(--st-bad); }
@@ -128,8 +131,8 @@ span.nx-sp-prio[style] { border-radius: 50%; align-self: center; }
 
 @media (max-width: 1100px) {
     .nx-sp-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .nx-op-comp { grid-template-columns: minmax(0, 1fr) 150px auto auto; }
-    .nx-op-comp > .nx-op-desc { grid-column: 1 / -1; grid-row: 2; }
+    .nx-op-comp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; }
+    .nx-op-comp > .nx-op-desc, .nx-op-comp > .nx-op-meta { grid-row: auto; }
 }
 @media (max-width: 767px) {
     .nx-sp-ticket { flex-wrap: wrap; }
@@ -139,7 +142,8 @@ span.nx-sp-prio[style] { border-radius: 50%; align-self: center; }
     .nx-st-grid[style*="repeat(4"] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
     .nx-kb-cheat { grid-template-columns: 1fr; }
     .nx-op-comp { grid-template-columns: 1fr 1fr; }
-    .nx-op-comp > strong { grid-column: 1 / -1; }
+    .nx-op-comp > strong, .nx-op-comp > .nx-op-check { grid-column: 1 / -1; }
+    .nx-op-comp > .nx-op-desc, .nx-op-comp > .nx-op-meta { grid-row: auto; }
     .nx-op-update { grid-template-columns: 1fr; }
 }
 .nx-st-badge--bad { color: var(--st-bad); border-color: rgba(248,113,113,.35); }

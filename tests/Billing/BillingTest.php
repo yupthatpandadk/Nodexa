@@ -773,4 +773,51 @@ class BillingTest extends TestCase
         $this->assertSame(now()->addMonthsNoOverflow(2)->format('Y-m-d'), \Carbon\Carbon::parse($row->free_until)->format('Y-m-d'));
         $this->assertEquals(99.0, (float) $row->regular_amount);
     }
+
+    public function test_automatic_status_and_incidents(): void
+    {
+        $monitor = $this->app->make(\Pterodactyl\Services\Nodexa\StatusMonitor::class);
+        $result = ['status' => 'operational', 'ms' => 120, 'error' => null];
+        $monitor->probe = function (string $type) use (&$result) {
+            return $type === 'nodes' ? $result : ['status' => 'operational', 'ms' => 50, 'error' => null];
+        };
+        $nodes = fn () => DB::table('nodexa_status_components')->where('check_type', 'nodes')->first();
+
+        $monitor->run();
+        $this->assertSame('operational', $nodes()->status);
+
+        // One failed check does not change the page; the second does.
+        $result = ['status' => 'major_outage', 'ms' => null, 'error' => 'Ingen forbindelse til N1'];
+        $monitor->run();
+        $this->assertSame('operational', $nodes()->status);
+        $monitor->run();
+        $this->assertSame('major_outage', $nodes()->status);
+        $this->assertFalse(DB::table('nodexa_incidents')->where('auto', true)->exists());
+
+        // After five failed checks an incident is opened once.
+        $monitor->run(); $monitor->run(); $monitor->run();
+        $this->assertSame(1, DB::table('nodexa_incidents')->where('auto', true)->whereNull('resolved_at')->count());
+        $this->assertSame('Game Nodes er nede', DB::table('nodexa_incidents')->where('auto', true)->value('title'));
+
+        // Recovery shows straight away and closes the incident.
+        $result = ['status' => 'operational', 'ms' => 90, 'error' => null];
+        $monitor->run();
+        $this->assertSame('operational', $nodes()->status);
+        $this->assertSame(0, DB::table('nodexa_incidents')->where('auto', true)->whereNull('resolved_at')->count());
+
+        // Maintenance set by an admin is left alone.
+        DB::table('nodexa_status_components')->where('id', $nodes()->id)->update(['status' => 'maintenance']);
+        $result = ['status' => 'major_outage', 'ms' => null, 'error' => 'x'];
+        $monitor->run(); $monitor->run();
+        $this->assertSame('maintenance', $nodes()->status);
+
+        // Uptime: 2 good checks and 5 failed ones (maintenance is not checked).
+        $up = \Pterodactyl\Services\Nodexa\StatusMonitor::uptime((int) $nodes()->id);
+        $this->assertEqualsWithDelta(100 * 2 / 7, $up, 0.01);
+
+        // The public page and JSON render.
+        $this->assertSame(200, $this->get('/status')->status());
+        $json = $this->getJson('/status.json')->assertOk()->json();
+        $this->assertSame('maintenance', $json['status']);
+    }
 }

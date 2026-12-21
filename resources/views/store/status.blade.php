@@ -1,91 +1,180 @@
 @extends('store.layout')
-@section('title','Systemstatus')
-@section('description','Aktuel status for Nodexa tjenester, nodes og incidents.')
+@section('title','Driftsstatus')
+@section('description','Live status for hjemmeside, kontrolpanel, game nodes, SFTP og database, med oppetid for de sidste 90 dage.')
+
+@php
+    $brand = \Pterodactyl\Services\Nodexa\InvoiceSettings::get('company');
+    $incLabel = ['investigating' => 'Undersøges', 'identified' => 'Årsag fundet', 'monitoring' => 'Overvåges', 'resolved' => 'Løst'];
+    $sevLabel = ['info' => 'Information', 'minor' => 'Mindre', 'major' => 'Større', 'critical' => 'Kritisk', 'maintenance' => 'Vedligehold'];
+    $levelText = ['none' => 'Ingen data', 'operational' => 'Ingen nedetid', 'degraded' => 'Langsom i perioder', 'partial_outage' => 'Kortvarig nedetid', 'major_outage' => 'Nedetid'];
+    $dt = fn ($v) => $v ? \Carbon\Carbon::parse($v)->locale('da')->isoFormat('D. MMM YYYY [kl.] HH:mm') : '';
+    $duration = function ($start, $end) {
+        if (!$start || !$end) return null;
+        $m = max(1, (int) \Carbon\Carbon::parse($start)->diffInMinutes(\Carbon\Carbon::parse($end)));
+        return $m < 60 ? $m . ' min.' : floor($m / 60) . ' t. ' . ($m % 60 ? $m % 60 . ' min.' : '');
+    };
+@endphp
 
 @push('styles')
 <style>
-.statusHero{padding:76px 0 42px;text-align:center;background:radial-gradient(700px 300px at 50% 0,rgba(61,141,255,.2),transparent 72%);border-bottom:1px solid #11263b}.statusHero h1{font-size:clamp(38px,6vw,62px);margin:8px 0 10px}.statusHero p{color:#8fa3bd;margin:0 auto;max-width:720px}.overall{display:inline-flex;align-items:center;gap:9px;margin-top:20px;padding:9px 14px;border-radius:999px;border:1px solid #21415e;background:#091827;color:#cfe6f8;font-size:12px;font-weight:800}.overall .dot{width:8px;height:8px;border-radius:50%;background:{{ $allOperational ? '#47d99c' : '#ffb454' }};box-shadow:0 0 14px {{ $allOperational ? '#47d99c' : '#ffb454' }}}.statusShell{padding:46px 0 80px}.statusGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.statusCard{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 19px;border:1px solid #18324c;border-radius:14px;background:#081522}.statusCard h3{font-size:14px;margin:0}.statusCard p{font-size:11px;color:#7189a4;margin:4px 0 0}.statusBadge{font-size:10px;font-weight:900;padding:6px 9px;border-radius:999px;white-space:nowrap}.s-operational,.s-online{background:#0d3025;color:#86e7bf;border:1px solid #245b4a}.s-degraded{background:#30270f;color:#ffd986;border:1px solid #6d5726}.s-partial_outage,.s-maintenance{background:#2b1f0f;color:#ffc377;border:1px solid #70491d}.s-major_outage,.s-offline{background:#32161b;color:#ff9aa8;border:1px solid #74333e}.incident{padding:20px;border:1px solid #1b3853;border-radius:15px;background:#081522;margin-top:12px}.incidentTop{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}.incident h3{font-size:18px;margin:0 0 5px}.incident p{color:#9ab0c7;margin:0;white-space:pre-line}.timeline{margin-top:18px;padding-left:17px;border-left:2px solid #17334c}.timelineItem{padding:0 0 18px 15px;position:relative}.timelineItem:before{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#579be0;left:-21px;top:5px}.timelineItem strong{font-size:12px}.timelineItem small{display:block;color:#607d99;margin-top:3px}.sectionTitle{font-size:28px;margin:40px 0 14px}.emptyStatus{padding:28px;border:1px dashed #2b4866;border-radius:14px;text-align:center;color:#8198b3;background:#07131f}@media(max-width:720px){.statusGrid{grid-template-columns:1fr}.incidentTop{flex-direction:column}}
+.sp{--sp-bg:#0a0d12;--sp-card:#10151d;--sp-line:#1d2531;--sp-text:#e8edf4;--sp-dim:#8b97a8;--sp-ok:#22c55e;--sp-slow:#eab308;--sp-part:#f97316;--sp-down:#ef4444;--sp-mnt:#3b82f6;--sp-none:#232b37;color:var(--sp-text);padding:56px 0 90px}
+.sp-wrap{max-width:880px;margin:0 auto;padding:0 20px}
+.sp-top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.sp-top h1{margin:0;font-size:clamp(28px,4vw,38px);letter-spacing:-.02em}
+.sp-top p{margin:6px 0 0;color:var(--sp-dim);font-size:14px}
+.sp-updated{color:var(--sp-dim);font-size:12px;display:flex;align-items:center;gap:8px}
+.sp-live{width:8px;height:8px;border-radius:50%;background:var(--sp-ok);box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:sp-pulse 2s infinite}
+@keyframes sp-pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){.sp-live{animation:none}}
+.sp-banner{display:flex;align-items:center;gap:14px;padding:20px 22px;border-radius:14px;font-weight:700;font-size:18px;color:#fff;margin-bottom:28px}
+.sp-banner svg{flex:0 0 28px}
+.sp-banner small{display:block;font-weight:500;font-size:13px;opacity:.9;margin-top:2px}
+.sp-banner--operational{background:linear-gradient(135deg,#15803d,#16a34a)}
+.sp-banner--degraded{background:linear-gradient(135deg,#a16207,#ca8a04)}
+.sp-banner--partial_outage{background:linear-gradient(135deg,#c2410c,#ea580c)}
+.sp-banner--major_outage{background:linear-gradient(135deg,#b91c1c,#dc2626)}
+.sp-banner--maintenance{background:linear-gradient(135deg,#1d4ed8,#2563eb)}
+.sp-h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--sp-dim);margin:34px 0 12px;font-weight:700}
+.sp-card{background:var(--sp-card);border:1px solid var(--sp-line);border-radius:14px}
+.sp-comp{padding:18px 20px}
+.sp-comp + .sp-comp{border-top:1px solid var(--sp-line)}
+.sp-comp-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.sp-comp-name{font-weight:650;font-size:15px}
+.sp-comp-name small{display:block;color:var(--sp-dim);font-weight:400;font-size:12.5px;margin-top:2px}
+.sp-state{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:650;white-space:nowrap}
+.sp-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.sp-c-operational{color:var(--sp-ok)}.sp-c-degraded{color:var(--sp-slow)}.sp-c-partial_outage{color:var(--sp-part)}.sp-c-major_outage{color:var(--sp-down)}.sp-c-maintenance{color:var(--sp-mnt)}
+.sp-b-operational{background:var(--sp-ok)}.sp-b-degraded{background:var(--sp-slow)}.sp-b-partial_outage{background:var(--sp-part)}.sp-b-major_outage{background:var(--sp-down)}.sp-b-maintenance{background:var(--sp-mnt)}.sp-b-none{background:var(--sp-none)}
+.sp-bars{display:flex;gap:2px;height:34px;margin-top:14px;align-items:stretch}
+.sp-bar{flex:1;border-radius:2px;position:relative;min-width:0;transition:opacity .15s}
+.sp-bars:hover .sp-bar{opacity:.55}.sp-bars .sp-bar:hover{opacity:1}
+.sp-bar:focus-visible{outline:2px solid #fff;outline-offset:1px}
+.sp-tip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0b0f15;border:1px solid var(--sp-line);border-radius:8px;padding:8px 10px;font-size:12px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .12s;z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.sp-tip strong{display:block;margin-bottom:2px}
+.sp-bar:hover .sp-tip,.sp-bar:focus .sp-tip{opacity:1}
+.sp-bars .sp-bar:nth-child(-n+8) .sp-tip{left:0;transform:none}.sp-bars .sp-bar:nth-last-child(-n+8) .sp-tip{left:auto;right:0;transform:none}
+.sp-axis{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;font-size:12px;color:var(--sp-dim)}
+.sp-axis span:nth-child(2){flex:1;height:1px;background:var(--sp-line)}
+.sp-axis .sp-from-30{display:none}
+.sp-inc{padding:18px 20px}
+.sp-inc + .sp-inc{border-top:1px solid var(--sp-line)}
+.sp-inc h3{margin:0;font-size:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sp-tag{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;border:1px solid currentColor}
+.sp-upd{margin-top:12px;display:grid;gap:12px}
+.sp-upd div{border-left:2px solid var(--sp-line);padding-left:12px}
+.sp-upd strong{font-size:13px}
+.sp-upd p{margin:3px 0 0;color:#c7d0dc;font-size:14px;white-space:pre-line}
+.sp-upd small{color:var(--sp-dim);font-size:12px}
+.sp-day{padding:14px 20px}
+.sp-day + .sp-day{border-top:1px solid var(--sp-line)}
+.sp-day h4{margin:0;font-size:14px}
+.sp-day p{margin:4px 0 0;color:var(--sp-dim);font-size:13px}
+.sp-day a{color:var(--sp-text)}
+.sp-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--sp-dim);margin-top:12px}
+.sp-legend span{display:inline-flex;align-items:center;gap:6px}
+.sp-legend i{width:10px;height:10px;border-radius:2px;display:inline-block}
+.sp-foot{margin-top:34px;color:var(--sp-dim);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sp-foot a{color:var(--sp-text)}
+@media (max-width:640px){.sp{padding-top:34px}.sp-bars{height:28px;gap:1px}.sp-bars .sp-bar:nth-child(-n+60){display:none}.sp-axis .sp-from-90{display:none}.sp-axis .sp-from-30{display:inline}}
 </style>
 @endpush
 
 @section('content')
-<section class="statusHero">
-    <div class="container">
-        <div class="eyebrow">NODEXA STATUS</div>
-        <h1>Systemstatus</h1>
-        <p>Live overblik over Nodexa-platformen, infrastruktur og aktive incidents.</p>
-        <div class="overall"><span class="dot"></span>{{ $allOperational ? 'Alle systemer fungerer normalt' : 'Der er aktive driftsforstyrrelser' }}</div>
+<main class="sp">
+<div class="sp-wrap">
+    <div class="sp-top">
+        <div>
+            <h1>Driftsstatus</h1>
+            <p>Status for {{ $brand }} lige nu og de sidste 90 dage.</p>
+        </div>
+        <div class="sp-updated" aria-live="polite"><span class="sp-live" aria-hidden="true"></span>@if($updatedAt)Opdateret {{ $updatedAt->locale('da')->diffForHumans() }}@else Opdateres automatisk @endif</div>
     </div>
-</section>
 
-<section class="statusShell">
-    <div class="container">
-        <h2 class="sectionTitle" style="margin-top:0">Tjenester</h2>
-        @if($components->isNotEmpty())
-            <div class="statusGrid">
-                @foreach($components as $component)
-                <div class="statusCard">
-                    <div>
-                        <h3>{{ $component->name }}</h3>
-                        @if($component->description)<p>{{ $component->description }}</p>@endif
-                    </div>
-                    <span class="statusBadge s-{{ $component->status }}">{{ str_replace('_',' ',ucfirst($component->status)) }}</span>
-                </div>
-                @endforeach
-            </div>
+    <div class="sp-banner sp-banner--{{ $overall }}" role="status">
+        @if($overall === 'operational')
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>
+        @elseif($overall === 'maintenance')
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>
         @else
-            <div class="emptyStatus">Der er endnu ikke oprettet offentlige status-komponenter.</div>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.01"/></svg>
         @endif
+        <div>{{ $headline }}@if($activeIncidents->isNotEmpty())<small>{{ $activeIncidents->count() }} aktiv{{ $activeIncidents->count() === 1 ? '' : 'e' }} hændelse{{ $activeIncidents->count() === 1 ? '' : 'r' }} – se nedenfor</small>@endif</div>
+    </div>
 
-        @if($health->isNotEmpty())
-        <h2 class="sectionTitle">Nodes</h2>
-        <div class="statusGrid">
-            @foreach($health as $check)
-            <div class="statusCard">
-                <div><h3>{{ $check->node_name }}</h3><p>Senest kontrolleret {{ \Carbon\Carbon::parse($check->checked_at)->diffForHumans() }}@if($check->latency_ms) · {{ $check->latency_ms }} ms @endif</p></div>
-                <span class="statusBadge s-{{ $check->status }}">{{ $check->status === 'online' ? 'Online' : 'Offline' }}</span>
-            </div>
+    @if($activeIncidents->isNotEmpty() || $maintenance->isNotEmpty())
+        <h2 class="sp-h2">{{ $activeIncidents->isNotEmpty() ? 'Aktive hændelser' : 'Vedligehold' }}</h2>
+        <div class="sp-card">
+            @foreach($activeIncidents->concat($maintenance) as $incident)
+                @php $tone = $incident->severity === 'maintenance' ? 'maintenance' : (in_array($incident->severity, ['major', 'critical'], true) ? 'major_outage' : 'degraded'); @endphp
+                <article class="sp-inc" id="incident-{{ $incident->id }}">
+                    <h3><span class="sp-dot sp-b-{{ $tone }}" aria-hidden="true"></span>{{ $incident->title }} <span class="sp-tag sp-c-{{ $tone }}">{{ $sevLabel[$incident->severity] ?? $incident->severity }}</span></h3>
+                    <div class="sp-upd">
+                        @forelse($updates[$incident->id] ?? [] as $u)
+                            <div><strong>{{ $incLabel[$u->status] ?? $u->status }}</strong><p>{{ $u->message }}</p><small>{{ $dt($u->created_at) }}</small></div>
+                        @empty
+                            <div><strong>{{ $incLabel[$incident->status] ?? $incident->status }}</strong><p>{{ $incident->message }}</p><small>{{ $dt($incident->started_at ?? $incident->created_at) }}</small></div>
+                        @endforelse
+                    </div>
+                </article>
             @endforeach
         </div>
-        @endif
+    @endif
 
-        <h2 class="sectionTitle">Aktive incidents</h2>
-        @forelse($activeIncidents as $incident)
-            <article class="incident" id="incident-{{ $incident->id }}">
-                <div class="incidentTop">
-                    <div><h3>{{ $incident->title }}</h3><p>{{ $incident->message }}</p></div>
-                    <span class="statusBadge s-{{ $incident->severity === 'critical' ? 'major_outage' : ($incident->severity === 'major' ? 'partial_outage' : 'degraded') }}">{{ ucfirst($incident->status) }}</span>
+    <h2 class="sp-h2">Tjenester</h2>
+    <div class="sp-card">
+        @forelse($components as $c)
+            <div class="sp-comp">
+                <div class="sp-comp-head">
+                    <div class="sp-comp-name">{{ $c->name }}@if($c->description)<small>{{ $c->description }}</small>@endif</div>
+                    <span class="sp-state sp-c-{{ $c->status }}"><span class="sp-dot sp-b-{{ $c->status }}" aria-hidden="true"></span>{{ $labels[$c->status] ?? $c->status }}</span>
                 </div>
-                @if(($updates[$incident->id] ?? collect())->isNotEmpty())
-                <div class="timeline">
-                    @foreach($updates[$incident->id] as $update)
-                    <div class="timelineItem"><strong>{{ ucfirst($update->status) }}</strong><p>{{ $update->message }}</p><small>{{ \Carbon\Carbon::parse($update->created_at)->format('d.m.Y H:i') }}</small></div>
-                    @endforeach
-                </div>
+                @if($c->uptime !== null || ($c->auto ?? false))
+                    <div class="sp-bars" role="img" aria-label="Oppetid for {{ $c->name }} de sidste {{ $days }} dage: {{ $c->uptime !== null ? number_format($c->uptime, 2, ',', '.') . ' %' : 'ingen data endnu' }}">
+                        @foreach($c->bars as $bar)
+                            <span class="sp-bar sp-b-{{ $bar['level'] }}" tabindex="-1"><span class="sp-tip"><strong>{{ $bar['date']->locale('da')->isoFormat('D. MMM YYYY') }}</strong>{{ $levelText[$bar['level']] }}@if($bar['uptime'] !== null) · {{ number_format($bar['uptime'], 2, ',', '.') }} % oppe @endif @if($bar['down_minutes'] > 0)<br>Ca. {{ $bar['down_minutes'] }} min. nedetid @endif </span></span>
+                        @endforeach
+                    </div>
+                    <div class="sp-axis"><span><span class="sp-from-90">{{ $days }} dage siden</span><span class="sp-from-30">30 dage siden</span></span><span></span><span>{{ $c->uptime !== null ? number_format($c->uptime, 2, ',', '.') . ' % oppetid' : 'Måler …' }}</span><span></span><span>I dag</span></div>
                 @endif
-            </article>
+            </div>
         @empty
-            <div class="emptyStatus">Ingen aktive incidents.</div>
+            <div class="sp-comp"><p style="margin:0;color:var(--sp-dim)">Der er ingen tjenester at vise.</p></div>
         @endforelse
-
-        @if($recentIncidents->isNotEmpty())
-        <h2 class="sectionTitle">Tidligere incidents</h2>
-        @foreach($recentIncidents as $incident)
-            <article class="incident" id="incident-{{ $incident->id }}">
-                <div class="incidentTop">
-                    <div><h3>{{ $incident->title }}</h3><p>{{ $incident->message }}</p></div>
-                    <span class="statusBadge s-operational">Løst</span>
-                </div>
-                @if(($updates[$incident->id] ?? collect())->isNotEmpty())
-                <div class="timeline">
-                    @foreach(($updates[$incident->id] ?? collect())->take(5) as $update)
-                    <div class="timelineItem"><strong>{{ ucfirst($update->status) }}</strong><p>{{ $update->message }}</p><small>{{ \Carbon\Carbon::parse($update->created_at)->format('d.m.Y H:i') }}</small></div>
-                    @endforeach
-                </div>
-                @endif
-            </article>
-        @endforeach
-        @endif
     </div>
-</section>
+    <div class="sp-legend" aria-hidden="true">
+        <span><i class="sp-b-operational"></i>Ingen nedetid</span><span><i class="sp-b-degraded"></i>Langsom</span><span><i class="sp-b-partial_outage"></i>Kortvarig nedetid</span><span><i class="sp-b-major_outage"></i>Nedetid</span><span><i class="sp-b-none"></i>Ingen data</span>
+    </div>
+
+    <h2 class="sp-h2">Tidligere hændelser</h2>
+    <div class="sp-card">
+        @foreach($history as $day)
+            <div class="sp-day">
+                <h4>{{ $day['date']->locale('da')->isoFormat('dddd D. MMMM') }}</h4>
+                @forelse($day['incidents'] as $i)
+                    <p><a href="#past-{{ $i->id }}" onclick="document.getElementById('past-{{ $i->id }}').open = true">{{ $i->title }}</a> · løst {{ \Carbon\Carbon::parse($i->resolved_at)->format('H:i') }}@if($d = $duration($i->started_at, $i->resolved_at)) · varede {{ $d }}@endif</p>
+                    <details id="past-{{ $i->id }}" style="margin-top:6px">
+                        <summary style="cursor:pointer;color:var(--sp-dim);font-size:12.5px">Vis forløb</summary>
+                        <div class="sp-upd">
+                            @foreach($updates[$i->id] ?? [] as $u)
+                                <div><strong>{{ $incLabel[$u->status] ?? $u->status }}</strong><p>{{ $u->message }}</p><small>{{ $dt($u->created_at) }}</small></div>
+                            @endforeach
+                        </div>
+                    </details>
+                @empty
+                    <p>Ingen hændelser.</p>
+                @endforelse
+            </div>
+        @endforeach
+    </div>
+
+    <div class="sp-foot">
+        <span>Tjenesterne tjekkes automatisk hvert minut. Siden opdaterer sig selv.</span>
+        <span><a href="{{ route('store.status.json') }}">status.json</a> · <a href="{{ url('/client/tickets/create') }}">Kontakt support</a></span>
+    </div>
+</div>
+</main>
+<script>
+// Reload quietly every minute while the tab is visible.
+setInterval(function () { if (document.visibilityState === 'visible' && !document.querySelector('.sp details[open]')) location.reload(); }, 60000);
+</script>
 @endsection

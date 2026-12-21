@@ -2,66 +2,127 @@
 
 namespace Pterodactyl\Http\Controllers;
 
-use Illuminate\Support\Facades\DB;
+use Carbon\CarbonImmutable;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
+use Pterodactyl\Services\Nodexa\StatusMonitor;
 
 class StatusController extends Controller
 {
+    /** Worst first. */
+    private const RANK = ['major_outage' => 4, 'partial_outage' => 3, 'degraded' => 2, 'maintenance' => 1, 'operational' => 0];
+
     public function index(): View
     {
-        $components = DB::table('nodexa_status_components')
-            ->where('is_public', true)
-            ->orderBy('sort_order')
-            ->orderBy('name')
-            ->get();
+        return view('store.status', $this->data());
+    }
 
-        $activeIncidents = DB::table('nodexa_incidents')
-            ->where('published', true)
-            ->whereNull('resolved_at')
-            ->orderByDesc('started_at')
-            ->orderByDesc('id')
-            ->get();
+    /** Machine-readable status, e.g. for a Discord bot or monitoring. */
+    public function json(): JsonResponse
+    {
+        $d = $this->data();
 
-        $recentIncidents = DB::table('nodexa_incidents')
-            ->where('published', true)
-            ->whereNotNull('resolved_at')
-            ->orderByDesc('resolved_at')
-            ->limit(20)
-            ->get();
+        return response()->json([
+            'status' => $d['overall'],
+            'description' => $d['headline'],
+            'updated_at' => $d['updatedAt']?->toIso8601String(),
+            'components' => $d['components']->map(fn ($c) => [
+                'name' => $c->name, 'status' => $c->status, 'uptime_90d' => $c->uptime,
+                'response_ms' => $c->response_ms, 'checked_at' => $c->last_checked_at,
+            ])->values(),
+            'incidents' => $d['activeIncidents']->map(fn ($i) => [
+                'title' => $i->title, 'status' => $i->status, 'severity' => $i->severity, 'started_at' => $i->started_at,
+            ])->values(),
+        ])->header('Cache-Control', 'public, max-age=30');
+    }
 
-        $updates = DB::table('nodexa_incident_updates')
-            ->whereIn('incident_id', $activeIncidents->pluck('id')->merge($recentIncidents->pluck('id'))->all())
-            ->orderByDesc('created_at')
-            ->get()
-            ->groupBy('incident_id');
+    private function data(): array
+    {
+        $days = 90;
+        $from = CarbonImmutable::now()->subDays($days - 1)->startOfDay();
+        $components = DB::table('nodexa_status_components')->where('is_public', true)->orderBy('sort_order')->orderBy('name')->get();
+        $daily = DB::table('nodexa_status_daily')->whereIn('component_id', $components->pluck('id'))
+            ->where('day', '>=', $from->toDateString())->get()->groupBy('component_id');
 
-        $health = DB::table('nodexa_health_checks as h')
-            ->joinSub(
-                DB::table('nodexa_health_checks')
-                    ->selectRaw('node_id, MAX(checked_at) as checked_at')
-                    ->groupBy('node_id'),
-                'latest',
-                function ($join) {
-                    $join->on('h.node_id', '=', 'latest.node_id')
-                        ->on('h.checked_at', '=', 'latest.checked_at');
-                }
-            )
-            ->join('nodes', 'nodes.id', '=', 'h.node_id')
-            ->select(['h.*', 'nodes.name as node_name'])
-            ->orderBy('nodes.name')
-            ->get();
+        $allIncidents = DB::table('nodexa_incidents')->where('published', true)
+            ->where(fn ($q) => $q->whereNull('resolved_at')->orWhere('resolved_at', '>=', $from))
+            ->orderByDesc('started_at')->orderByDesc('id')->get();
 
-        $allOperational = $components->every(fn ($component) => $component->status === 'operational')
-            && $activeIncidents->isEmpty()
-            && $health->every(fn ($check) => $check->status === 'online');
+        foreach ($components as $c) {
+            $rows = ($daily[$c->id] ?? collect())->keyBy(fn ($r) => substr((string) $r->day, 0, 10));
+            $bars = [];
+            $checks = 0;
+            $up = 0;
+            for ($i = 0; $i < $days; $i++) {
+                $day = $from->addDays($i);
+                $r = $rows[$day->toDateString()] ?? null;
+                $total = (int) ($r->checks ?? 0);
+                $down = (int) ($r->down_checks ?? 0);
+                $slow = (int) ($r->degraded_checks ?? 0);
+                $checks += $total;
+                $up += $total - $down;
+                $level = $total === 0 ? 'none' : ($down === 0 ? ($slow > $total * 0.1 ? 'degraded' : 'operational')
+                    : ($down / $total > 0.1 ? 'major_outage' : 'partial_outage'));
+                $bars[] = [
+                    'date' => $day, 'level' => $level,
+                    'uptime' => $total ? round(($total - $down) / $total * 100, 2) : null,
+                    'down_minutes' => $down,
+                ];
+            }
+            $c->bars = $bars;
+            $c->uptime = $checks ? round($up / $checks * 100, 2) : null;
+        }
 
-        return view('store.status', compact(
-            'components',
-            'activeIncidents',
-            'recentIncidents',
-            'updates',
-            'health',
-            'allOperational'
-        ));
+        $active = $allIncidents->whereNull('resolved_at')->values();
+        $maintenance = $active->where('severity', 'maintenance')->values();
+        $activeIncidents = $active->where('severity', '!=', 'maintenance')->values();
+        $resolved = $allIncidents->whereNotNull('resolved_at')->values();
+        $updates = DB::table('nodexa_incident_updates')->whereIn('incident_id', $allIncidents->pluck('id'))
+            ->orderByDesc('created_at')->get()->groupBy('incident_id');
+
+        // Overall status is the worst component; open incidents count too.
+        $worst = $components->reduce(fn ($carry, $c) => (self::RANK[$c->status] ?? 0) > (self::RANK[$carry] ?? 0) ? $c->status : $carry, 'operational');
+        foreach ($activeIncidents as $i) {
+            $fromIncident = in_array($i->severity, ['major', 'critical'], true) ? 'major_outage' : 'degraded';
+            if (self::RANK[$fromIncident] > self::RANK[$worst]) {
+                $worst = $fromIncident;
+            }
+        }
+        if ($worst === 'operational' && $maintenance->isNotEmpty()) {
+            $worst = 'maintenance';
+        }
+        $headline = [
+            'operational' => 'Alle systemer kører normalt',
+            'degraded' => 'Nogle systemer er langsomme',
+            'partial_outage' => 'Nogle systemer er delvist nede',
+            'major_outage' => 'Større driftsforstyrrelse',
+            'maintenance' => 'Planlagt vedligehold i gang',
+        ][$worst];
+
+        // Incident history for the last 7 days, one entry per day.
+        $history = [];
+        for ($i = 0; $i < 7; $i++) {
+            $day = CarbonImmutable::now()->subDays($i)->startOfDay();
+            $history[] = [
+                'date' => $day,
+                'incidents' => $resolved->filter(fn ($x) => CarbonImmutable::parse($x->resolved_at)->isSameDay($day))->values(),
+            ];
+        }
+
+        $updatedAt = $components->max('last_checked_at');
+
+        return [
+            'components' => $components,
+            'activeIncidents' => $activeIncidents,
+            'maintenance' => $maintenance,
+            'history' => $history,
+            'updates' => $updates,
+            'overall' => $worst,
+            'headline' => $headline,
+            'updatedAt' => $updatedAt ? CarbonImmutable::parse($updatedAt) : null,
+            'labels' => StatusMonitor::LABELS,
+            'days' => $days,
+        ];
     }
 }

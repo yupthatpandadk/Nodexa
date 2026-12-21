@@ -118,9 +118,12 @@ class OperationsController extends Controller
             'status' => 'required|in:operational,degraded,partial_outage,major_outage,maintenance',
             'sort_order' => 'nullable|integer|min:0|max:9999',
             'is_public' => 'nullable|boolean',
+            'check_type' => 'nullable|in:' . implode(',', array_keys(\Pterodactyl\Services\Nodexa\StatusMonitor::CHECK_TYPES)),
         ]);
 
         $id = DB::table('nodexa_status_components')->insertGetId([
+            'check_type' => $data['check_type'] ?? 'manual',
+            'auto' => ($data['check_type'] ?? 'manual') !== 'manual',
             'name' => trim($data['name']),
             'slug' => $this->uniqueComponentSlug($data['name']),
             'description' => trim((string) ($data['description'] ?? '')) ?: null,
@@ -142,9 +145,14 @@ class OperationsController extends Controller
             'status' => 'required|in:operational,degraded,partial_outage,major_outage,maintenance',
             'description' => 'nullable|string|max:500',
             'is_public' => 'nullable|boolean',
+            'check_type' => 'nullable|in:' . implode(',', array_keys(\Pterodactyl\Services\Nodexa\StatusMonitor::CHECK_TYPES)),
+            'auto' => 'nullable|boolean',
         ]);
 
         DB::table('nodexa_status_components')->where('id', $component)->update([
+            'check_type' => $data['check_type'] ?? 'manual',
+            'auto' => $request->boolean('auto') && ($data['check_type'] ?? 'manual') !== 'manual',
+            'fail_count' => 0,
             'status' => $data['status'],
             'description' => trim((string) ($data['description'] ?? '')) ?: null,
             'is_public' => $request->boolean('is_public'),
@@ -154,6 +162,13 @@ class OperationsController extends Controller
         $this->events->audit($request->user()->id, 'status', 'component.updated', null, 'component', $component, $data, $request);
 
         return back()->with('success', 'Status-komponenten er opdateret.');
+    }
+
+    public function statusSettings(Request $request): RedirectResponse
+    {
+        DB::table('settings')->updateOrInsert(['key' => 'nodexa:status:auto_incidents'], ['value' => $request->boolean('auto_incidents') ? '1' : '0']);
+
+        return back()->with('success', $request->boolean('auto_incidents') ? 'Hændelser oprettes nu automatisk ved nedbrud.' : 'Hændelser oprettes ikke længere automatisk.');
     }
 
     public function deleteComponent(Request $request, int $component): RedirectResponse

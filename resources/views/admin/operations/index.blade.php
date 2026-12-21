@@ -52,7 +52,10 @@
         <div class="nx-st-cols">
             <div class="nx-st-stack">
                 <section class="nx-st-card">
-                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-th-list"></i></span><div><h2>Komponenter</h2><p>Det kunderne ser på statussiden.</p></div></div>
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-th-list"></i></span><div><h2>Komponenter</h2><p>Det kunderne ser på statussiden. Automatiske komponenter tjekkes hvert minut. Sæt status til Vedligehold for at sætte tjekket på pause.</p></div>
+                        <form method="POST" action="{{ route('admin.operations.status-settings') }}">@csrf
+                            <label class="nx-st-chip" title="Opret og luk hændelser automatisk ved nedbrud på over 5 minutter"><input type="checkbox" name="auto_incidents" value="1" @checked(\Pterodactyl\Services\Nodexa\StatusMonitor::autoIncidents()) onchange="this.form.submit()"><span><i class="fa fa-bullhorn"></i> Automatiske hændelser</span></label>
+                        </form></div>
                     <div class="nx-st-card-body">
                         @if(collect($components)->isEmpty())
                             <div class="nx-st-empty"><i class="fa fa-th-list"></i>Ingen komponenter endnu. Tilføj fx "Panel", "DK-01" eller "Hjemmeside".</div>
@@ -65,8 +68,19 @@
                                         <strong><span class="nx-op-st nx-op-st--{{ $component->status }}"></span> {{ $component->name }}</strong>
                                         <select name="status" aria-label="Status for {{ $component->name }}">@foreach($compLabel as $s => $l)<option value="{{ $s }}" @selected($component->status === $s)>{{ $l }}</option>@endforeach</select>
                                         <input type="text" class="nx-op-desc" name="description" value="{{ $component->description }}" placeholder="Beskrivelse" aria-label="Beskrivelse">
+                                        <select name="check_type" aria-label="Automatisk tjek for {{ $component->name }}" class="nx-op-check">@foreach(\Pterodactyl\Services\Nodexa\StatusMonitor::CHECK_TYPES as $t => $tl)<option value="{{ $t }}" @selected(($component->check_type ?? 'manual') === $t)>{{ $tl }}</option>@endforeach</select>
+                                        <label class="nx-st-chip" title="Opdatér status automatisk hvert minut"><input type="checkbox" name="auto" value="1" @checked($component->auto ?? false)><span><i class="fa fa-magic"></i> Automatisk</span></label>
                                         <label class="nx-st-chip" title="Vis på statussiden"><input type="checkbox" name="is_public" value="1" @checked($component->is_public)><span><i class="fa fa-eye"></i> Offentlig</span></label>
                                         <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary" aria-label="Gem {{ $component->name }}"><i class="fa fa-check"></i></button>
+                                        @if(($component->auto ?? false) && ($component->check_type ?? 'manual') !== 'manual')
+                                            @php $up = \Pterodactyl\Services\Nodexa\StatusMonitor::uptime((int) $component->id); @endphp
+                                            <small class="nx-op-meta">
+                                                @if($component->last_checked_at)Tjekket {{ \Carbon\Carbon::parse($component->last_checked_at)->diffForHumans() }}@else Ikke tjekket endnu @endif
+                                                @if($component->response_ms !== null) · {{ $component->response_ms }} ms @endif
+                                                @if($up !== null) · oppetid 90 dage {{ number_format($up, 2, ',', '.') }} % @endif
+                                                @if($component->last_error)<br><span style="color:var(--st-bad)">{{ $component->last_error }}</span>@endif
+                                            </small>
+                                        @endif
                                         <button type="submit" form="del-comp-{{ $component->id }}" class="nx-st-btn nx-st-btn--sm nx-st-btn--icon nx-st-btn--ghost nx-st-btn--danger" aria-label="Slet {{ $component->name }}"><i class="fa fa-trash-o"></i></button>
                                     </form>
                                     <form id="del-comp-{{ $component->id }}" method="POST" action="{{ route('admin.operations.components.delete', $component->id) }}" onsubmit="return confirm('Slet komponenten {{ addslashes($component->name) }}?')">@csrf @method('DELETE')</form>
@@ -82,6 +96,7 @@
                                     <div class="nx-st-field"><label>Status</label><select name="status">@foreach($compLabel as $s => $l)<option value="{{ $s }}">{{ $l }}</option>@endforeach</select></div>
                                     <div class="nx-st-field"><label>Beskrivelse</label><input type="text" name="description"></div>
                                     <div class="nx-st-field"><label>Sortering</label><input type="number" name="sort_order" value="0"></div>
+                                    <div class="nx-st-field"><label>Automatisk tjek</label><select name="check_type">@foreach(\Pterodactyl\Services\Nodexa\StatusMonitor::CHECK_TYPES as $t => $tl)<option value="{{ $t }}" @selected($t === 'manual')>{{ $tl }}</option>@endforeach</select></div>
                                 </div>
                                 <div class="nx-st-actions" style="margin-top:12px;justify-content:space-between">
                                     <label class="nx-st-chip"><input type="checkbox" name="is_public" value="1" checked><span><i class="fa fa-eye"></i> Offentlig</span></label>
