@@ -81,7 +81,9 @@
             <div>
                 <dt>Pris</dt>
                 <dd>
-                    @if($service->amount !== null)
+                    @if(!empty($service->free))
+                        <span class="nd-badge nd-badge-good">Gratis</span>
+                    @elseif($service->amount !== null)
                         {{ $money($service->amount, $service->currency) }} <span class="nw-dim">· {{ $service->interval_label }}</span>
                     @elseif(!$service->owned)
                         Betales af ejeren

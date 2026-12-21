@@ -30,7 +30,15 @@ Servere, du har oprettet i hånden under **Servers**, har ikke et abonnement. G�
 3. Vælg **Fakturér nu** eller en dato for første faktura.
 4. Klik **Start betaling**.
 
+Eller klik **Gratis**, hvis serveren skal køre uden at blive faktureret, fx en partner- eller testserver.
+
 Serveren får så en ordre og et abonnement som en server købt i butikken. Kunden får fakturaer, påmindelser og kan opgradere og opsige fra kundeområdet. Servere på admin-konti, fx dine egne, står for sig selv nederst.
+
+## Gratis abonnementer
+
+Under **Operations Center → Abonnementer** kan du klikke **Gør gratis** på et aktivt abonnement. Det bliver ikke faktureret mere, åbne fakturaer for det annulleres, og en server, der var suspenderet for manglende betaling, startes igen. Kunden ser "Gratis" i kundeområdet.
+
+Vil du tage betaling igen, skriver du prisen og klikker **Start betaling**. Den normale pris står allerede i feltet, og kunden får en faktura med det samme.
 
 ## Wallet & Kredit
 

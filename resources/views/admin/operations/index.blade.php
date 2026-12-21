@@ -244,7 +244,7 @@
                 </div>
             </section>
 
-            <section class="nx-st-card">
+            <section class="nx-st-card" id="subscriptions">
                 <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-refresh"></i></span><div><h2>Abonnementer</h2><p>Løbende betalinger for servere og VPS.</p></div>
                     <form method="POST" action="{{ route('admin.operations.subscriptions.sync') }}">@csrf<button class="nx-st-btn nx-st-btn--sm"><i class="fa fa-refresh"></i> Synk fra aktive ordrer</button></form></div>
                 <div class="nx-st-card-body">
@@ -252,17 +252,31 @@
                         <div class="nx-st-empty"><i class="fa fa-refresh"></i>Ingen abonnementer endnu.</div>
                     @else
                     <div style="overflow-x:auto"><table class="nx-mg-table">
-                        <thead><tr><th>Kunde</th><th>Abonnement</th><th>Beløb</th><th>Næste faktura</th><th>Status</th><th>Ophører</th></tr></thead>
+                        <thead><tr><th>Kunde</th><th>Abonnement</th><th>Beløb</th><th>Næste faktura</th><th>Status</th><th>Ophører</th><th></th></tr></thead>
                         <tbody>
                         @foreach($subscriptions as $subscription)
                             <tr>
                                 <td>{{ $subscription->user_email }}</td>
                                 <td>#{{ $subscription->id }} · {{ $subscription->server_name ?: ($subscription->description ?: ($subscription->service_type ?: 'Gameserver')) }}</td>
-                                <td style="white-space:nowrap">{{ $money($subscription->amount) }} {{ $subscription->currency }}</td>
-                                <td>{{ $subscription->next_invoice_at }}</td>
+                                <td style="white-space:nowrap">@if(!empty($subscription->free))<span class="nx-mg-pill nx-mg-pill--good">Gratis</span>@else{{ $money($subscription->amount) }} {{ $subscription->currency }}@endif</td>
+                                <td>{{ !empty($subscription->free) ? '–' : $subscription->next_invoice_at }}</td>
                                 <td><span class="nx-mg-pill nx-mg-pill--{{ $subscription->status === 'active' ? 'good' : ($subscription->status === 'cancel_pending' ? 'warn' : 'mute') }}">{{ $subscription->status }}</span>
                                     @if($subscription->cancellation_last_error)<div style="margin-top:6px;color:var(--st-bad);font-size:11px"><strong>Opsigelsesfejl:</strong> {{ $subscription->cancellation_last_error }}</div>@endif</td>
                                 <td>{{ $subscription->cancel_at ?: '–' }}</td>
+                                <td style="white-space:nowrap">
+                                    @if(!empty($subscription->free))
+                                        <form method="POST" action="{{ route('admin.operations.subscriptions.resume', $subscription->id) }}" style="display:inline-flex;gap:6px" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Start betaling igen? Kunden får en faktura med det samme.')) return false; this.dataset.ok = 1; return true;">
+                                            @csrf
+                                            <input type="number" name="amount" step="0.01" min="1" required value="{{ (float) ($subscription->regular_amount ?? 0) ?: '' }}" placeholder="Pris" aria-label="Pris pr. periode" style="width:90px">
+                                            <button class="nx-st-btn nx-st-btn--sm">Start betaling</button>
+                                        </form>
+                                    @elseif(in_array($subscription->status, ['active', 'past_due', 'pending'], true))
+                                        <form method="POST" action="{{ route('admin.operations.subscriptions.free', $subscription->id) }}" style="display:inline" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Gør abonnementet gratis? Det bliver ikke faktureret mere, og åbne fakturaer annulleres.')) return false; this.dataset.ok = 1; return true;">
+                                            @csrf
+                                            <button class="nx-st-btn nx-st-btn--sm">Gør gratis</button>
+                                        </form>
+                                    @endif
+                                </td>
                             </tr>
                         @endforeach
                         </tbody>

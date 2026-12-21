@@ -1,6 +1,19 @@
 {
-  "latest": "1.57.0",
+  "latest": "1.58.0",
   "releases": [
+    {
+      "version": "1.58.0",
+      "date": "2026-12-21",
+      "type": "minor",
+      "title": "Gratis servere",
+      "changes": [
+        "Abonnementer kan sættes til gratis under Operations Center → Abonnementer. De bliver ikke faktureret, og åbne fakturaer annulleres.",
+        "En server, der var suspenderet for manglende betaling, startes igen, når den gøres gratis.",
+        "Start betaling igen med ét klik. Den normale pris huskes.",
+        "Servere uden betaling kan sættes direkte til gratis.",
+        "Kunden ser \"Gratis\" ved servicen og abonnementet i kundeområdet."
+      ]
+    },
     {
       "version": "1.57.0",
       "date": "2026-12-21",

@@ -86,7 +86,7 @@
                             @if($link)<a class="nw-rowlink" href="{{ $link }}"><strong>{{ $label }}</strong></a>@else<strong>{{ $label }}</strong>@endif
                             @if($s->status === 'active' && (int) ($s->sale_months_used ?? 0) < (int) ($s->sale_months_total ?? 0))<small class="nw-sub">Rabat aktiv</small>@endif
                         </td>
-                        <td class="nw-nowrap" data-label="Pris">{{ $money($s->amount, $s->currency) }}{{ $QS::intervalSuffix($s->interval) }}</td>
+                        <td class="nw-nowrap" data-label="Pris">@if(!empty($s->free))<span class="nd-badge nd-badge-good">Gratis</span>@else{{ $money($s->amount, $s->currency) }}{{ $QS::intervalSuffix($s->interval) }}@endif</td>
                         <td class="nw-nowrap" data-label="Næste faktura">
                             @if($s->status === 'cancel_pending')
                                 Ophører {{ $date($s->cancel_at) }}

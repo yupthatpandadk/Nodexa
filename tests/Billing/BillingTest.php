@@ -688,4 +688,44 @@ class BillingTest extends TestCase
         $next = \Carbon\Carbon::parse(DB::table('nodexa_subscriptions')->where('id', $sub)->value('next_invoice_at'));
         $this->assertSame(now()->addMonths(6)->format('Y-m-d'), $next->format('Y-m-d'));
     }
+
+    public function test_servers_can_be_free(): void
+    {
+        $billing = $this->app->make(\Pterodactyl\Services\Nodexa\ServerBillingService::class);
+        $automation = $this->app->make(\Pterodactyl\Services\Nodexa\NodexaAutomationService::class);
+
+        // An existing paid subscription with an open invoice is made free.
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['next_invoice_at' => now()->subDay()]);
+        $open = $this->invoice(69, 'overdue');
+        DB::table('nodexa_invoices')->where('id', $open)->update(['subscription_id' => $this->subscriptionId]);
+        $suspension = Mockery::mock(\Pterodactyl\Services\Servers\SuspensionService::class);
+        $suspension->shouldReceive('toggle')->andReturnNull();
+        $this->app->instance(\Pterodactyl\Services\Servers\SuspensionService::class, $suspension);
+        $billing->makeFree($this->subscriptionId, 1);
+        $sub = DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->first();
+        $this->assertSame([true, 0.0, null], [(bool) $sub->free, (float) $sub->amount, $sub->next_invoice_at]);
+        $this->assertEquals(69.0, (float) $sub->regular_amount);
+        $this->assertSame('cancelled', DB::table('nodexa_invoices')->where('id', $open)->value('status'));
+
+        // The automation never invoices it, even with a due date.
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['next_invoice_at' => now()->subDay()]);
+        $before = DB::table('nodexa_invoices')->count();
+        $automation->runBilling();
+        $this->assertSame($before, DB::table('nodexa_invoices')->count());
+
+        // Billing can start again at a new price.
+        $billing->resume($this->subscriptionId, 79, 'now', 1);
+        $automation->runBilling();
+        $this->assertEquals(79.0, (float) DB::table('nodexa_invoices')->where('subscription_id', $this->subscriptionId)->orderByDesc('id')->value('total'));
+
+        // A hand-made server can start out free.
+        DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->update(['status' => 'cancelled']);
+        $serverId = (int) DB::table('nodexa_subscriptions')->where('id', $this->subscriptionId)->value('server_id');
+        $product = (int) DB::table('nodexa_store_products')->where('name', 'Iron')->value('id');
+        $id = $billing->start($serverId, $product, 69, 'monthly', 'now', 1, true);
+        $row = DB::table('nodexa_subscriptions')->where('id', $id)->first();
+        $this->assertTrue((bool) $row->free);
+        $this->assertNull($row->next_invoice_at);
+        $this->assertFalse($billing->unbilled()->contains('id', $serverId));
+    }
 }
