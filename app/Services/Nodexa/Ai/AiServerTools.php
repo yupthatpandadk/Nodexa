@@ -14,6 +14,9 @@ use Illuminate\Support\Str;
 
 class AiServerTools
 {
+    private int $fileRequests = 0;
+    private float $fileDeadline = 0;
+
     private const POWER = [
         'start' => Permission::ACTION_CONTROL_START,
         'stop' => Permission::ACTION_CONTROL_STOP,
@@ -125,7 +128,50 @@ class AiServerTools
 
     private function entries(Server $server, string $path): array
     {
-        return $this->files->setServer($server)->getDirectory($path);
+        $json = $this->boundedFileRequest($server, 'list-directory', ['directory' => $path], 1048576);
+        $entries = json_decode($json, true);
+        if (!is_array($entries) || !array_is_list($entries)) {
+            throw new \InvalidArgumentException('Invalid directory response.');
+        }
+
+        return $entries;
+    }
+
+    private function boundedFileRequest(Server $server, string $endpoint, array $query, int $limit): string
+    {
+        if (++$this->fileRequests > 24 || microtime(true) >= $this->fileDeadline) {
+            throw new \InvalidArgumentException('Inspection budget exceeded.');
+        }
+        // Use the existing node authentication, but stream at most the allowed
+        // bytes even when a file changes after the size check.
+        $response = $this->files->setServer($server)->getHttpClient()->get(
+            '/api/servers/' . $server->uuid . '/files/' . $endpoint,
+            ['query' => $query, 'allow_redirects' => false, 'stream' => true, 'timeout' => 5, 'read_timeout' => 5, 'connect_timeout' => 3]
+        );
+        $body = $response->getBody();
+        $result = '';
+        try {
+            if ($response->getStatusCode() !== 200 || (int) $response->getHeaderLine('Content-Length') > $limit) {
+                throw new \InvalidArgumentException('File response exceeds limit or failed.');
+            }
+            while (!$body->eof()) {
+                if (microtime(true) >= $this->fileDeadline) {
+                    throw new \InvalidArgumentException('Inspection budget exceeded.');
+                }
+                $part = $body->read(min(8192, $limit + 1 - strlen($result)));
+                if ($part === '') {
+                    break;
+                }
+                $result .= $part;
+                if (strlen($result) > $limit) {
+                    throw new \InvalidArgumentException('File response exceeds limit.');
+                }
+            }
+
+            return $result;
+        } finally {
+            $body->close();
+        }
     }
 
     // Check each component in Wings' own directory listing. Never follow
@@ -139,7 +185,7 @@ class AiServerTools
         foreach ($parts as $part) {
             $entry = null;
             foreach ($this->entries($server, $parent ?: '/') as $candidate) {
-                if (($candidate['name'] ?? null) === $part) {
+                if (is_array($candidate) && ($candidate['name'] ?? null) === $part) {
                     $entry = $candidate;
                     break;
                 }
@@ -162,7 +208,7 @@ class AiServerTools
         }
         $result = [];
         foreach ($this->entries($server, $path) as $item) {
-            if (($item['symlink'] ?? true) || !is_string($item['name'] ?? null) || str_contains($item['name'], '/')) {
+            if (!is_array($item) || ($item['symlink'] ?? true) || !is_string($item['name'] ?? null) || str_contains($item['name'], '/')) {
                 continue;
             }
             try {
@@ -198,7 +244,7 @@ class AiServerTools
         if (!$entry || !($entry['file'] ?? false) || !isset($entry['size']) || $entry['size'] > 262144) {
             throw new \InvalidArgumentException('File is missing, not a file or exceeds 256 KiB.');
         }
-        $content = $this->files->setServer($server)->getContent($path, 262144);
+        $content = $this->boundedFileRequest($server, 'contents', ['file' => $path], 262144);
         if (strlen($content) > 262144) {
             throw new \InvalidArgumentException('File exceeds 256 KiB.');
         }
@@ -231,6 +277,8 @@ class AiServerTools
     public function inspect(User $user, string $uuid, string $action, string $argument): array
     {
         abort_unless($this->settings->inspectionEnabled(), 403);
+        $this->fileRequests = 0;
+        $this->fileDeadline = microtime(true) + 18;
         if ($action === 'status') {
             $server = $this->server($user, $uuid, Permission::ACTION_WEBSOCKET_CONNECT);
             $stats = $this->daemon->setServer($server)->getDetails();
