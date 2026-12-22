@@ -45,6 +45,7 @@ class AiPowerConfirmationTest extends TestCase
         $previousContainer = Container::getInstance();
         $previousFacadeApp = Facade::getFacadeApplication();
         $app = new Application(dirname(__DIR__, 2));
+        $app->instance('validator', $previousContainer->make(\Illuminate\Contracts\Validation\Factory::class));
         Facade::setFacadeApplication($app);
         Cache::swap(new Repository(new ArrayStore()));
 
