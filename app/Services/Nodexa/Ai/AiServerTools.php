@@ -75,7 +75,7 @@ class AiServerTools
         $token = Str::random(64);
         Cache::put('nodexa.ai.power.' . hash('sha256', $token), [
             'user' => $user->id, 'session' => hash('sha256', $session), 'uuid' => $server->uuid, 'action' => $action,
-        ], now()->addMinutes(2));
+        ], 120);
 
         return ['token' => $token, 'action' => $action, 'server' => $server->name, 'uuid' => $server->uuid];
     }
