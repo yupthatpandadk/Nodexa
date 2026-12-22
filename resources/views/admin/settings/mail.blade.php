@@ -225,6 +225,13 @@
                 <a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.mail.templates') }}"><i class="fa fa-pencil"></i> Redigér skabeloner</a>
             </div>
         </div>
+        <div class="nx-st-card">
+            <div class="nx-st-card-head">
+                <span class="nx-st-card-icon"><i class="fa fa-paper-plane"></i></span>
+                <div><h2>Sendte mails</h2><p>Se alle mails, kunderne har fået, og send dem igen.</p></div>
+                <a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.mail.sent') }}"><i class="fa fa-inbox"></i> Sendte mails</a>
+            </div>
+        </div>
         <form method="POST" action="{{ route('admin.mail.vps-delivery') }}" class="nx-st-card" data-nx-dirty>
             @csrf
             <div class="nx-st-card-head">
