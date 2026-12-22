@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Services\Nodexa\Ai\AiAssistant;
+use Pterodactyl\Services\Nodexa\Ai\AiProviderException;
 use Pterodactyl\Services\Nodexa\Ai\AiSettings;
 
 class AiSettingsController extends Controller
@@ -45,11 +46,13 @@ class AiSettingsController extends Controller
     {
         abort_unless($request->user()?->root_admin, 403);
         try {
-            $this->assistant->reply([['role' => 'user', 'content' => 'Reply with OK.']]);
+            $this->assistant->reply([['role' => 'user', 'content' => 'Reply with OK.']], 16);
 
             return back()->with('success', 'AI provider responded successfully.');
+        } catch (AiProviderException $exception) {
+            return back()->withErrors(['ai' => $exception->diagnostic()]);
         } catch (\Throwable) {
-            return back()->withErrors(['ai' => 'Connection failed. Check the configured endpoint and model.']);
+            return back()->withErrors(['ai' => 'Uventet fejl i Nodexa AI. Kontrollér serverens PHP- og Ollama-log.']);
         }
     }
 }
