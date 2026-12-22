@@ -29,7 +29,7 @@
                 <p>Indstil <code>NODEXA_AI_OLLAMA_URL</code> til din Ollama-host (base-URL, uden /api/chat).</p>
                 <p>For OpenAI-compatible: <code>NODEXA_AI_COMPATIBLE_URL</code> (inklusive /v1 hvis nødvendigt), og <code>NODEXA_AI_COMPATIBLE_KEY</code>.</p>
                 <p>Efter ændring af .env: kør <code>php artisan config:cache</code>. Brug privat netværk eller HTTPS for eksterne forbindelser.</p>
-                <p>Serverværktøjer følger Game Panels rettigheder. Ingen adgang til værtsmaskinen, live-konsollen, fakturaer eller filændringer. Filuddrag kan indeholde følsomme oplysninger trods automatisk filtrering; aktivér kun med en betroet Ollama-server. Power-handlinger kræver bekræftelse.</p>
+                <p>Serverværktøjer følger Game Panels rettigheder. Seneste konsollinjer kan analyseres med /console. Ingen adgang til værtsmaskinen, løbende konsolstream, fakturaer eller filændringer. Filuddrag kan indeholde følsomme oplysninger trods automatisk filtrering; aktivér kun med en betroet Ollama-server. Power-handlinger kræver bekræftelse.</p>
                 <form method="POST" action="{{ route('admin.ai.test') }}">@csrf<button class="nx-st-btn" type="submit">Test forbindelse</button></form>
             </div>
         </div>
