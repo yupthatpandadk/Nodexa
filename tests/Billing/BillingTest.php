@@ -851,4 +851,29 @@ class BillingTest extends TestCase
         DB::table('settings')->insert(['key' => 'nodexa:status:show_nodes', 'value' => '0']);
         $this->get('/status')->assertOk()->assertDontSee('<h2 class="sp-h2">Nodes</h2>', false);
     }
+
+    public function test_admin_can_resend_a_logged_mail(): void
+    {
+        \Illuminate\Support\Facades\Mail::swap(new \Illuminate\Mail\MailManager($this->app));
+        config(['mail.default' => 'array']);
+        $sent = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($e) use (&$sent) {
+            $sent[] = [$e->message->getSubject(), $e->message->getTo()[0]->getAddress(), $e->message->getHtmlBody()];
+        });
+        $log = DB::table('nodexa_email_logs')->insertGetId([
+            'user_id' => $this->userId, 'recipient' => 'old@example.com', 'subject' => 'Ny faktura NX-1', 'category' => 'billing',
+            'redacted' => false, 'body_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString('<p>Hej, her er din faktura.</p>'), 'sent_at' => now()->subDay(),
+        ]);
+        $resender = $this->app->make(\Pterodactyl\Services\Nodexa\MailResendService::class);
+        $resender->resend($log, 'ny@example.com', 1);
+        $this->assertSame(['Ny faktura NX-1', 'ny@example.com', '<p>Hej, her er din faktura.</p>'], $sent[0]);
+        // The resend is logged on the same customer, even at another address.
+        $this->assertSame($this->userId, (int) DB::table('nodexa_email_logs')->where('recipient', 'ny@example.com')->value('user_id'));
+        $this->assertTrue(DB::table('nodexa_audit_logs')->where('action', 'mail.resent')->exists());
+
+        // Mails without stored content (login links) can't be resent.
+        $secret = DB::table('nodexa_email_logs')->insertGetId(['user_id' => $this->userId, 'recipient' => 'x@example.com', 'subject' => 'Nulstil', 'category' => 'security', 'redacted' => true, 'body_encrypted' => null, 'sent_at' => now()]);
+        $this->expectException(RuntimeException::class);
+        $resender->resend($secret, 'x@example.com', 1);
+    }
 }

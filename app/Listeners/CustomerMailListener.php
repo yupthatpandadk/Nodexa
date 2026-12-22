@@ -71,8 +71,10 @@ class CustomerMailListener
             $body = is_resource($body) ? stream_get_contents($body) : $body;
             $cc = implode(', ', array_map(fn (Address $a) => $a->getAddress(), $email->getCc()));
 
+            // A resent mail keeps its customer even when it goes to another address.
+            $forced = \Pterodactyl\Services\Nodexa\MailResendService::$forUser;
             foreach ($email->getTo() as $address) {
-                $userId = DB::table('users')->where('email', $address->getAddress())->value('id');
+                $userId = $forced ?? DB::table('users')->where('email', $address->getAddress())->value('id');
                 DB::table('nodexa_email_logs')->insert([
                     'user_id' => $userId,
                     'recipient' => mb_substr($address->getAddress(), 0, 255),

@@ -144,6 +144,10 @@ Route::patch('/addons/{addon}', [Admin\AddonController::class, 'update'])->name(
 
 // Nodexa Mail Center (shown under Settings -> Mail; old link redirects there)
 Route::get('/mail', [Admin\MailCenterController::class, 'index'])->name('admin.mail');
+Route::get('/mail/sent', [Admin\MailLogController::class, 'index'])->name('admin.mail.sent');
+Route::get('/mail/sent/{email}', [Admin\MailLogController::class, 'show'])->whereNumber('email')->name('admin.mail.sent.show');
+Route::get('/mail/sent/{email}/body', [Admin\MailLogController::class, 'body'])->whereNumber('email')->name('admin.mail.sent.body');
+Route::post('/mail/sent/{email}/resend', [Admin\MailLogController::class, 'resend'])->whereNumber('email')->middleware('throttle:20,1')->name('admin.mail.sent.resend');
 Route::get('/mail/templates', [Admin\MailTemplateController::class, 'index'])->name('admin.mail.templates');
 Route::get('/mail/templates/{template}', [Admin\MailTemplateController::class, 'edit'])->where('template', '[a-z_]+')->name('admin.mail.templates.edit');
 Route::patch('/mail/templates/{template}', [Admin\MailTemplateController::class, 'update'])->where('template', '[a-z_]+')->name('admin.mail.templates.update');

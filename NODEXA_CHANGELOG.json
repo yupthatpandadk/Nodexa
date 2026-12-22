@@ -1,6 +1,19 @@
 {
-  "latest": "1.63.1",
+  "latest": "1.64.0",
   "releases": [
+    {
+      "version": "1.64.0",
+      "date": "2026-12-22",
+      "type": "minor",
+      "title": "Send mails igen",
+      "changes": [
+        "Ny side Admin → Mail → Sendte mails med alle mails til kunder, søgning og filter på kategori.",
+        "Åbn en mail, og send den igen med samme emne og indhold, til kundens e-mail eller en anden adresse.",
+        "\"Send igen\" findes også i kundens e-mailhistorik under Users.",
+        "Den gensendte mail kommer i kundens historik, og kontaktpersoner får kopi som normalt.",
+        "Mails med login- eller nulstillingslinks kan ikke sendes igen, fordi indholdet ikke gemmes."
+      ]
+    },
     {
       "version": "1.63.1",
       "date": "2026-12-22",

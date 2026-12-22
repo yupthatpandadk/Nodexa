@@ -22,6 +22,7 @@
     </div>
 
     @if($email)
+        @include('admin.mail.partials.resend', ['email' => $email, 'customerEmail' => $user->email])
         <section class="nx-st-card" style="overflow:hidden">
             @if($email->redacted)
                 <div class="nx-st-card-body"><div class="nx-st-alert nx-st-alert--info" style="margin:0"><i class="fa fa-lock"></i><p>Indholdet er ikke gemt, fordi mailen indeholdt adgangskoder eller et link til at logge ind.</p></div></div>
@@ -43,7 +44,7 @@
                                     <td>{{ $m->subject ?: '(uden emne)' }}@if($m->cc)<br><small style="color:var(--st-dim)">Kopi til {{ \Illuminate\Support\Str::limit($m->cc, 60) }}</small>@endif</td>
                                     <td><span class="nx-st-badge">{{ $labels[$m->category] ?? 'Generelt' }}</span>@if($m->redacted) <i class="fa fa-lock" title="Indholdet er skjult" style="color:var(--st-dim)"></i>@endif</td>
                                     <td style="white-space:nowrap">{{ \Carbon\Carbon::parse($m->sent_at)->format('d.m.Y H:i') }}</td>
-                                    <td><a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.users.emails.show', [$user->id, $m->id]) }}">Åbn</a></td>
+                                    <td><a class="nx-st-btn nx-st-btn--sm" href="{{ route('admin.users.emails.show', [$user->id, $m->id]) }}">Åbn / send igen</a></td>
                                 </tr>
                             @endforeach
                         </tbody>
