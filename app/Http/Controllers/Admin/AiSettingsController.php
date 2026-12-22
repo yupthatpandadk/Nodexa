@@ -26,10 +26,14 @@ class AiSettingsController extends Controller
     {
         abort_unless($request->user()?->root_admin, 403);
         $data = $request->validate([
+            'instructions' => 'nullable|string|max:2000',
             'provider' => 'required|in:ollama,compatible',
             'model' => ['required', 'string', 'max:150', 'regex:/\A[A-Za-z0-9._:\/-]+\z/'],
         ]);
+        $data['instructions'] = $data['instructions'] ?? '';
         $this->settings->save($data + [
+            'power' => $request->boolean('power') ? '1' : '0',
+            'inspection' => $request->boolean('inspection') ? '1' : '0',
             'enabled' => $request->boolean('enabled') ? '1' : '0',
             'customers' => $request->boolean('customers') ? '1' : '0',
         ]);
