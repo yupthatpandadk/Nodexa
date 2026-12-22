@@ -37,7 +37,7 @@ class AiServerTools
     public static function command(string $message): ?array
     {
         $message = trim($message);
-        if (preg_match('~^/(start|stop|restart|status|diagnose|plugins|crash)$~iD', $message, $m)) {
+        if (preg_match('~^/(start|stop|restart|status|diagnose|plugins|crash|console)$~iD', $message, $m)) {
             return [strtolower($m[1]), '/'];
         }
         if (preg_match('~^/(ls|read|search|config)\s+([^\r\n]+)$~iD', $message, $m)) {
@@ -128,7 +128,7 @@ class AiServerTools
 
     private function entries(Server $server, string $path): array
     {
-        $json = $this->boundedFileRequest($server, 'list-directory', ['directory' => $path], 1048576);
+        $json = $this->boundedFileRequest($server, 'files/list-directory', ['directory' => $path], 1048576);
         $entries = json_decode($json, true);
         if (!is_array($entries) || !array_is_list($entries)) {
             throw new \InvalidArgumentException('Invalid directory response.');
@@ -145,7 +145,7 @@ class AiServerTools
         // Use the existing node authentication, but stream at most the allowed
         // bytes even when a file changes after the size check.
         $response = $this->files->setServer($server)->getHttpClient()->get(
-            '/api/servers/' . $server->uuid . '/files/' . $endpoint,
+            '/api/servers/' . $server->uuid . '/' . $endpoint,
             ['query' => $query, 'allow_redirects' => false, 'stream' => true, 'timeout' => 5, 'read_timeout' => 5, 'connect_timeout' => 3]
         );
         $body = $response->getBody();
@@ -244,7 +244,7 @@ class AiServerTools
         if (!$entry || !($entry['file'] ?? false) || !isset($entry['size']) || $entry['size'] > 262144) {
             throw new \InvalidArgumentException('File is missing, not a file or exceeds 256 KiB.');
         }
-        $content = $this->boundedFileRequest($server, 'contents', ['file' => $path], 262144);
+        $content = $this->boundedFileRequest($server, 'files/contents', ['file' => $path], 262144);
         if (strlen($content) > 262144) {
             throw new \InvalidArgumentException('File exceeds 256 KiB.');
         }
@@ -288,6 +288,19 @@ class AiServerTools
         // File contents are only sent to the operator's configured Ollama, never
         // to an OpenAI-compatible provider. Users must explicitly consent.
         abort_unless($this->settings->provider() === 'ollama', 403);
+        if ($action === 'console') {
+            $server = $this->server($user, $uuid, Permission::ACTION_WEBSOCKET_CONNECT);
+            $json = $this->boundedFileRequest($server, 'logs', ['size' => 80], 262144);
+            $data = json_decode($json, true)['data'] ?? null;
+            if (is_array($data)) {
+                $data = implode("\n", array_filter($data, 'is_string'));
+            }
+            if (!is_string($data)) {
+                throw new \InvalidArgumentException('No console log data.');
+            }
+
+            return ['console_excerpt' => self::redact($data), 'note' => 'Recent Wings console log snapshot, not a continuous stream.'];
+        }
         $server = $this->server($user, $uuid, Permission::ACTION_FILE_READ);
         if (in_array($action, ['read', 'diagnose', 'crash', 'config'], true)) {
             abort_unless($user->can(Permission::ACTION_FILE_READ_CONTENT, $server), 403);
