@@ -15,6 +15,7 @@ after two minutes. Wings acceptance is not proof of the final power state.
 | /config /server.cfg | Analyze a configuration file |
 | /search plugin | Bounded filename search |
 | /plugins | Locate plugin paths |
+| /motd | Inspect likely MOTD plugins and matching config lines |
 | /console | Recent Wings console log snapshot |
 | /diagnose | Analyze a common saved server log |
 | /crash | Analyze a Minecraft crash report |
@@ -30,11 +31,12 @@ Search is capped at six directories and sixty entries per directory, not exhaust
 Optional .env performance settings (run php artisan config:cache afterward):
 
     NODEXA_AI_CONTEXT_TOKENS=4096
-    NODEXA_AI_MAX_TOKENS=450
+    NODEXA_AI_MAX_TOKENS=256
     NODEXA_AI_TIMEOUT=90
     NODEXA_AI_KEEP_ALIVE=10m
+    NODEXA_AI_STREAMING=false
 
-Streaming uses NDJSON to the browser. If a reverse proxy buffers PHP responses,
+Ordinary JSON replies are the default. Opt-in streaming uses NDJSON to the browser; quick failures before any text fall back to ordinary generation once. If a reverse proxy buffers PHP responses,
 streaming may appear as a single response; check proxy/FastCGI settings.
 CPU-only generation speed still depends on model and available hardware.
 
