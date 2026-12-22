@@ -221,6 +221,10 @@ export default () => {
                             link
                         );
                     })}
+                    <SideAnchor href={`/client/ai?server=${encodeURIComponent(uuid)}`}>
+                        <FontAwesomeIcon icon={faComments} fixedWidth />
+                        Nodexa AI
+                    </SideAnchor>
                     {rootAdmin && (
                         <>
                             <SideHeading>Admin</SideHeading>

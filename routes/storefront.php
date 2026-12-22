@@ -65,6 +65,12 @@ Route::post('/knowledgebase/article/{article:slug}/feedback', [KnowledgebaseCont
 Route::get('/store', [StorefrontController::class, 'hosting'])->name('store.index');
 Route::get('/store/{product:slug}', [StorefrontController::class, 'show'])->name('store.product');
 Route::middleware('auth.session')->group(function () {
+    // Nodexa AI uses the authenticated customer session and the same required 2FA policy as the panel.
+    Route::middleware(['auth', \Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class])->group(function () {
+        Route::get('/client/ai', [\Pterodactyl\Http\Controllers\AiChatController::class, 'index'])->name('store.client.ai');
+        Route::post('/client/ai/chat', [\Pterodactyl\Http\Controllers\AiChatController::class, 'send'])
+            ->middleware('throttle:6,1,nodexa-ai')->name('store.client.ai.send');
+    });
     Route::get('/cart', [CartController::class, 'index'])->name('store.cart');
     Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])->name('store.cart.coupon');
     Route::delete('/cart/coupon', [CartController::class, 'removeCoupon'])->name('store.cart.coupon.remove');

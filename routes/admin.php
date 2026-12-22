@@ -5,6 +5,12 @@ use Pterodactyl\Http\Controllers\Admin;
 use Pterodactyl\Http\Middleware\Admin\Servers\ServerInstalled;
 
 Route::get('/', [Admin\BaseController::class, 'index'])->name('admin.index');
+
+// Owner-only AI configuration. AdminPermission also denies delegated roles for this area.
+Route::get('/ai', [Admin\AiSettingsController::class, 'index'])->name('admin.ai');
+Route::post('/ai', [Admin\AiSettingsController::class, 'save'])->middleware('throttle:10,1')->name('admin.ai.save');
+Route::post('/ai/test', [Admin\AiSettingsController::class, 'test'])->middleware('throttle:3,1,nodexa-ai-test')->name('admin.ai.test');
+
     
 // Nodexa Discord bot (owner-only: holds the bot token)
 Route::get('/discord', [Admin\DiscordController::class, 'index'])->name('admin.discord');

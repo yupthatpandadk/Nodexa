@@ -25,6 +25,7 @@
             ['wallet', 'Kredit', route('store.client.billing') . '#kredit'],
         ], fn ($item) => $item !== false))],
         'support' => ['support', 'Support', array_values(array_filter([
+            ['chat', 'Nodexa AI', route('store.client.ai')],
             ['chat', 'Mine tickets', route('store.client.tickets')],
             ['plus', 'Opret ticket', route('store.client.tickets.create')],
             null,

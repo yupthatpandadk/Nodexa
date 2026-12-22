@@ -1,0 +1,9 @@
+<?php
+
+return [
+    // Only the server operator can change destinations or credentials. Do not expose
+    // these values through the chat API or allow request-controlled endpoints.
+    'ollama_url' => env('NODEXA_AI_OLLAMA_URL', 'http://127.0.0.1:11434'),
+    'compatible_url' => env('NODEXA_AI_COMPATIBLE_URL'),
+    'compatible_key' => env('NODEXA_AI_COMPATIBLE_KEY'),
+];

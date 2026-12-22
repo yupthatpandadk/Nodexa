@@ -160,6 +160,10 @@
                                 <i class="fa fa-sitemap"></i> <span>Nodes</span>
                             </a>
                         </li>
+                        <li><a href="{{ route('store.client.ai') }}"><i class="fa fa-comments"></i> <span>Nodexa AI</span></a></li>
+                        @if(Auth::user()->root_admin)
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.ai') ?: 'active' }}"><a href="{{ route('admin.ai') }}"><i class="fa fa-cog"></i> <span>AI Control Center</span></a></li>
+                        @endif
                         @if(Auth::user()->root_admin)
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.discord') ?: 'active' }}">
                             <a href="{{ route('admin.discord') }}">

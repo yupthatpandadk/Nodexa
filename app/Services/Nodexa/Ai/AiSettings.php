@@ -1,0 +1,56 @@
+<?php
+
+namespace Pterodactyl\Services\Nodexa\Ai;
+
+use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
+
+class AiSettings
+{
+    private const PREFIX = 'nodexa::ai:';
+
+    public function __construct(private SettingsRepositoryInterface $settings)
+    {
+    }
+
+    public function enabled(): bool
+    {
+        return $this->settings->get(self::PREFIX . 'enabled', '0') === '1';
+    }
+
+    public function provider(): string
+    {
+        return $this->settings->get(self::PREFIX . 'provider', 'ollama') === 'compatible' ? 'compatible' : 'ollama';
+    }
+
+    public function model(): string
+    {
+        return (string) $this->settings->get(self::PREFIX . 'model', 'llama3.2');
+    }
+
+    public function customerEnabled(): bool
+    {
+        return $this->settings->get(self::PREFIX . 'customers', '0') === '1';
+    }
+
+    public function save(array $data): void
+    {
+        foreach (['enabled', 'provider', 'model', 'customers'] as $key) {
+            $this->settings->set(self::PREFIX . $key, (string) $data[$key]);
+        }
+    }
+
+    public function destination(): string
+    {
+        $url = trim((string) config('nodexa-ai.' . $this->provider() . '_url'));
+        $parts = parse_url($url);
+        // No redirects, embedded credentials, query strings or fragments.
+        if (!is_array($parts) || empty($parts['host'])
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || !in_array($parts['scheme'] ?? '', ['https', 'http'], true)
+            || ($this->provider() === 'compatible' && $parts['scheme'] !== 'https')) {
+            throw new \RuntimeException('AI endpoint is not configured correctly.');
+        }
+
+        return rtrim($url, '/');
+    }
+}
