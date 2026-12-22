@@ -37,9 +37,24 @@ class AiSettings
         return $this->settings->get(self::PREFIX . 'customers', '0') === '1';
     }
 
+    public function powerEnabled(): bool
+    {
+        return $this->settings->get(self::PREFIX . 'power', '0') === '1';
+    }
+
+    public function inspectionEnabled(): bool
+    {
+        return $this->settings->get(self::PREFIX . 'inspection', '0') === '1';
+    }
+
+    public function instructions(): string
+    {
+        return (string) $this->settings->get(self::PREFIX . 'instructions', '');
+    }
+
     public function save(array $data): void
     {
-        foreach (['enabled', 'provider', 'model', 'customers'] as $key) {
+        foreach (['enabled', 'provider', 'model', 'customers', 'power', 'inspection', 'instructions'] as $key) {
             $this->settings->set(self::PREFIX . $key, (string) $data[$key]);
         }
     }

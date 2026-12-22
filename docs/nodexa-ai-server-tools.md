@@ -1,0 +1,50 @@
+# Nodexa AI server tools
+
+Enable **Serverstyring** and/or **Serveranalyse** in the owner-only AI Control Center.
+Both are off by default. Choose a server in the popup or full chat and consent to
+the configured provider. Commands are handled by Nodexa (not executed from model
+output). A separate confirmation is mandatory for each power action and expires
+after two minutes. Wings acceptance is not proof of the final power state.
+
+| Command | Meaning |
+| --- | --- |
+| /start, /stop, /restart | Request a power action |
+| /status | Current resources and power state |
+| /ls / | List a directory |
+| /read /logs/latest.log | Analyze a permitted text file |
+| /config /server.cfg | Analyze a configuration file |
+| /search plugin | Bounded filename search |
+| /plugins | Locate plugin paths |
+| /console | Recent Wings console log snapshot |
+| /diagnose | Analyze a common saved server log |
+| /crash | Analyze a Minecraft crash report |
+
+The same tools are available to users with the corresponding Game Panel permissions.
+Only the selected game server is accessible. File inspection is Ollama-only,
+excludes hidden/sensitive paths and symlinks, and is limited to 256 KiB files and
+5,000-character excerpts. Redaction is best effort; use a trusted private Ollama
+host. Never provide credentials or secrets. No host filesystem, arbitrary console
+commands, continuous console stream, file editing or billing access is provided.
+Search is capped at six directories and sixty entries per directory, not exhaustive.
+
+Optional .env performance settings (run php artisan config:cache afterward):
+
+    NODEXA_AI_CONTEXT_TOKENS=4096
+    NODEXA_AI_MAX_TOKENS=450
+    NODEXA_AI_TIMEOUT=90
+    NODEXA_AI_KEEP_ALIVE=10m
+
+Streaming uses NDJSON to the browser. If a reverse proxy buffers PHP responses,
+streaming may appear as a single response; check proxy/FastCGI settings.
+CPU-only generation speed still depends on model and available hardware.
+
+## Staging checks before deploying
+
+Use a disposable game server: verify start/stop/restart and /status after confirming;
+cancel a proposal and ensure it does not execute. Try replay, altered server UUID,
+another user/session, permission revocation and owner feature disable between
+proposal and confirmation. Verify unrelated tenant and delegated staff denial;
+test subusers with only file.read or only control.start. Test listed paths,
+sensitive paths, symlinks, oversized files and prompt injection within logs.
+Check normal chat, popup, streaming error, provider unavailable, and disabled
+feature behavior. No production server should be stopped for a test.

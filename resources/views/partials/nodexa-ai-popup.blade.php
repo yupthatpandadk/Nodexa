@@ -13,8 +13,8 @@
     }
 @endphp
 @if($nxAiPopup)
-<link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=2">
-<div class="nxai nxai-popup" data-nxai data-nxai-popup data-endpoint="{{ route('store.client.ai.send', [], false) }}" data-nxai-context="{{ route('store.client.ai.context', [], false) }}">
+<link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=3">
+<div class="nxai nxai-popup" data-nxai data-nxai-popup data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-endpoint="{{ route('store.client.ai.send', [], false) }}" data-nxai-context="{{ route('store.client.ai.context', [], false) }}">
     <button class="nxai-launcher" data-nxai-launcher type="button" aria-label="Åbn Nodexa AI" aria-expanded="false" aria-controls="nxai-popup-panel">
         <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l1.5-3.5A8 8 0 1 1 20 11.5Z"/><path d="M8.5 11.5h7m-7 3h4"/></svg>
         <span>Nodexa AI</span>
@@ -35,11 +35,17 @@
         <div class="nxai-thread" role="log" aria-live="polite" aria-label="Samtale" data-nxai-thread>
             <div class="nxai-welcome">
                 <h2>Hej! Hvordan kan jeg hjælpe?</h2>
-                <p>Spørg om servere, hosting eller fejl.</p>
+                <p>Vælg en server for at analysere fejl eller styre den.</p>
                 <div class="nxai-suggestions">
                     <button type="button" data-nxai-prompt="Hvorfor crasher min Minecraft-server?">Minecraft crasher</button>
                     <button type="button" data-nxai-prompt="Hvordan finder jeg fejl i min FiveM-server?">FiveM-fejl</button>
-                    <button type="button" data-nxai-prompt="Hvordan fungerer backups?">Backups</button>
+                    <button type="button" data-nxai-prompt="/status">Status</button>
+                        <button type="button" data-nxai-prompt="/ls /">Filer</button>
+                        <button type="button" data-nxai-prompt="/diagnose">Logs</button>
+                        <button type="button" data-nxai-prompt="/console">Konsol</button>
+                        <button type="button" data-nxai-prompt="/start">Start</button>
+                        <button type="button" data-nxai-prompt="/stop">Stop</button>
+                        <button type="button" data-nxai-prompt="/restart">Genstart</button>
                 </div>
             </div>
         </div>
@@ -49,11 +55,11 @@
                 <textarea id="nxai-popup-message" data-nxai-input rows="2" maxlength="4000" required placeholder="Skriv din besked…"></textarea>
                 <button class="nxai-popup-send" data-nxai-send type="submit" aria-label="Send besked"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button>
             </div>
-            <label class="nxai-consent"><input type="checkbox" required data-nxai-consent><span>Jeg accepterer, at min besked, samtale og valgte servergrænser sendes til {{ $nxAiProvider === 'ollama' ? 'den konfigurerede Ollama-server' : 'den konfigurerede AI-tjeneste' }}. Fjern adgangskoder og API-nøgler.</span></label>
+            <label class="nxai-consent"><input type="checkbox" required data-nxai-consent><span>Jeg accepterer, at min besked, samtale og valgte servergrænser og eventuelt filtrerede filuddrag sendes til {{ $nxAiProvider === 'ollama' ? 'den konfigurerede Ollama-server' : 'den konfigurerede AI-tjeneste' }}. Fjern adgangskoder og API-nøgler.</span></label>
             <span class="nxai-popup-status" role="status" data-nxai-status></span>
         </form>
         <footer class="nxai-popup-footer"><span>AI kan tage fejl.</span><a href="{{ route('store.client.tickets.create', [], false) }}">Kontakt support</a></footer>
     </section>
 </div>
-<script src="{{ asset('js/nodexa-ai.js') }}?v=2" defer></script>
+<script src="{{ asset('js/nodexa-ai.js') }}?v=3" defer></script>
 @endif

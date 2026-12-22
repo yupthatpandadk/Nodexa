@@ -51,3 +51,5 @@
 .nxai-popup button:focus-visible,.nxai-popup a:focus-visible,.nxai-popup input:focus-visible,.nxai-popup textarea:focus-visible,.nxai-popup select:focus-visible{outline:2px solid #b9aaff;outline-offset:2px}
 @media(max-width:600px){.nxai-popup{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}.nxai-launcher{min-height:50px;padding:0 16px}.nxai-popup-panel{width:min(390px,calc(100vw - 24px));bottom:60px;height:min(590px,calc(100vh - 84px));height:min(590px,calc(100dvh - max(84px,calc(72px + env(safe-area-inset-bottom)))))}.nxai-popup .nxai-composer textarea{font-size:16px}.nxai-popup .nxai-toolbar select{width:0;flex-basis:auto}}
 @media(max-height:440px){.nxai-popup-panel{bottom:0;right:0;height:calc(100dvh - 24px);z-index:1}.nxai-popup-head{padding:8px 12px}.nxai-popup-avatar{width:30px;height:30px}.nxai-popup .nxai-toolbar{padding:5px 10px}.nxai-popup .nxai-composer{padding:5px 10px}.nxai-popup-footer{padding:4px 10px}}
+
+.nxai-confirm{border-color:var(--purple,#7657ff)}.nxai-confirm .nxai-suggestions{justify-content:flex-start;margin-top:8px}.nxai-confirm button:first-child{background:var(--purple,#7657ff);color:#fff}
