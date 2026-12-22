@@ -214,11 +214,11 @@
                 const response = await fetch(root.dataset.endpoint, {
                     method: 'POST', credentials: 'same-origin',
                     headers: headers(),
-                    body: JSON.stringify({ message: question, server: server.value || null, consent: true, history, stream: true })
+                    body: JSON.stringify({ message: question, server: server.value || null, consent: true, history, stream: root.dataset.nxaiStreaming === '1' })
                 });
                 if (response.ok && response.headers.get('content-type')?.includes('application/x-ndjson')) {
-                    input.value = '';
                     await consumeStream(response, question);
+                    input.value = '';
                     status.textContent = '';
                     return;
                 }
