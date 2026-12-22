@@ -142,75 +142,36 @@ class AiAssistant
     public function stream(array $messages, callable $chunk): void
     {
         $provider = $this->settings->provider();
-        $url = $this->settings->destination();
-        $request = Http::acceptJson()->asJson()->connectTimeout(5)
-            ->timeout(max(15, min(120, (int) config('nodexa-ai.timeout', 90))))
-            ->withoutRedirecting()->withOptions(['stream' => true, 'read_timeout' => max(15, min(120, (int) config('nodexa-ai.timeout', 90)))]);
+        try {
+            $url = $this->settings->destination();
+        } catch (\RuntimeException) {
+            throw new AiProviderException('endpoint');
+        }
+        $timeout = max(15, min(120, (int) config('nodexa-ai.timeout', 90)));
+        $deadline = microtime(true) + $timeout;
+        $request = Http::accept($provider === 'compatible' ? 'text/event-stream' : 'application/x-ndjson')
+            ->asJson()->connectTimeout(5)->timeout($timeout)
+            ->withoutRedirecting()->withOptions(['stream' => true, 'read_timeout' => $timeout]);
         $payload = ['model' => $this->settings->model(), 'messages' => $messages, 'stream' => true];
-        if ($provider === 'compatible') {
-            $key = config('nodexa-ai.compatible_key');
-            if (is_string($key) && $key !== '') {
-                $request = $request->withToken($key);
+        try {
+            if ($provider === 'compatible') {
+                $key = config('nodexa-ai.compatible_key');
+                if (is_string($key) && $key !== '') {
+                    $request = $request->withToken($key);
+                }
+                $response = $request->post($url . '/chat/completions', $payload + ['max_tokens' => $this->maxTokens()]);
+            } else {
+                $response = $request->post($url . '/api/chat', $payload + ['options' => $this->ollamaOptions(), 'keep_alive' => config('nodexa-ai.keep_alive') ?? '10m']);
             }
-            $response = $request->post($url . '/chat/completions', $payload + ['max_tokens' => $this->maxTokens()]);
-        } else {
-            $response = $request->post($url . '/api/chat', $payload + ['options' => $this->ollamaOptions(), 'keep_alive' => config('nodexa-ai.keep_alive') ?? '10m']);
+        } catch (\Illuminate\Http\Client\ConnectionException $exception) {
+            throw new AiProviderException(str_contains(strtolower($exception->getMessage()), 'timed out') ? 'timeout' : 'connection');
         }
         $body = $response->toPsrResponse()->getBody();
-        $buffer = '';
-        $total = 0;
-        $finished = false;
-        $deadline = microtime(true) + max(15, min(120, (int) config('nodexa-ai.timeout', 90)));
         try {
             if (!$response->successful()) {
-                throw new \RuntimeException('AI request failed.');
+                throw new AiProviderException(AiProviderException::statusReason($response->status()));
             }
-            while (!$body->eof() && !$finished && microtime(true) < $deadline) {
-                $part = $body->read(1024);
-                if ($part === '') {
-                    break;
-                }
-                $buffer .= $part;
-                if (strlen($buffer) > 65536) {
-                    throw new \RuntimeException('Invalid AI stream.');
-                }
-                while (($end = strpos($buffer, "\n")) !== false) {
-                    $line = trim(substr($buffer, 0, $end));
-                    $buffer = substr($buffer, $end + 1);
-                    if ($provider === 'compatible') {
-                        if (!str_starts_with($line, 'data:')) {
-                            continue;
-                        }
-                        $line = trim(substr($line, 5));
-                        if ($line === '[DONE]') {
-                            $finished = true;
-                            break;
-                        }
-                    }
-                    $data = json_decode($line, true);
-                    if (!is_array($data)) {
-                        continue;
-                    }
-                    if (isset($data['error'])) {
-                        throw new \RuntimeException('AI generation failed.');
-                    }
-                    $text = $provider === 'compatible' ? ($data['choices'][0]['delta']['content'] ?? '') : ($data['message']['content'] ?? '');
-                    if (is_string($text) && $text !== '') {
-                        $total += strlen($text);
-                        if ($total > 40000) {
-                            throw new \RuntimeException('AI response too long.');
-                        }
-                        $chunk($text);
-                    }
-                    if ($provider === 'ollama' && ($data['done'] ?? false) === true) {
-                        $finished = true;
-                        break;
-                    }
-                }
-            }
-            if (!$finished || !$total) {
-                throw new \RuntimeException('Incomplete AI stream.');
-            }
+            AiStreamDecoder::consume($body, $provider, $chunk, $deadline);
         } finally {
             $body->close();
         }

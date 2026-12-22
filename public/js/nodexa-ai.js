@@ -103,6 +103,12 @@
             const text = document.createElement('p');
             text.textContent = content;
             article.append(label, text);
+            addSources(article, sources);
+            thread.append(article);
+            thread.scrollTop = thread.scrollHeight;
+            return text;
+        }
+        function addSources(article, sources) {
             if (sources.length) {
                 const list = document.createElement('ul');
                 for (const source of sources) {
@@ -119,9 +125,6 @@
                 }
                 if (list.childElementCount) article.append(list);
             }
-            thread.append(article);
-            thread.scrollTop = thread.scrollHeight;
-            return text;
         }
         const headers = () => ({ 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf.content });
         function remember(question, answer) {
@@ -285,40 +288,49 @@
         }
         async function consumeStream(response, question) {
             if (!response.body) throw new Error('No stream body');
-            append('user', question);
-            const target = append('assistant', '');
+            const target = append('assistant', 'Nodexa AI tænker…');
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
             let pending = '', answer = '', complete = false;
+            const receive = (line) => {
+                if (!line.trim()) return;
+                const event = JSON.parse(line);
+                if (event.error) throw new Error('Incomplete response');
+                if (event.fallback === true) status.textContent = 'Streaming ikke tilgængelig. Afventer almindeligt svar…';
+                if (typeof event.delta === 'string' && event.delta !== '') {
+                    const follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 72;
+                    answer += event.delta;
+                    if (answer.length > 40000) throw new Error('Response too long');
+                    target.textContent = answer;
+                    status.textContent = 'Nodexa AI skriver…';
+                    if (follow) thread.scrollTop = thread.scrollHeight;
+                }
+                if (event.done === true) {
+                    if (!answer.trim()) throw new Error('Empty answer');
+                    complete = true;
+                    if (Array.isArray(event.sources)) addSources(target.parentElement, event.sources);
+                }
+            };
             try {
-                for (;;) {
+                while (!complete) {
                     const { value, done } = await reader.read();
                     pending += decoder.decode(value, { stream: !done });
                     const lines = pending.split('\n');
                     pending = lines.pop();
                     for (const line of lines) {
-                        if (!line.trim()) continue;
-                        const event = JSON.parse(line);
-                        if (event.error) throw new Error('Incomplete response');
-                        if (typeof event.delta === 'string') {
-                            answer += event.delta; target.textContent = answer;
-                            thread.scrollTop = thread.scrollHeight;
-                        }
-                        if (event.done === true) {
-                            complete = true;
-                            if (Array.isArray(event.sources) && event.sources.length) {
-                                // Reuse the audited link rendering, replacing the streamed bubble.
-                                target.parentElement.remove();
-                                append('assistant', answer, event.sources);
-                            }
-                        }
+                        receive(line);
+                        if (complete) break;
                     }
-                    if (done) break;
+                    if (pending.length > 65536) throw new Error('Invalid stream');
+                    if (done) {
+                        if (!complete && pending.trim()) receive(pending);
+                        break;
+                    }
                 }
                 if (!complete) throw new Error('Incomplete response');
                 remember(question, answer);
             } catch (_) {
-                target.textContent = answer + '\n[Svaret blev afbrudt.]';
+                target.textContent = answer ? answer + '\n[Svaret blev afbrudt. Du kan prøve igen.]' : 'Kunne ikke få et AI-svar. Prøv igen.';
                 throw _;
             } finally {
                 reader.cancel().catch(() => {});
@@ -346,6 +358,7 @@
                     input.value = '';
                     return;
                 }
+                append('user', question);
                 const response = await fetch(root.dataset.endpoint, {
                     method: 'POST', credentials: 'same-origin',
                     headers: headers(),
@@ -363,7 +376,6 @@
                         response.status === 429 ? 'AI er optaget. Prøv igen om lidt.' : response.status === 403 ? 'Funktionen er deaktiveret, eller du mangler servertilladelse.' : 'Kunne ikke få svar. Prøv igen eller opret en ticket.';
                     return;
                 }
-                append('user', question);
                 append('assistant', data.answer, Array.isArray(data.sources) ? data.sources : []);
                 remember(question, data.answer);
                 if (data.confirmation) confirmation(data.confirmation);

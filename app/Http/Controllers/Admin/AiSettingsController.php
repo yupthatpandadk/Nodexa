@@ -33,6 +33,7 @@ class AiSettingsController extends Controller
         ]);
         $data['instructions'] = $data['instructions'] ?? '';
         $this->settings->save($data + [
+            'streaming' => $request->boolean('streaming') ? '1' : '0',
             'power' => $request->boolean('power') ? '1' : '0',
             'inspection' => $request->boolean('inspection') ? '1' : '0',
             'enabled' => $request->boolean('enabled') ? '1' : '0',
