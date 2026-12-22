@@ -34,6 +34,7 @@
                         <button type="button" data-nxai-prompt="/status">Status</button>
                         <button type="button" data-nxai-prompt="/ls /">Filer</button>
                         <button type="button" data-nxai-prompt="/diagnose">Logs</button>
+                        <button type="button" data-nxai-prompt="/console">Konsol</button>
                         <button type="button" data-nxai-prompt="/start">Start</button>
                         <button type="button" data-nxai-prompt="/stop">Stop</button>
                         <button type="button" data-nxai-prompt="/restart">Genstart</button>
