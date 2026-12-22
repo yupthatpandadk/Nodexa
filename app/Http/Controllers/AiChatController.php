@@ -18,7 +18,7 @@ class AiChatController extends Controller
 
     private function available(Request $request): bool
     {
-        return $this->settings->enabled() && ($request->user()->hasAdminAccess() || $this->settings->customerEnabled());
+        return $this->settings->availableFor($request->user());
     }
 
     public function index(Request $request): View
@@ -40,6 +40,16 @@ class AiChatController extends Controller
             'available' => $available, 'servers' => $servers, 'selected' => $selected,
             'provider' => $this->settings->provider(),
         ]);
+    }
+
+    public function context(Request $request): JsonResponse
+    {
+        abort_unless($this->available($request), 403);
+
+        return response()->json([
+            'servers' => $this->assistant->serverQuery($request->user())->orderBy('name')->limit(100)->get(['uuid', 'name'])
+                ->map(fn ($server) => ['uuid' => $server->uuid, 'name' => $server->name])->values(),
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function send(Request $request): JsonResponse
