@@ -50,3 +50,9 @@ test subusers with only file.read or only control.start. Test listed paths,
 sensitive paths, symlinks, oversized files and prompt injection within logs.
 Check normal chat, popup, streaming error, provider unavailable, and disabled
 feature behavior. No production server should be stopped for a test.
+
+## Alle servere (global analyse)
+
+Aktivér serveranalyse i AI Control Center og vælg **Alle servere (med adgang)** i popup eller fuld chat. Brug /status, /offline, /ram, /cpu, /minecraft, /logs, /plugins, /plugin Essentials, /nodes (kræver nodeadgang) eller /start-offline. Status, logs og plugins er afgrænsede Wings-rapporter, ikke genererede AI-svar. Lograpporten tæller mulige fejllinjer i filtrerede konsoluddrag; pluginlisten undersøger op til 60 poster i /plugins. Minecraft-filteret bruger egg- og nestnavne. Nodeoversigten summerer kun tilgængelige spilservermålinger og viser ikke fysisk værtsbelastning.
+
+Rapporter hentes i små batches, kan fortsættes ved afbrydelse og respekterer serverens eksisterende rettigheder og tilstand. Ukendt status er ikke offline. /start-offline kræver aktiveret serverstyring og viser kun startkandidater med starttilladelse. Vælg Forbered start og bekræft hver server separat. Globale stop/genstarter udføres ikke. Ingen rapportdata eller global samtale sendes til modellen.
