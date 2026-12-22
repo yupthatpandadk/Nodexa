@@ -37,7 +37,7 @@ class AiServerTools
     public static function command(string $message): ?array
     {
         $message = trim($message);
-        if (preg_match('~^/(start|stop|restart|status|diagnose|plugins|crash|console)$~iD', $message, $m)) {
+        if (preg_match('~^/(start|stop|restart|status|diagnose|plugins|crash|console|motd)$~iD', $message, $m)) {
             return [strtolower($m[1]), '/'];
         }
         if (preg_match('~^/(ls|read|search|config)\s+([^\r\n]+)$~iD', $message, $m)) {
@@ -54,6 +54,11 @@ class AiServerTools
         }
         if (preg_match('~^(?:hvorfor crasher min (?:minecraft-)?server|hvordan finder jeg fejl i min fivem-server|analys[eé]r (?:serverens )?logs?|fejlsøg (?:min )?server(?:en)?)[.!?]?$~iuD', $message)) {
             return ['diagnose', '/'];
+        }
+
+        // A read-only intent, including common Danish spelling mistakes.
+        if (preg_match('~\b(?:motd|modt)\b~iu', $message) && preg_match('~\b(?:plugin|plugins|tjek|tjekke|find|finde|undersøg|check|inspect)\b~iu', $message)) {
+            return ['motd', '/'];
         }
 
         return null;
@@ -274,6 +279,43 @@ class AiServerTools
         return ['matches' => array_slice($matches, 0, 40), 'bounded_search' => true];
     }
 
+    private function motd(Server $server): array
+    {
+        $evidence = [];
+        $candidates = [];
+        $paths = ['/server.properties', '/velocity.toml', '/config.yml'];
+        try {
+            foreach ($this->list($server, '/plugins') as $entry) {
+                if (preg_match('~motd|server.?list|maintenance|ping|tablist~i', basename($entry['path']))) {
+                    $candidates[] = $entry['path'];
+                    if (!$entry['file'] && count($paths) < 6) {
+                        $paths[] = $entry['path'] . '/config.yml';
+                    }
+                }
+            }
+        } catch (\InvalidArgumentException) {
+            // Some servers have no plugins directory.
+        }
+        foreach ($paths as $path) {
+            try {
+                $file = $this->read($server, $path);
+                $lines = preg_split('/\R/u', $file['excerpt']) ?: [];
+                $matches = array_values(array_filter($lines, fn ($line) => preg_match('~motd|server.?list|server.?ping~i', $line)));
+                if ($matches) {
+                    $evidence[] = ['path' => $path, 'matching_lines' => mb_substr(implode("\n", $matches), 0, 1000)];
+                }
+            } catch (\InvalidArgumentException) {
+                continue;
+            }
+        }
+
+        return [
+            'plugin_candidates' => array_slice($candidates, 0, 20),
+            'motd_config_evidence' => $evidence,
+            'note' => 'Bounded inspection of likely MOTD plugins and config excerpts only. Candidate names do not prove which plugin overrides the live MOTD. If inconclusive, say so.',
+        ];
+    }
+
     public function inspect(User $user, string $uuid, string $action, string $argument): array
     {
         abort_unless($this->settings->inspectionEnabled(), 403);
@@ -302,8 +344,11 @@ class AiServerTools
             return ['console_excerpt' => self::redact($data), 'note' => 'Recent Wings console log snapshot, not a continuous stream.'];
         }
         $server = $this->server($user, $uuid, Permission::ACTION_FILE_READ);
-        if (in_array($action, ['read', 'diagnose', 'crash', 'config'], true)) {
+        if (in_array($action, ['read', 'diagnose', 'crash', 'config', 'motd'], true)) {
             abort_unless($user->can(Permission::ACTION_FILE_READ_CONTENT, $server), 403);
+        }
+        if ($action === 'motd') {
+            return $this->motd($server);
         }
         if ($action === 'crash') {
             $reports = $this->list($server, '/crash-reports');

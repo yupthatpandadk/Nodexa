@@ -24,6 +24,14 @@ class AiServerToolsTest extends TestCase
         self::assertSame(['search', 'plugin'], AiServerTools::command('/search plugin'));
     }
 
+    public function testMotdQuestionSelectsReadOnlyInspection(): void
+    {
+        self::assertSame(['motd', '/'], AiServerTools::command('Kna du tjekke hvilket plugin der laver motd?'));
+        self::assertSame(['motd', '/'], AiServerTools::command('Hvilket plugin laver modt?'));
+        self::assertSame(['motd', '/'], AiServerTools::command('/motd'));
+        self::assertFalse(AiServerTools::isPower('motd'));
+    }
+
     public function testRestrictedPaths(): void
     {
         foreach (['/../etc/passwd', '/.env', '/a/%2e%2e/b', '/a\\b', '/credentials.json', '/private.key', '/backup.sql'] as $path) {

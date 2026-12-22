@@ -1,6 +1,18 @@
 {
-  "latest": "1.62.0",
+  "latest": "1.62.1",
   "releases": [
+    {
+      "version": "1.62.1",
+      "date": "2026-12-22",
+      "type": "patch",
+      "title": "Nodexa AI – stabil forbindelse og MOTD-analyse",
+      "changes": [
+        "Almindelige JSON-svar er standard igen; streaming kan aktiveres separat og har en begrænset fallback.",
+        "AI Control Center viser konkrete forbindelsesfejl og bruger en kort testgenerering.",
+        "MOTD-spørgsmål kan undersøge relevante plugin- og konfigurationsuddrag med eksisterende filrettigheder.",
+        "Mislykkede chats bevarer input; standard svarlængde er reduceret til CPU-baseret Ollama."
+      ]
+    },
     {
       "version": "1.62.0",
       "date": "2026-12-22",

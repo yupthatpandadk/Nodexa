@@ -94,33 +94,44 @@ class AiAssistant
         return $messages;
     }
 
-    public function reply(array $messages): string
+    public function reply(array $messages, ?int $tokenLimit = null): string
     {
         $provider = $this->settings->provider();
-        $url = $this->settings->destination();
+        try {
+            $url = $this->settings->destination();
+        } catch (\RuntimeException) {
+            throw new AiProviderException('endpoint');
+        }
         $request = Http::acceptJson()->asJson()->connectTimeout(5)->timeout(max(15, min(120, (int) config('nodexa-ai.timeout', 90))))->withoutRedirecting();
+        $tokens = $tokenLimit === null ? $this->maxTokens() : max(1, min($this->maxTokens(), $tokenLimit));
         $payload = ['model' => $this->settings->model(), 'messages' => $messages, 'stream' => false];
         $key = config('nodexa-ai.compatible_key');
-        if ($provider === 'compatible') {
-            if (is_string($key) && $key !== '') {
-                $request = $request->withToken($key);
+        try {
+            if ($provider === 'compatible') {
+                if (is_string($key) && $key !== '') {
+                    $request = $request->withToken($key);
+                }
+                $response = $request->post($url . '/chat/completions', $payload + ['max_tokens' => $tokens]);
+            } else {
+                $response = $request->post($url . '/api/chat', $payload + ['options' => array_replace($this->ollamaOptions(), ['num_predict' => $tokens]), 'keep_alive' => config('nodexa-ai.keep_alive') ?? '10m']);
             }
-            $response = $request->post($url . '/chat/completions', $payload + ['max_tokens' => $this->maxTokens()]);
-            $answer = $response->json('choices.0.message.content');
-        } else {
-            $response = $request->post($url . '/api/chat', $payload + ['options' => $this->ollamaOptions(), 'keep_alive' => config('nodexa-ai.keep_alive')]);
-            $answer = $response->json('message.content');
+        } catch (\Illuminate\Http\Client\ConnectionException $exception) {
+            // Do not display or log the raw exception; it may contain a private URL.
+            throw new AiProviderException(str_contains(strtolower($exception->getMessage()), 'timed out') ? 'timeout' : 'connection');
         }
-        // Never expose provider responses, URLs, credentials or headers on errors.
-        if (!$response->successful() || !is_string($answer) || trim($answer) === '') {
-            throw new \RuntimeException('AI provider returned no usable answer.');
+        if (!$response->successful()) {
+            throw new AiProviderException(AiProviderException::statusReason($response->status()));
+        }
+        $answer = $response->json($provider === 'compatible' ? 'choices.0.message.content' : 'message.content');
+        if (!is_string($answer) || trim($answer) === '') {
+            throw new AiProviderException('response');
         }
 
         return mb_substr(trim($answer), 0, 10000);
     }
     private function maxTokens(): int
     {
-        return max(64, min(1024, (int) config('nodexa-ai.max_tokens', 450)));
+        return max(64, min(1024, (int) config('nodexa-ai.max_tokens', 256)));
     }
 
     private function ollamaOptions(): array
@@ -134,7 +145,7 @@ class AiAssistant
         $url = $this->settings->destination();
         $request = Http::acceptJson()->asJson()->connectTimeout(5)
             ->timeout(max(15, min(120, (int) config('nodexa-ai.timeout', 90))))
-            ->withoutRedirecting()->withOptions(['stream' => true, 'read_timeout' => 30]);
+            ->withoutRedirecting()->withOptions(['stream' => true, 'read_timeout' => max(15, min(120, (int) config('nodexa-ai.timeout', 90)))]);
         $payload = ['model' => $this->settings->model(), 'messages' => $messages, 'stream' => true];
         if ($provider === 'compatible') {
             $key = config('nodexa-ai.compatible_key');
@@ -143,7 +154,7 @@ class AiAssistant
             }
             $response = $request->post($url . '/chat/completions', $payload + ['max_tokens' => $this->maxTokens()]);
         } else {
-            $response = $request->post($url . '/api/chat', $payload + ['options' => $this->ollamaOptions(), 'keep_alive' => config('nodexa-ai.keep_alive')]);
+            $response = $request->post($url . '/api/chat', $payload + ['options' => $this->ollamaOptions(), 'keep_alive' => config('nodexa-ai.keep_alive') ?? '10m']);
         }
         $body = $response->toPsrResponse()->getBody();
         $buffer = '';
