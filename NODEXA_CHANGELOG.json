@@ -1,6 +1,18 @@
 {
-  "latest": "1.62.1",
+  "latest": "1.63.0",
   "releases": [
+    {
+      "version": "1.63.0",
+      "date": "2026-12-22",
+      "type": "minor",
+      "title": "Nodexa AI – global serveranalyse",
+      "changes": [
+        "Alle servere i chatten: status, offline, RAM, CPU, Minecraft, konsolfejl og pluginoversigt med eksisterende rettigheder.",
+        "Nodeoversigt viser spilservernes samlede målte forbrug, ikke værtens samlede belastning.",
+        "Offline-servere kan forberedes til individuel start med eksisterende bekræftelse.",
+        "Globale rapporter genereres direkte fra Wings i afgrænsede batches uden at sende data til AI-modellen."
+      ]
+    },
     {
       "version": "1.62.1",
       "date": "2026-12-22",

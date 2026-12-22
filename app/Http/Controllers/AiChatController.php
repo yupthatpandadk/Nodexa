@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Pterodactyl\Services\Nodexa\Ai\AiServerTools;
+use Pterodactyl\Services\Nodexa\Ai\AiGlobalTools;
 use Pterodactyl\Services\Nodexa\Ai\AiAssistant;
 use Pterodactyl\Services\Nodexa\Ai\AiSettings;
 use Pterodactyl\Services\Nodexa\NodexaEventService;
@@ -40,7 +41,7 @@ class AiChatController extends Controller
 
         return view('store.client.ai', [
             'available' => $available, 'servers' => $servers, 'selected' => $selected,
-            'provider' => $this->settings->provider(),
+            'provider' => $this->settings->provider(), 'globalAvailable' => $available && $this->settings->inspectionEnabled(),
         ]);
     }
 
@@ -52,6 +53,32 @@ class AiChatController extends Controller
             'servers' => $this->assistant->serverQuery($request->user())->orderBy('name')->limit(100)->get(['uuid', 'name'])
                 ->map(fn ($server) => ['uuid' => $server->uuid, 'name' => $server->name])->values(),
         ])->header('Cache-Control', 'no-store');
+    }
+
+    public function globalScan(Request $request, AiGlobalTools $global): JsonResponse
+    {
+        abort_unless($this->available($request) && $this->settings->inspectionEnabled(), 403);
+        $data = $request->validate([
+            'message' => 'required|string|max:4000',
+            'cursor' => 'required|integer|min:0',
+            'consent' => 'accepted',
+        ]);
+        $command = AiGlobalTools::command($data['message']);
+        if (!$command) {
+            return response()->json(['answer' => 'Global analyse: /status, /offline, /ram, /cpu, /minecraft, /logs, /plugins, /plugin Essentials, /nodes (staff) eller /start-offline. Vælg en enkelt server for almindelig AI-chat.'])->header('Cache-Control', 'no-store');
+        }
+        $lock = Cache::lock('nodexa.ai.global-scan', 60);
+        if (!$lock->get()) {
+            return response()->json(['message' => 'En serveranalyse er allerede i gang.'], 429);
+        }
+        try {
+            $result = $global->scan($request->user(), $command, (int) $data['cursor']);
+            $this->events->audit($request->user()->id, 'ai', 'ai.global.inspect', 'Global server inspection', null, null, ['operation' => $command[0], 'checked' => count($result['rows'])], $request);
+
+            return response()->json($result, 200, [], JSON_INVALID_UTF8_SUBSTITUTE)->header('Cache-Control', 'no-store');
+        } finally {
+            $lock->release();
+        }
     }
 
     public function send(Request $request): JsonResponse|StreamedResponse

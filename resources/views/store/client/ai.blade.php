@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=3">
 @endpush
 @section('client_content')
-<div class="nxai" data-nxai data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-nxai-streaming="{{ config('nodexa-ai.streaming', false) ? '1' : '0' }}" data-endpoint="{{ route('store.client.ai.send') }}">
+<div class="nxai" data-nxai data-nxai-global="{{ route('store.client.ai.global', [], false) }}" data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-nxai-streaming="{{ config('nodexa-ai.streaming', false) ? '1' : '0' }}" data-endpoint="{{ route('store.client.ai.send') }}">
     <header class="nxai-head">
         <div><h1>Nodexa AI</h1><p>Hosting- og serverassistent</p></div>
         <a class="nw-button" href="{{ route('store.client.tickets.create') }}">Opret ticket</a>
@@ -20,6 +20,7 @@
                 <label for="nxai-server">Serverkontekst</label>
                 <select id="nxai-server">
                     <option value="">Generel support</option>
+                    @if($globalAvailable)<option value="all">Alle servere (med adgang)</option>@endif
                     @foreach($servers as $server)
                         <option value="{{ $server->uuid }}" @selected($selected?->uuid === $server->uuid)>{{ $server->name }}</option>
                     @endforeach
@@ -53,7 +54,7 @@
             </form>
             <p class="nxai-note">AI kan tage fejl. Samtalen gemmes ikke af Nodexa ved genindlæsning; AI-udbyderen kan have sin egen logning. Serverhandlinger kræver særskilt bekræftelse. Filfiltrering kan ikke garantere, at alle følsomme oplysninger fjernes.</p>
         </section>
-        <script src="{{ asset('js/nodexa-ai.js') }}?v=4" defer></script>
+        <script src="{{ asset('js/nodexa-ai.js') }}?v=5" defer></script>
     @endif
 </div>
 @endsection
