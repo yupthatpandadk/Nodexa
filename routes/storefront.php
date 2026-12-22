@@ -68,6 +68,8 @@ Route::middleware('auth.session')->group(function () {
     // Nodexa AI uses the authenticated customer session and the same required 2FA policy as the panel.
     Route::middleware(['auth', \Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class])->group(function () {
         Route::get('/client/ai', [\Pterodactyl\Http\Controllers\AiChatController::class, 'index'])->name('store.client.ai');
+        Route::get('/client/ai/context', [\Pterodactyl\Http\Controllers\AiChatController::class, 'context'])
+            ->middleware('throttle:30,1,nodexa-ai-context')->name('store.client.ai.context');
         Route::post('/client/ai/chat', [\Pterodactyl\Http\Controllers\AiChatController::class, 'send'])
             ->middleware('throttle:6,1,nodexa-ai')->name('store.client.ai.send');
     });
