@@ -1,6 +1,17 @@
 {
-  "latest": "1.61.0",
+  "latest": "1.61.1",
   "releases": [
+    {
+      "version": "1.61.1",
+      "date": "2026-12-22",
+      "type": "patch",
+      "title": "Nodexa AI – flydende supportchat",
+      "changes": [
+        "Flydende Nodexa AI-knap nederst til højre på hjemmesiden, kundeområdet, Admin og Game Panel.",
+        "Responsiv chat-popup med minimering, hurtige spørgsmål, servervalg og link til fuld chat.",
+        "Adgang følger eksisterende AI-indstillinger og serverrettigheder; serverlisten hentes først ved åbning."
+      ]
+    },
     {
       "version": "1.61.0",
       "date": "2026-12-21",
