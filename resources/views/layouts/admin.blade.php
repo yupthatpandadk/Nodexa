@@ -381,5 +381,6 @@
             </script>
         @show
         @include('partials.csrf-refresh')
-    </body>
+    @include('partials.nodexa-ai-popup')
+</body>
 </html>
