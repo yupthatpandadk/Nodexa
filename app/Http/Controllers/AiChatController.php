@@ -94,7 +94,7 @@ class AiChatController extends Controller
                 } catch (\InvalidArgumentException $exception) {
                     return response()->json(['answer' => 'Filen eller mappen kunne ikke læses. Kontroller stien, størrelse og filtype. Beskyttede filer og symlinks er udelukket.', 'sources' => []]);
                 }
-            } elseif ($command && str_starts_with(trim($data['message']), '/')) {
+            } elseif ($command && (str_starts_with(trim($data['message']), '/') || $command[0] === 'motd')) {
                 return response()->json(['answer' => 'Vælg en server og sørg for, at serveranalyse er aktiveret i AI Control Center.', 'sources' => []]);
             }
             $articles = $inspection !== null ? [] : $this->assistant->articles($data['message']);
@@ -106,7 +106,7 @@ class AiChatController extends Controller
                     'provider' => $this->settings->provider(), 'model' => $this->settings->model(),
                 ], $request);
             };
-            if ($data['stream'] ?? false) {
+            if (($data['stream'] ?? false) && config('nodexa-ai.streaming', false)) {
                 $streaming = true;
                 return response()->stream(function () use ($messages, $sources, $audit, $lock) {
                     $emit = static function (array $event) {
@@ -117,7 +117,21 @@ class AiChatController extends Controller
                         flush();
                     };
                     try {
-                        $this->assistant->stream($messages, fn ($text) => $emit(['delta' => $text]));
+                        $sent = false;
+                        $started = microtime(true);
+                        try {
+                            $this->assistant->stream($messages, function ($text) use ($emit, &$sent) {
+                                $sent = true;
+                                $emit(['delta' => $text]);
+                            });
+                        } catch (\Throwable $exception) {
+                            // Retry generation only, not the command/inspection. Avoid doubling
+                            // long timeouts or appending a second answer to a partial stream.
+                            if ($sent || microtime(true) - $started > 10 || connection_aborted()) {
+                                throw $exception;
+                            }
+                            $emit(['delta' => $this->assistant->reply($messages)]);
+                        }
                         $audit();
                         $emit(['done' => true, 'sources' => $sources]);
                     } catch (\Throwable) {
