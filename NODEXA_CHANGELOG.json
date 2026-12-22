@@ -1,6 +1,18 @@
 {
-  "latest": "1.61.1",
+  "latest": "1.62.0",
   "releases": [
+    {
+      "version": "1.62.0",
+      "date": "2026-12-22",
+      "type": "minor",
+      "title": "Nodexa AI – serverstyring og analyse",
+      "changes": [
+        "Start, stop og genstart via Wings med brugerbekræftelse og eksisterende serverrettigheder.",
+        "Valgfri serveranalyse: status, ressourceforbrug, afgrænset filoversigt, filsøgning, log- og crashuddrag.",
+        "Løbende AI-svar, kortere kontekst, dansk sprogvejledning og ekstra instruktioner i AI Control Center.",
+        "Serverværktøjer er deaktiveret som standard; ingen adgang til værtsmaskinen eller filændringer."
+      ]
+    },
     {
       "version": "1.61.1",
       "date": "2026-12-22",
