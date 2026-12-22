@@ -4,7 +4,7 @@
 @section('client_wide', '1')
 @section('client_crumbs')<span>Nodexa AI</span>@endsection
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=2">
 @endpush
 @section('client_content')
 <div class="nxai" data-nxai data-endpoint="{{ route('store.client.ai.send') }}">
@@ -47,7 +47,7 @@
             </form>
             <p class="nxai-note">AI kan tage fejl. Samtalen gemmes ikke af Nodexa ved genindlæsning; AI-udbyderen kan have sin egen logning. Svar er rådgivende og udfører ingen handlinger.</p>
         </section>
-        <script src="{{ asset('js/nodexa-ai.js') }}?v=1" defer></script>
+        <script src="{{ asset('js/nodexa-ai.js') }}?v=2" defer></script>
     @endif
 </div>
 @endsection

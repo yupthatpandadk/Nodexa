@@ -17,6 +17,11 @@ class AiSettings
         return $this->settings->get(self::PREFIX . 'enabled', '0') === '1';
     }
 
+    public function availableFor(\Pterodactyl\Models\User $user): bool
+    {
+        return $this->enabled() && ($user->hasAdminAccess() || $this->customerEnabled());
+    }
+
     public function provider(): string
     {
         return $this->settings->get(self::PREFIX . 'provider', 'ollama') === 'compatible' ? 'compatible' : 'ollama';

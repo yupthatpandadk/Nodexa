@@ -1,6 +1,6 @@
 # Nodexa AI (initial read-only release)
 
-Nodexa AI uses the existing authenticated customer area, Admin navigation and Game Panel server link. The Owner-only AI Control Center is at /admin/ai. Chat is at /client/ai. Disabled by default; enable staff first, then optionally customers.
+Nodexa AI uses the existing authenticated customer area, Admin navigation and Game Panel server link. The Owner-only AI Control Center is at /admin/ai. Chat is at /client/ai, with a floating support popup on signed-in storefront, customer, Admin and Game Panel pages when AI is available for that user. Minimizing keeps the conversation in the current page; navigation/reload clears it. The popup lazily loads the same authorized server list, and uses the existing chat endpoint. Disabled by default; enable staff first, then optionally customers.
 
 ## Setup
 
@@ -22,7 +22,8 @@ No shell, file editing, live log fetching, live resource usage, billing record r
 - Only published articles in published categories appear in sources. HTML in AI replies displays as literal text.
 - Ollama model responds, wrong endpoint/model returns generic error, no provider secret disclosed.
 - Switch server and New conversation clear local context; check mobile layout and game-panel link.
+- Verify popup launch/minimize/reopen, responsive sizing, Escape, consent and authorized server selection. No popup for guests or disabled users; no duplicate on the full chat page.
 - Verify text and source rendering, timeouts, concurrent requests, and throttling.
-- Run `vendor/bin/phpunit tests/Unit/Services/Nodexa/AiAssistantTest.php` in the installed development environment. The full integration and real Ollama tests require staging.
+- Run `vendor/bin/phpunit tests/Unit/Services/Nodexa/AiAssistantTest.php` in the installed development environment. The full integration and real Ollama tests require staging. Run `node tests/browser/nodexa-ai-popup-regression.cjs` for a simulated DOM regression test of the popup event handlers.
 
 Planned future work: streamed answers, durable opt-in conversations with retention, direct permission-gated live log retrieval, node health, billing and ticket integrations, approved write actions and advanced usage quotas.
