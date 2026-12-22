@@ -10,6 +10,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 use Pterodactyl\Services\Nodexa\Ai\AiServerTools;
 use Pterodactyl\Services\Nodexa\Ai\AiGlobalTools;
 use Pterodactyl\Services\Nodexa\Ai\AiAssistant;
+use Pterodactyl\Services\Nodexa\Ai\AiProviderException;
 use Pterodactyl\Services\Nodexa\Ai\AiSettings;
 use Pterodactyl\Services\Nodexa\NodexaEventService;
 
@@ -41,7 +42,7 @@ class AiChatController extends Controller
 
         return view('store.client.ai', [
             'available' => $available, 'servers' => $servers, 'selected' => $selected,
-            'provider' => $this->settings->provider(), 'globalAvailable' => $available && $this->settings->inspectionEnabled(),
+            'provider' => $this->settings->provider(), 'globalAvailable' => $available && $this->settings->inspectionEnabled(), 'streamingEnabled' => $available && $this->settings->streamingEnabled(),
         ]);
     }
 
@@ -133,7 +134,7 @@ class AiChatController extends Controller
                     'provider' => $this->settings->provider(), 'model' => $this->settings->model(),
                 ], $request);
             };
-            if (($data['stream'] ?? false) && config('nodexa-ai.streaming', false)) {
+            if (($data['stream'] ?? false) && $this->settings->streamingEnabled()) {
                 $streaming = true;
                 return response()->stream(function () use ($messages, $sources, $audit, $lock) {
                     $emit = static function (array $event) {
@@ -143,28 +144,36 @@ class AiChatController extends Controller
                         }
                         flush();
                     };
+                    $previousAbort = ignore_user_abort(true);
                     try {
+                        $emit(['ready' => true]);
+                        if (connection_aborted()) return;
                         $sent = false;
                         $started = microtime(true);
                         try {
                             $this->assistant->stream($messages, function ($text) use ($emit, &$sent) {
                                 $sent = true;
                                 $emit(['delta' => $text]);
+                                if (connection_aborted()) throw new \RuntimeException('Client disconnected.');
                             });
                         } catch (\Throwable $exception) {
                             // Retry generation only, not the command/inspection. Avoid doubling
                             // long timeouts or appending a second answer to a partial stream.
-                            if ($sent || microtime(true) - $started > 10 || connection_aborted()) {
+                            if ($sent || microtime(true) - $started > 10 || connection_aborted()
+                                || ($exception instanceof AiProviderException && $exception->reason !== 'response')) {
                                 throw $exception;
                             }
+                            $emit(['fallback' => true]);
                             $emit(['delta' => $this->assistant->reply($messages)]);
                         }
+                        if (connection_aborted()) return;
                         $audit();
                         $emit(['done' => true, 'sources' => $sources]);
                     } catch (\Throwable) {
-                        $emit(['error' => 'AI-forbindelsen blev afbrudt. Prøv igen.']);
+                        if (!connection_aborted()) $emit(['error' => 'AI-forbindelsen blev afbrudt. Prøv igen.']);
                     } finally {
                         $lock->release();
+                        ignore_user_abort((bool) $previousAbort);
                     }
                 }, 200, ['Content-Type' => 'application/x-ndjson', 'Cache-Control' => 'no-store, no-transform', 'X-Accel-Buffering' => 'no']);
             }

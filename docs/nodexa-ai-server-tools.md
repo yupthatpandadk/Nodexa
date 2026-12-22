@@ -34,10 +34,9 @@ Optional .env performance settings (run php artisan config:cache afterward):
     NODEXA_AI_MAX_TOKENS=256
     NODEXA_AI_TIMEOUT=90
     NODEXA_AI_KEEP_ALIVE=10m
-    NODEXA_AI_STREAMING=false
+    NODEXA_AI_STREAMING=true
 
-Ordinary JSON replies are the default. Opt-in streaming uses NDJSON to the browser; quick failures before any text fall back to ordinary generation once. If a reverse proxy buffers PHP responses,
-streaming may appear as a single response; check proxy/FastCGI settings.
+Streaming is enabled by default for new configurations. The owner can override the initial .env default with **Stream AI-svar** in AI Control Center; disabling it restores ordinary JSON. Streaming forwards NDJSON to the browser as text arrives. A quick malformed stream before any answer text may fall back to ordinary generation once; partial answers are never generated again automatically. If a reverse proxy buffers PHP responses, streaming may appear as a single response; check proxy/FastCGI settings (the response sends X-Accel-Buffering: no). Global reports and power confirmations remain separate JSON responses.
 CPU-only generation speed still depends on model and available hardware.
 
 ## Staging checks before deploying

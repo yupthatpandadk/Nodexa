@@ -1,6 +1,18 @@
 {
-  "latest": "1.63.0",
+  "latest": "1.63.1",
   "releases": [
+    {
+      "version": "1.63.1",
+      "date": "2026-12-22",
+      "type": "patch",
+      "title": "Nodexa AI – live streaming af svar",
+      "changes": [
+        "AI-tekst vises løbende i popup og fuld chat, med tydelig skriveindikator.",
+        "Owner kan aktivere/deaktivere streaming direkte i AI Control Center; nye installationer har streaming slået til.",
+        "Ollama NDJSON og OpenAI-kompatible SSE-strømme afkodes løbende uden at vente på store blokke; afbrudte svar bevares uden automatisk gentagelse.",
+        "Global serveranalyse og bekræftede serverhandlinger fortsætter som almindelige JSON-svar."
+      ]
+    },
     {
       "version": "1.63.0",
       "date": "2026-12-22",

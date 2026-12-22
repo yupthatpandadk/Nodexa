@@ -47,6 +47,12 @@ class AiSettings
         return $this->settings->get(self::PREFIX . 'inspection', '0') === '1';
     }
 
+    public function streamingEnabled(): bool
+    {
+        // Owner setting takes precedence; existing .env values remain the initial default.
+        return $this->settings->get(self::PREFIX . 'streaming', config('nodexa-ai.streaming', true) ? '1' : '0') === '1';
+    }
+
     public function instructions(): string
     {
         return (string) $this->settings->get(self::PREFIX . 'instructions', '');
@@ -54,6 +60,9 @@ class AiSettings
 
     public function save(array $data): void
     {
+        if (array_key_exists('streaming', $data)) {
+            $this->settings->set(self::PREFIX . 'streaming', (string) $data['streaming']);
+        }
         foreach (['enabled', 'provider', 'model', 'customers', 'power', 'inspection', 'instructions'] as $key) {
             $this->settings->set(self::PREFIX . $key, (string) $data[$key]);
         }

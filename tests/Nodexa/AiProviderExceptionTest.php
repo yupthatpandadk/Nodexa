@@ -15,9 +15,26 @@ class AiProviderExceptionTest extends TestCase
         }
     }
 
-    public function testStreamingIsOptIn(): void
+    public function testStreamingDefaultsOnAndCanBeOverriddenByOwner(): void
     {
         $config = file_get_contents(dirname(__DIR__, 2) . '/config/nodexa-ai.php');
-        self::assertStringContainsString("env('NODEXA_AI_STREAMING', false)", $config);
+        self::assertStringContainsString("env('NODEXA_AI_STREAMING', true)", $config);
+        $container = \Illuminate\Container\Container::getInstance();
+        $previous = $container->bound('config') ? $container->make('config') : null;
+        try {
+            foreach ([ [true, null, true], [false, null, false], [false, '1', true], [true, '0', false] ] as [$environment, $saved, $expected]) {
+                $container->instance('config', new \Illuminate\Config\Repository(['nodexa-ai' => ['streaming' => $environment]]));
+                $repository = $this->createMock(\Pterodactyl\Contracts\Repository\SettingsRepositoryInterface::class);
+                $repository->expects(self::once())->method('get')->with('nodexa::ai:streaming', $environment ? '1' : '0')
+                    ->willReturnCallback(fn ($key, $default) => $saved ?? $default);
+                self::assertSame($expected, (new \Pterodactyl\Services\Nodexa\Ai\AiSettings($repository))->streamingEnabled());
+            }
+        } finally {
+            if ($previous === null) {
+                $container->forgetInstance('config');
+            } else {
+                $container->instance('config', $previous);
+            }
+        }
     }
 }
