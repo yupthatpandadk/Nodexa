@@ -72,6 +72,8 @@ Route::middleware('auth.session')->group(function () {
             ->middleware('throttle:30,1,nodexa-ai-context')->name('store.client.ai.context');
         Route::post('/client/ai/chat', [\Pterodactyl\Http\Controllers\AiChatController::class, 'send'])
             ->middleware('throttle:6,1,nodexa-ai')->name('store.client.ai.send');
+        Route::post('/client/ai/confirm', [\Pterodactyl\Http\Controllers\AiChatController::class, 'confirm'])
+            ->middleware('throttle:6,1,nodexa-ai-confirm')->name('store.client.ai.confirm');
     });
     Route::get('/cart', [CartController::class, 'index'])->name('store.cart');
     Route::post('/cart/coupon', [CartController::class, 'applyCoupon'])->name('store.cart.coupon');
