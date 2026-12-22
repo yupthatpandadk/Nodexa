@@ -14,7 +14,7 @@
 @endphp
 @if($nxAiPopup)
 <link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=3">
-<div class="nxai nxai-popup" data-nxai data-nxai-popup data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-endpoint="{{ route('store.client.ai.send', [], false) }}" data-nxai-context="{{ route('store.client.ai.context', [], false) }}">
+<div class="nxai nxai-popup" data-nxai data-nxai-popup data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-nxai-streaming="{{ config('nodexa-ai.streaming', false) ? '1' : '0' }}" data-endpoint="{{ route('store.client.ai.send', [], false) }}" data-nxai-context="{{ route('store.client.ai.context', [], false) }}">
     <button class="nxai-launcher" data-nxai-launcher type="button" aria-label="Åbn Nodexa AI" aria-expanded="false" aria-controls="nxai-popup-panel">
         <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H5l1.5-3.5A8 8 0 1 1 20 11.5Z"/><path d="M8.5 11.5h7m-7 3h4"/></svg>
         <span>Nodexa AI</span>
@@ -61,5 +61,5 @@
         <footer class="nxai-popup-footer"><span>AI kan tage fejl.</span><a href="{{ route('store.client.tickets.create', [], false) }}">Kontakt support</a></footer>
     </section>
 </div>
-<script src="{{ asset('js/nodexa-ai.js') }}?v=3" defer></script>
+<script src="{{ asset('js/nodexa-ai.js') }}?v=4" defer></script>
 @endif
