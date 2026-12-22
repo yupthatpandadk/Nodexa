@@ -98,4 +98,5 @@
 @else
 @include('store.frontend.parts.footer')
 @endif
-@include('partials.csrf-refresh')<script>(function(){document.addEventListener('click',function(e){document.querySelectorAll('.profileMenu[open]').forEach(function(menu){if(!menu.contains(e.target))menu.removeAttribute('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.profileMenu[open]').forEach(function(menu){menu.removeAttribute('open')})})})();</script></body></html>
+@include('partials.csrf-refresh')<script>(function(){document.addEventListener('click',function(e){document.querySelectorAll('.profileMenu[open]').forEach(function(menu){if(!menu.contains(e.target))menu.removeAttribute('open')})});document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.profileMenu[open]').forEach(function(menu){menu.removeAttribute('open')})})})();</script>@include('partials.nodexa-ai-popup')
+</body></html>
