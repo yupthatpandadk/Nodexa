@@ -15,6 +15,7 @@ after two minutes. Wings acceptance is not proof of the final power state.
 | /config /server.cfg | Analyze a configuration file |
 | /search plugin | Bounded filename search |
 | /plugins | Locate plugin paths |
+| /console | Recent Wings console log snapshot |
 | /diagnose | Analyze a common saved server log |
 | /crash | Analyze a Minecraft crash report |
 
@@ -23,7 +24,7 @@ Only the selected game server is accessible. File inspection is Ollama-only,
 excludes hidden/sensitive paths and symlinks, and is limited to 256 KiB files and
 5,000-character excerpts. Redaction is best effort; use a trusted private Ollama
 host. Never provide credentials or secrets. No host filesystem, arbitrary console
-commands, live console stream, file editing or billing access is provided.
+commands, continuous console stream, file editing or billing access is provided.
 Search is capped at six directories and sixty entries per directory, not exhaustive.
 
 Optional .env performance settings (run php artisan config:cache afterward):
