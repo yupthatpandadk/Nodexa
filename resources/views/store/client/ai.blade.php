@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="{{ asset('css/nodexa-ai.css') }}?v=3">
 @endpush
 @section('client_content')
-<div class="nxai" data-nxai data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-endpoint="{{ route('store.client.ai.send') }}">
+<div class="nxai" data-nxai data-nxai-confirm="{{ route('store.client.ai.confirm', [], false) }}" data-nxai-streaming="{{ config('nodexa-ai.streaming', false) ? '1' : '0' }}" data-endpoint="{{ route('store.client.ai.send') }}">
     <header class="nxai-head">
         <div><h1>Nodexa AI</h1><p>Hosting- og serverassistent</p></div>
         <a class="nw-button" href="{{ route('store.client.tickets.create') }}">Opret ticket</a>
@@ -53,7 +53,7 @@
             </form>
             <p class="nxai-note">AI kan tage fejl. Samtalen gemmes ikke af Nodexa ved genindlæsning; AI-udbyderen kan have sin egen logning. Serverhandlinger kræver særskilt bekræftelse. Filfiltrering kan ikke garantere, at alle følsomme oplysninger fjernes.</p>
         </section>
-        <script src="{{ asset('js/nodexa-ai.js') }}?v=3" defer></script>
+        <script src="{{ asset('js/nodexa-ai.js') }}?v=4" defer></script>
     @endif
 </div>
 @endsection
