@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Link, RouteComponentProps } from 'react-router-dom';
 import { Formik, FormikHelpers } from 'formik';
 import { object, ref, string } from 'yup';
@@ -8,45 +8,29 @@ import { FormField } from '@/components/server/v3ui';
 import useFlash from '@/plugins/useFlash';
 import { useStoreState } from 'easy-peasy';
 import Reaptcha from 'reaptcha';
+import useInvisibleCaptcha from '@/plugins/useInvisibleCaptcha';
 
 const RegisterContainer = ({ history }: RouteComponentProps) => {
-    const captchaRef = useRef<Reaptcha>(null);
-    const [token, setToken] = useState('');
-
     const { clearFlashes, clearAndAddHttpError } = useFlash();
     const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
+    const { getToken, captchaProps } = useInvisibleCaptcha(recaptchaEnabled);
 
     useEffect(() => {
         clearFlashes();
     }, []);
 
-    const onSubmit = (values: RegisterData, { setSubmitting }: FormikHelpers<RegisterData>) => {
+    const onSubmit = async (values: RegisterData, { setSubmitting }: FormikHelpers<RegisterData>) => {
         clearFlashes();
 
-        // Registration uses the same invisible reCAPTCHA flow as login.
-        // When reCAPTCHA is enabled, request a token first and submit again
-        // once onVerify has stored the token.
-        if (recaptchaEnabled && !token) {
-            captchaRef.current!.execute().catch((error) => {
-                console.error(error);
-                setSubmitting(false);
-                clearAndAddHttpError({ error });
-            });
-
-            return;
+        try {
+            const recaptchaData = await getToken();
+            await register({ ...values, recaptchaData });
+            history.push('/auth/login');
+        } catch (error) {
+            console.error(error);
+            setSubmitting(false);
+            clearAndAddHttpError({ error });
         }
-
-        register({ ...values, recaptchaData: token })
-            .then(() => history.push('/auth/login'))
-            .catch((error) => {
-                console.error(error);
-
-                setToken('');
-                if (captchaRef.current) captchaRef.current.reset();
-
-                setSubmitting(false);
-                clearAndAddHttpError({ error });
-            });
     };
 
     return (
@@ -71,7 +55,7 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
                     .required('Gentag adgangskoden.'),
             })}
         >
-            {({ isSubmitting, setSubmitting, submitForm }) => (
+            {({ isSubmitting }) => (
                 <LoginFormContainer title={'Opret din konto'} subtitle={'Det tager under et minut.'}>
                     <AuthStack>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -121,21 +105,7 @@ const RegisterContainer = ({ history }: RouteComponentProps) => {
                         </AuthSubmit>
                     </AuthStack>
 
-                    {recaptchaEnabled && (
-                        <Reaptcha
-                            ref={captchaRef}
-                            size={'invisible'}
-                            sitekey={siteKey || '_invalid_key'}
-                            onVerify={(response) => {
-                                setToken(response);
-                                submitForm();
-                            }}
-                            onExpire={() => {
-                                setSubmitting(false);
-                                setToken('');
-                            }}
-                        />
-                    )}
+                    {recaptchaEnabled && <Reaptcha {...captchaProps} sitekey={siteKey || '_invalid_key'} />}
 
                     <AuthFooterRow>
                         <span>

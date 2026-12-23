@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import requestPasswordResetEmail from '@/api/auth/requestPasswordResetEmail';
 import { httpErrorToHuman } from '@/api/http';
 import LoginFormContainer, { AuthLink, AuthStack, AuthSubmit } from '@/components/auth/LoginFormContainer';
@@ -9,57 +9,39 @@ import { Formik, FormikHelpers } from 'formik';
 import { object, string } from 'yup';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
+import useInvisibleCaptcha from '@/plugins/useInvisibleCaptcha';
 
 interface Values {
     email: string;
 }
 
 export default () => {
-    const ref = useRef<Reaptcha>(null);
-    const [token, setToken] = useState('');
-
     const { clearFlashes, addFlash } = useFlash();
     const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
+    const { getToken, captchaProps } = useInvisibleCaptcha(recaptchaEnabled);
 
     useEffect(() => {
         clearFlashes();
     }, []);
 
-    const handleSubmission = ({ email }: Values, { setSubmitting, resetForm }: FormikHelpers<Values>) => {
+    const handleSubmission = async ({ email }: Values, { setSubmitting, resetForm }: FormikHelpers<Values>) => {
         clearFlashes();
 
-        // If there is no token in the state yet, request the token and then abort this submit request
-        // since it will be re-submitted when the recaptcha data is returned by the component.
-        if (recaptchaEnabled && !token) {
-            ref.current!.execute().catch((error) => {
-                console.error(error);
-
-                setSubmitting(false);
-                addFlash({ type: 'error', title: 'Fejl', message: httpErrorToHuman(error) });
+        try {
+            const token = await getToken();
+            await requestPasswordResetEmail(email, token);
+            resetForm();
+            addFlash({
+                type: 'success',
+                title: 'Tjek din e-mail',
+                message: 'Findes adressen hos os, har vi sendt et link til at vælge en ny adgangskode.',
             });
-
-            return;
+        } catch (error) {
+            console.error(error);
+            addFlash({ type: 'error', title: 'Fejl', message: httpErrorToHuman(error) });
+        } finally {
+            setSubmitting(false);
         }
-
-        requestPasswordResetEmail(email, token)
-            .then(() => {
-                resetForm();
-                addFlash({
-                    type: 'success',
-                    title: 'Tjek din e-mail',
-                    message: 'Findes adressen hos os, har vi sendt et link til at vælge en ny adgangskode.',
-                });
-            })
-            .catch((error) => {
-                console.error(error);
-                addFlash({ type: 'error', title: 'Fejl', message: httpErrorToHuman(error) });
-            })
-            .then(() => {
-                setToken('');
-                if (ref.current) ref.current.reset();
-
-                setSubmitting(false);
-            });
     };
 
     return (
@@ -70,7 +52,7 @@ export default () => {
                 email: string().email('Skriv en gyldig e-mailadresse.').required('Skriv din e-mailadresse.'),
             })}
         >
-            {({ isSubmitting, setSubmitting, submitForm }) => (
+            {({ isSubmitting }) => (
                 <LoginFormContainer
                     title={'Glemt adgangskode'}
                     subtitle={'Vi sender dig et link, så du kan vælge en ny adgangskode.'}
@@ -86,21 +68,7 @@ export default () => {
                         />
                         <AuthSubmit disabled={isSubmitting}>{isSubmitting ? 'Sender…' : 'Send link'}</AuthSubmit>
                     </AuthStack>
-                    {recaptchaEnabled && (
-                        <Reaptcha
-                            ref={ref}
-                            size={'invisible'}
-                            sitekey={siteKey || '_invalid_key'}
-                            onVerify={(response) => {
-                                setToken(response);
-                                submitForm();
-                            }}
-                            onExpire={() => {
-                                setSubmitting(false);
-                                setToken('');
-                            }}
-                        />
-                    )}
+                    {recaptchaEnabled && <Reaptcha {...captchaProps} sitekey={siteKey || '_invalid_key'} />}
                     <div style={{ marginTop: 20, textAlign: 'center' }}>
                         <AuthLink to={'/auth/login'}>← Tilbage til login</AuthLink>
                     </div>
