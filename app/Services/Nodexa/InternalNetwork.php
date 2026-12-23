@@ -101,4 +101,44 @@ final class InternalNetwork
 
         return $ip !== null ? $ip . ':' . $allocation->port : null;
     }
+
+    /** Allocations on a node bound straight to a public IP (these have no internal address). */
+    public static function publicAllocations(int $nodeId): \Illuminate\Support\Collection
+    {
+        return DB::table('allocations')->where('node_id', $nodeId)->get()
+            ->filter(fn ($a) => !in_array($a->ip, ['0.0.0.0', '::', ''], true) && !self::isPrivate((string) $a->ip))
+            ->values();
+    }
+
+    /**
+     * Move a node's public allocations to 0.0.0.0 and keep the public IP as the
+     * alias, so customers see the same address and also get 172.18.0.1:port
+     * as their internal address. A server uses it from its next start.
+     *
+     * @return array{changed: int, servers: list<string>}
+     */
+    public static function convertNode(int $nodeId): array
+    {
+        $public = self::publicAllocations($nodeId);
+        if ($public->isEmpty()) {
+            throw new \RuntimeException('Noden har ingen porte på en offentlig IP.');
+        }
+        $taken = DB::table('allocations')->where('node_id', $nodeId)->where('ip', '0.0.0.0')->pluck('port')->map(fn ($p) => (int) $p)->all();
+        $clash = $public->groupBy('port')->filter(fn ($g, $port) => $g->count() > 1 || in_array((int) $port, $taken, true))->keys()->sort()->values();
+        if ($clash->isNotEmpty()) {
+            throw new \RuntimeException('Disse porte findes på mere end én IP og kan ikke flyttes til 0.0.0.0: ' . $clash->take(15)->implode(', ') . ($clash->count() > 15 ? ' …' : '') . '. Slet eller flyt dem først.');
+        }
+        DB::transaction(function () use ($public) {
+            foreach ($public as $a) {
+                DB::table('allocations')->where('id', $a->id)->update([
+                    'ip' => '0.0.0.0',
+                    'ip_alias' => $a->ip_alias ?: $a->ip,
+                    'updated_at' => now(),
+                ]);
+            }
+        });
+        $servers = DB::table('servers')->whereIn('id', $public->pluck('server_id')->filter()->unique())->orderBy('name')->pluck('name')->all();
+
+        return ['changed' => $public->count(), 'servers' => $servers];
+    }
 }

@@ -1718,4 +1718,33 @@ class BillingTest extends TestCase
         $this->assertSame(['Backup af Survival SMP fejlede'], $sent);
         $this->assertSame('Backup fejlede', end($posts));
     }
+
+    public function test_node_ports_move_to_internal(): void
+    {
+        $net = \Pterodactyl\Services\Nodexa\InternalNetwork::class;
+        $row = fn (int $id, string $ip, int $port, ?int $server = null) => DB::table('allocations')->insert(['id' => $id, 'node_id' => 1, 'ip' => $ip, 'ip_alias' => null, 'port' => $port, 'server_id' => $server, 'created_at' => now(), 'updated_at' => now()]);
+        $row(11, '195.201.104.234', 2345, $this->serverId);
+        $row(12, '195.201.104.234', 25565);
+        $row(13, '195.201.104.235', 25565);
+        $row(14, '10.0.0.5', 30000);
+
+        try {
+            $net::convertNode(1);
+            $this->fail('Port 25565 on two IPs clashes');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('25565', $e->getMessage());
+        }
+        $this->assertSame('195.201.104.234', DB::table('allocations')->where('id', 11)->value('ip'), 'Nothing changes on a clash');
+
+        DB::table('allocations')->where('id', 13)->delete();
+        $result = $net::convertNode(1);
+        $this->assertSame(2, $result['changed']);
+        $this->assertSame(['Survival SMP'], $result['servers']);
+        $a = DB::table('allocations')->where('id', 11)->first();
+        $this->assertSame(['0.0.0.0', '195.201.104.234'], [$a->ip, $a->ip_alias]);
+        $this->assertSame('10.0.0.5', DB::table('allocations')->where('id', 14)->value('ip'), 'Private IPs stay');
+        $net::flush();
+        $this->assertSame('172.18.0.1:2345', $net::addressFor($a, 1));
+        $this->assertCount(0, $net::publicAllocations(1));
+    }
 }

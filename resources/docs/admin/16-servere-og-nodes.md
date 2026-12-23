@@ -33,3 +33,7 @@ Panelet finder adressen sådan:
 - Ellers vises ingen intern adresse.
 
 Under **Interne IP'er** kan du skjule de interne adresser for alle kunder eller for enkelte nodes. Siden viser, hvad kunderne ser for hver node.
+
+### Porte på en offentlig IP
+
+Er en nodes porte bundet direkte til en offentlig IP (fx 195.201.104.234), har serverne ingen intern adresse, og kunderne ser den offentlige adresse med "samme som offentlig". Under **Porte på en offentlig IP** flytter **Flyt til 0.0.0.0** alle nodens offentlige porte til 0.0.0.0 og gemmer den offentlige IP som alias. Kunder og spillere bruger samme adresse som før, og hver server får 172.18.0.1:port som intern adresse fra næste start. Findes samme port på flere offentlige IP'er, stopper den og viser hvilke.

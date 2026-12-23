@@ -27,6 +27,7 @@ class InternalNetworkController extends Controller
             'nodes' => $nodes->map(function ($node) use ($ips) {
                 $nodeIps = ($ips[$node->id] ?? collect())->pluck('ip')->unique()->values();
                 $node->ips = $nodeIps->all();
+                $node->public = InternalNetwork::publicAllocations((int) $node->id)->count();
                 $node->resolved = $nodeIps->map(fn ($ip) => InternalNetwork::ipFor($ip, (int) $node->id))->filter()->unique()->values()->all();
 
                 return $node;
@@ -47,6 +48,23 @@ class InternalNetworkController extends Controller
         }
         InternalNetwork::save($request->boolean('enabled'), $nodes);
         $this->alert->success('Gemt.')->flash();
+
+        return redirect()->route('admin.network');
+    }
+
+    public function convert(int $node): RedirectResponse
+    {
+        abort_unless(DB::table('nodes')->where('id', $node)->exists(), 404);
+        try {
+            $result = InternalNetwork::convertNode($node);
+            $this->alert->success(sprintf(
+                '%d porte er flyttet til 0.0.0.0, med den offentlige IP som alias. %s',
+                $result['changed'],
+                $result['servers'] ? 'Genstart disse servere, så de får en intern adresse: ' . implode(', ', array_slice($result['servers'], 0, 30)) . (count($result['servers']) > 30 ? ' …' : '') . '.' : ''
+            ))->flash();
+        } catch (\RuntimeException $e) {
+            $this->alert->danger($e->getMessage())->flash();
+        }
 
         return redirect()->route('admin.network');
     }
