@@ -72,11 +72,11 @@
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-info-circle"></i></span><div><h2>Om addonet</h2></div></div>
                     <div class="nx-st-card-body">
                         <dl class="nx-nv-facts" style="grid-template-columns:1fr">
-                            <div><dt>Spil</dt><dd>Minecraft</dd></div>
+                            <div><dt>Spil</dt><dd>{{ \Pterodactyl\Services\Nodexa\Addons\AddonRegistry::gameLabel($addon->name) }}</dd></div>
                             <div><dt>Kilde</dt><dd>{{ $meta['provider'] }}</dd></div>
                             <div><dt>Understøtter</dt><dd>{{ $meta['compatible_versions'] }}</dd></div>
                         </dl>
-                        @if(in_array($addon->name, ['minecraft-player-list', 'minecraft-server-chat'], true))
+                        @if(($meta['provider'] ?? '') === 'Nodexa / Wings' || str_starts_with((string) ($meta['download_url'] ?? ''), 'internal://'))
                             <div class="nx-st-alert nx-st-alert--info" style="margin:12px 0 0"><i class="fa fa-bolt"></i><p><strong>Intet plugin kræves.</strong> Bruger Wings og konsollen. Serverejeren skal have <code>control.console</code>.</p></div>
                         @endif
                     </div>
@@ -89,6 +89,21 @@
             <div class="nx-st-actions"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem</button></div>
         </div>
     </form>
+
+    @if($subdomains !== null && Auth::user()->root_admin)
+        <form method="POST" action="{{ route('admin.addons.subdomains', $addon->id) }}" class="nx-st-card" style="margin-top:16px">
+            @csrf
+            <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-cloud"></i></span><div><h2>Cloudflare</h2><p>Lav et API-token hos Cloudflare med rettigheden Zone → DNS → Edit for dine domæner. Tokenet gemmes krypteret.</p></div></div>
+            <div class="nx-st-card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+                <div><label for="sd-token">API-token</label><input id="sd-token" name="token" type="password" autocomplete="new-password" placeholder="{{ $subdomains['token'] !== '' ? 'Gemt · lad stå tom for at beholde' : '' }}"></div>
+                <div><label for="sd-max">Subdomæner pr. server</label><input id="sd-max" name="max" type="number" min="1" max="10" value="{{ $subdomains['max'] }}"></div>
+                <div style="grid-column:1/-1"><label for="sd-domains">Domæner kunderne kan vælge</label><input id="sd-domains" name="domains" value="{{ collect($subdomains['domains'])->pluck('domain')->implode(', ') }}" placeholder="nordicnode.org, play.nordicnode.org">
+                    <small>@foreach($subdomains['domains'] as $d){{ $d['domain'] }}: {{ $d['zone'] !== '' ? 'fundet hos Cloudflare' : 'ikke fundet' }}@if(!$loop->last) · @endif @endforeach</small></div>
+                <div style="grid-column:1/-1"><label for="sd-blocked">Blokerede navne</label><input id="sd-blocked" name="blocked" value="{{ implode(', ', $subdomains['blocked']) }}" placeholder="fx shop, nordic*"><small>Ud over de faste (www, panel, mail, api, status …). En stjerne betyder "starter med".</small></div>
+                <div style="grid-column:1/-1"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem og test</button></div>
+            </div>
+        </form>
+    @endif
 </div>
 @endsection
 

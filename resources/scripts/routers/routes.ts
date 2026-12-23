@@ -17,6 +17,15 @@ import PluginManagerContainer from '@/components/server/plugins/PluginManagerCon
 import ModManagerContainer from '@/components/server/mods/ModManagerContainer';
 import ServerChatContainer from '@/components/server/minecraft/ServerChatContainer';
 import PlayerListContainer from '@/components/server/minecraft/PlayerListContainer';
+import SubdomainContainer from '@/components/server/nodexa/SubdomainContainer';
+import VersionContainer from '@/components/server/nodexa/VersionContainer';
+import RestartContainer from '@/components/server/nodexa/RestartContainer';
+import FiveMResourceManagerContainer from '@/components/server/nodexa/FiveMResourceManagerContainer';
+import ServerCfgContainer from '@/components/server/nodexa/ServerCfgContainer';
+import PlayerToolsContainer from '@/components/server/nodexa/PlayerToolsContainer';
+import GeyserContainer from '@/components/server/nodexa/GeyserContainer';
+import WorldsContainer from '@/components/server/nodexa/WorldsContainer';
+import RustPluginsContainer from '@/components/server/nodexa/RustPluginsContainer';
 
 // Each of the router files is already code split out appropriately — so
 // all of the items above will only be loaded in when that router is loaded.
@@ -101,6 +110,60 @@ export default {
             permission: 'control.console',
             name: 'Player List',
             component: PlayerListContainer,
+        },
+        {
+            path: '/player-tools',
+            permission: 'control.console',
+            name: 'Spillerværktøjer',
+            component: PlayerToolsContainer,
+        },
+        {
+            path: '/worlds',
+            permission: 'file.*',
+            name: 'Verdener',
+            component: WorldsContainer,
+        },
+        {
+            path: '/geyser',
+            permission: 'file.*',
+            name: 'Geyser',
+            component: GeyserContainer,
+        },
+        {
+            path: '/rust-plugins',
+            permission: 'file.*',
+            name: 'Plugins',
+            component: RustPluginsContainer,
+        },
+        {
+            path: '/resource-manager',
+            permission: 'file.*',
+            name: 'Resource Manager',
+            component: FiveMResourceManagerContainer,
+        },
+        {
+            path: '/server-cfg',
+            permission: ['file.read-content', 'file.update'],
+            name: 'server.cfg',
+            component: ServerCfgContainer,
+        },
+        {
+            path: '/versions',
+            permission: 'file.*',
+            name: 'Versioner',
+            component: VersionContainer,
+        },
+        {
+            path: '/subdomain',
+            permission: 'allocation.*',
+            name: 'Subdomæne',
+            component: SubdomainContainer,
+        },
+        {
+            path: '/restarts',
+            permission: 'schedule.*',
+            name: 'Genstarter',
+            component: RestartContainer,
         },
         {
             path: '/files',

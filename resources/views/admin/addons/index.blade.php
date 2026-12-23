@@ -28,7 +28,7 @@
                 </div>
                 <h2>{{ $meta['title'] }}</h2>
                 <p>{{ $meta['description'] }}</p>
-                <div class="nx-ad-foot"><span><i class="fa fa-cube"></i> Minecraft</span><span class="nx-ad-go">Administrer <i class="fa fa-arrow-right"></i></span></div>
+                <div class="nx-ad-foot"><span><i class="fa fa-cube"></i> {{ \Pterodactyl\Services\Nodexa\Addons\AddonRegistry::gameLabel($name) }}</span><span class="nx-ad-go">Administrer <i class="fa fa-arrow-right"></i></span></div>
             </a>
         @endforeach
     </div>

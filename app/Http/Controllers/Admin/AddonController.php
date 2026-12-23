@@ -9,67 +9,12 @@ use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Models\Addon;
 use Pterodactyl\Models\Egg;
+use Pterodactyl\Services\Nodexa\Addons\AddonRegistry;
+use Pterodactyl\Services\Nodexa\Addons\SubdomainService;
 
 class AddonController extends Controller
 {
-    private const DEFINITIONS = [
-        'minecraft-plugin-manager' => [
-            'title' => 'Minecraft Plugin Manager',
-            'category' => 'Plugin Manager',
-            'description' => 'Installer og administrer Minecraft plugins direkte fra Modrinth.',
-            'version' => '1.0',
-            'compatible_versions' => 'Paper, Purpur, Spigot, Folia, Bukkit',
-            'download_url' => 'https://modrinth.com',
-            'install_path' => '/plugins/',
-            'provider' => 'Modrinth',
-            'icon' => 'fa-puzzle-piece',
-            'color' => '#9b7cff',
-            'background' => 'rgba(124,58,237,.16)',
-            'tab' => 'Plugins',
-        ],
-        'minecraft-mod-manager' => [
-            'title' => 'Minecraft Mod Manager',
-            'category' => 'Mod Manager',
-            'description' => 'Mods fra Modrinth med automatisk Forge, NeoForge, Fabric og Quilt filtrering.',
-            'version' => '1.0',
-            'compatible_versions' => 'Forge, NeoForge, Fabric, Quilt',
-            'download_url' => 'https://modrinth.com',
-            'install_path' => '/mods/',
-            'provider' => 'Modrinth',
-            'icon' => 'fa-cubes',
-            'color' => '#22d3ee',
-            'background' => 'rgba(6,182,212,.14)',
-            'tab' => 'Mods',
-        ],
-        'minecraft-player-list' => [
-            'title' => 'Minecraft Player List',
-            'category' => 'Player List',
-            'description' => 'Vis online spillere, player count og max slots live direkte fra Minecraft-serveren.',
-            'version' => '1.0',
-            'compatible_versions' => 'Java Edition & Bedrock console-compatible servers',
-            'download_url' => 'internal://nodexa/wings',
-            'install_path' => '/',
-            'provider' => 'Nodexa / Wings',
-            'icon' => 'fa-users',
-            'color' => '#34d399',
-            'background' => 'rgba(16,185,129,.14)',
-            'tab' => 'Player List',
-        ],
-        'minecraft-server-chat' => [
-            'title' => 'MC Server Chat',
-            'category' => 'Server Chat',
-            'description' => 'Live Minecraft-chat i Nodexa med join/leave events og mulighed for at sende beskeder til spillerne.',
-            'version' => '1.0',
-            'compatible_versions' => 'Java Edition & console-compatible Minecraft servers',
-            'download_url' => 'internal://nodexa/wings',
-            'install_path' => '/',
-            'provider' => 'Nodexa / Wings',
-            'icon' => 'fa-comments',
-            'color' => '#60a5fa',
-            'background' => 'rgba(59,130,246,.14)',
-            'tab' => 'Server Chat',
-        ],
-    ];
+    private const DEFINITIONS = AddonRegistry::DEFINITIONS;
 
     public function __construct(private AlertsMessageBag $alert)
     {
@@ -79,42 +24,8 @@ class AddonController extends Controller
     {
         $eggs = Egg::query()->with('nest')->orderBy('name')->get();
 
-        $minecraftEggIds = $eggs
-            ->filter(function (Egg $egg) {
-                $haystack = strtolower(trim((string) optional($egg->nest)->name . ' ' . $egg->name));
-
-                foreach (['minecraft', 'paper', 'purpur', 'spigot', 'bukkit', 'folia', 'fabric', 'forge', 'neoforge', 'quilt', 'bedrock'] as $keyword) {
-                    if (str_contains($haystack, $keyword)) {
-                        return true;
-                    }
-                }
-
-                return false;
-            })
-            ->pluck('id')
-            ->implode(',');
-
-        $addons = collect(self::DEFINITIONS)->map(function (array $definition, string $name) use ($minecraftEggIds) {
-            $utilityAddon = in_array($name, ['minecraft-player-list', 'minecraft-server-chat'], true);
-
-            return Addon::query()->firstOrCreate(
-                ['name' => $name],
-                [
-                    'game' => 'Minecraft',
-                    'category' => $definition['category'],
-                    'description' => $definition['description'],
-                    'version' => $definition['version'],
-                    'compatible_versions' => $definition['compatible_versions'],
-                    'download_url' => $definition['download_url'],
-                    'install_path' => $definition['install_path'],
-                    'egg_ids' => $utilityAddon ? ($minecraftEggIds ?: null) : null,
-                    'enabled' => true,
-                ]
-            );
-        });
-
         return view('admin.addons.index', [
-            'addons' => $addons,
+            'addons' => AddonRegistry::all($eggs),
             'definitions' => self::DEFINITIONS,
             'eggs' => $eggs,
         ]);
@@ -129,6 +40,7 @@ class AddonController extends Controller
             'addon' => $addon,
             'meta' => $meta,
             'eggs' => Egg::query()->with('nest')->get()->sortBy('name')->values(),
+            'subdomains' => $addon->name === 'subdomains' ? app(SubdomainService::class)->settings() : null,
         ]);
     }
 
@@ -148,6 +60,30 @@ class AddonController extends Controller
         ]);
 
         $this->alert->success($meta['title'] . ' er opdateret.')->flash();
+
+        return redirect()->route('admin.addons.show', $addon);
+    }
+
+    /** Cloudflare settings for the Subdomæner addon. Owner only: holds the API token. */
+    public function subdomains(Request $request, Addon $addon, SubdomainService $service): RedirectResponse
+    {
+        abort_unless($request->user()?->root_admin && $addon->name === 'subdomains', 403);
+        $data = $request->validate([
+            'token' => 'nullable|string|max:200',
+            'domains' => 'nullable|string|max:2000',
+            'max' => 'required|integer|min:1|max:10',
+            'blocked' => 'nullable|string|max:2000',
+        ]);
+        $split = fn ($v) => array_values(array_filter(array_map('trim', preg_split('/[\s,]+/', (string) $v) ?: [])));
+        try {
+            $service->save((string) ($data['token'] ?? ''), $split($data['domains'] ?? ''), (int) $data['max'], $split($data['blocked'] ?? ''));
+            $error = $service->test();
+            $error === null
+                ? $this->alert->success('Gemt. Forbindelsen til Cloudflare virker.')->flash()
+                : $this->alert->danger('Gemt, men: ' . $error)->flash();
+        } catch (\RuntimeException $e) {
+            $this->alert->danger($e->getMessage())->flash();
+        }
 
         return redirect()->route('admin.addons.show', $addon);
     }

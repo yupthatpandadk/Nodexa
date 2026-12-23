@@ -1215,4 +1215,166 @@ class BillingTest extends TestCase
         }
         $net::save(true, []);
     }
+
+    /** A nest and egg for addon tests; returns the egg id. */
+    private function addonEgg(string $nest, string $egg): int
+    {
+        $nestId = DB::table('nests')->insertGetId(['uuid' => (string) Str::uuid(), 'author' => 'x@example.com', 'name' => $nest, 'created_at' => now(), 'updated_at' => now()]);
+
+        return DB::table('eggs')->insertGetId(['uuid' => (string) Str::uuid(), 'nest_id' => $nestId, 'author' => 'x@example.com', 'name' => $egg, 'docker_images' => '{}', 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_addons_start_on_for_their_games(): void
+    {
+        $paper = $this->addonEgg('Minecraft', 'Paper');
+        $rust = $this->addonEgg('Rust', 'Rust');
+        $fivem = $this->addonEgg('FiveM', 'FXServer');
+        $velocity = $this->addonEgg('Minecraft Proxies', 'Velocity');
+        $rows = \Pterodactyl\Services\Nodexa\Addons\AddonRegistry::all();
+        $eggs = fn (string $key) => array_map('intval', array_filter(explode(',', (string) $rows[$key]->egg_ids)));
+
+        $this->assertContains($paper, $eggs('minecraft-geyser'));
+        $this->assertNotContains($velocity, $eggs('minecraft-worlds'), 'A proxy has no worlds');
+        $this->assertSame([$rust], $eggs('rust-plugin-manager'));
+        $this->assertSame([$fivem], $eggs('fivem-resource-manager'));
+        $this->assertEqualsCanonicalizing([$paper, $rust], array_values(array_intersect($eggs('version-switcher'), [$paper, $rust, $fivem, $velocity])));
+        $this->assertContains($fivem, $eggs('subdomains'));
+        $this->assertContains($fivem, $eggs('scheduled-restarts'));
+        $this->assertEmpty($eggs('minecraft-plugin-manager'), 'Existing addons keep needing a choice');
+
+        DB::table('servers')->where('id', $this->serverId)->update(['egg_id' => $rust]);
+        $flags = \Pterodactyl\Services\Nodexa\Addons\AddonRegistry::enabledFor(\Pterodactyl\Models\Server::find($this->serverId));
+        $this->assertTrue($flags['rust-plugin-manager']);
+        $this->assertFalse($flags['minecraft-geyser']);
+        $rows['rust-plugin-manager']->update(['enabled' => false]);
+        $this->assertFalse(\Pterodactyl\Services\Nodexa\Addons\AddonRegistry::enabledFor(\Pterodactyl\Models\Server::find($this->serverId))['rust-plugin-manager']);
+    }
+
+    public function test_subdomains_create_cloudflare_records_and_clean_up(): void
+    {
+        $paper = $this->addonEgg('Minecraft', 'Paper');
+        DB::table('servers')->where('id', $this->serverId)->update(['egg_id' => $paper]);
+        DB::table('allocations')->insert(['id' => 1, 'node_id' => 1, 'ip' => '0.0.0.0', 'ip_alias' => '185.10.20.30', 'port' => 25565, 'server_id' => $this->serverId, 'created_at' => now(), 'updated_at' => now()]);
+        $calls = [];
+        $taken = ['lobby.nordicnode.org'];
+        \Illuminate\Support\Facades\Http::fake(function (\Illuminate\Http\Client\Request $r) use (&$calls, $taken) {
+            $path = substr(parse_url($r->url(), PHP_URL_PATH), strlen('/client/v4'));
+            parse_str((string) parse_url($r->url(), PHP_URL_QUERY), $q);
+            $calls[] = [$r->method(), $path, $r->data()];
+            $ok = fn ($result) => \Illuminate\Support\Facades\Http::response(['success' => true, 'result' => $result]);
+            return match (true) {
+                $path === '/user/tokens/verify' => $ok(['status' => 'active']),
+                $path === '/zones' => $ok(($q['name'] ?? '') === 'nordicnode.org' ? [['id' => 'zone1']] : []),
+                $r->method() === 'GET' && $path === '/zones/zone1/dns_records' => $ok(in_array($q['name'] ?? '', $taken, true) ? [['id' => 'x']] : []),
+                $r->method() === 'POST' => $ok(['id' => 'rec' . count($calls)]),
+                $r->method() === 'DELETE' => $ok(['id' => basename($path)]),
+                default => \Illuminate\Support\Facades\Http::response(['success' => false, 'errors' => [['code' => 1, 'message' => 'nope']]], 400),
+            };
+        });
+        $service = app(\Pterodactyl\Services\Nodexa\Addons\SubdomainService::class);
+        $server = fn () => \Pterodactyl\Models\Server::find($this->serverId);
+        $this->assertFalse($service->configured());
+
+        $service->save('cf-token', ['NordicNode.org'], 1, ['shop', 'nordic*']);
+        $this->assertTrue($service->configured());
+        $this->assertNull($service->test());
+        $this->assertNotSame('cf-token', json_decode(DB::table('settings')->where('key', 'nodexa:addon:subdomains')->value('value'), true)['token']);
+
+        foreach (['www', 'shop', 'nordicmc', 'Bad_Name', '-x', 'lobby'] as $bad) {
+            try {
+                $service->create($server(), $bad, 'nordicnode.org');
+                $this->fail($bad . ' should be refused');
+            } catch (RuntimeException) {
+            }
+        }
+        $row = $service->create($server(), 'Survival', 'nordicnode.org');
+        $this->assertSame('survival', $row->name);
+        $posts = collect($calls)->where(0, 'POST')->values();
+        $this->assertSame(['A', 'survival.nordicnode.org', '185.10.20.30', false], [$posts[0][2]['type'], $posts[0][2]['name'], $posts[0][2]['content'], $posts[0][2]['proxied']]);
+        $this->assertSame(['SRV', '_minecraft._tcp.survival.nordicnode.org', 25565, 'survival.nordicnode.org'], [$posts[1][2]['type'], $posts[1][2]['name'], $posts[1][2]['data']['port'], $posts[1][2]['data']['target']]);
+        $overview = $service->overview($server());
+        $this->assertSame('survival.nordicnode.org', $overview['subdomains'][0]['address']);
+        $this->assertTrue($overview['subdomains'][0]['srv']);
+
+        try {
+            $service->create($server(), 'creative', 'nordicnode.org');
+            $this->fail('Only one per server');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('allerede 1', $e->getMessage());
+        }
+
+        $service->delete($server(), (int) $row->id);
+        $this->assertSame(2, collect($calls)->where(0, 'DELETE')->count());
+        $this->assertSame(0, DB::table('nodexa_subdomains')->count());
+    }
+
+    public function test_fivem_server_cfg_settings_and_ensure_lines(): void
+    {
+        $fivem = \Pterodactyl\Services\Nodexa\Addons\FiveMService::class;
+        $cfg = "endpoint_add_tcp \"0.0.0.0:30120\"\nsv_hostname \"Gammel\"\nset onesync off\n# ensure gammel\nensure chat\nensure chat\nsv_maxclients 32\n";
+        $values = $fivem::parseSettings($cfg);
+        $this->assertSame(['Gammel', 'off', '32', null], [$values['sv_hostname'], $values['onesync'], $values['sv_maxclients'], $values['sv_licenseKey']]);
+
+        $cfg = $fivem::setSetting($cfg, 'sv_hostname', 'NordicRP', 'set');
+        $cfg = $fivem::setSetting($cfg, 'sv_licenseKey', 'cfxk_abc', 'set');
+        $cfg = $fivem::setSetting($cfg, 'onesync', 'on', 'set');
+        $cfg = $fivem::setSetting($cfg, 'tags', 'roleplay, danish', 'sets');
+        $cfg = $fivem::setSetting($cfg, 'sv_maxclients', '', 'set');
+        $values = $fivem::parseSettings($cfg);
+        $this->assertSame(['NordicRP', 'cfxk_abc', 'on', 'roleplay, danish', null], [$values['sv_hostname'], $values['sv_licenseKey'], $values['onesync'], $values['tags'], $values['sv_maxclients']]);
+        $this->assertStringContainsString("set onesync on\n", $cfg);
+        $this->assertStringContainsString('sets tags "roleplay, danish"', $cfg);
+
+        $this->assertSame(['gammel' => false, 'chat' => true], $fivem::ensures($cfg));
+        $cfg = $fivem::toggleEnsure($cfg, 'gammel', true);
+        $cfg = $fivem::toggleEnsure($cfg, 'chat', false);
+        $cfg = $fivem::toggleEnsure($cfg, 'ny-ressource', true);
+        $this->assertSame(['gammel' => true, 'chat' => false, 'ny-ressource' => true], $fivem::ensures($cfg));
+        $this->assertSame(1, substr_count($cfg, "\nensure gammel"));
+
+        $this->assertSame('overextended/ox_lib', $fivem::repo('https://github.com/overextended/ox_lib/releases'));
+        $this->assertSame('a/b', $fivem::repo('a/b'));
+        $this->expectException(RuntimeException::class);
+        $fivem::repo('https://evil.example.com/a/b');
+    }
+
+    public function test_daily_restart_schedule_with_warnings(): void
+    {
+        config()->set('app.timezone', 'UTC');
+        $service = app(\Pterodactyl\Services\Nodexa\Addons\RestartScheduleService::class);
+        $server = \Pterodactyl\Models\Server::find($this->serverId);
+        $this->assertNull($service->get($server));
+
+        $result = $service->save($server, '05:00', [1, 15, 5, 7], 'say', 'Genstart om {minutter} min!');
+        $this->assertSame('05:00', $result['time']);
+        $this->assertSame([15, 5, 1], $result['warnings']);
+        $schedule = \Pterodactyl\Models\Schedule::query()->where('server_id', $server->id)->first();
+        // 05:00 Danish summer time (test date is in April) = 03:00 UTC, minus 15 min of warnings.
+        $this->assertSame(['2', '45'], [(string) $schedule->cron_hour, (string) $schedule->cron_minute]);
+        $tasks = $schedule->tasks()->orderBy('sequence_id')->get();
+        $this->assertSame(['say Genstart om 15 min!', 'say Genstart om 5 min!', 'say Genstart om 1 min!', 'restart'], $tasks->pluck('payload')->all());
+        $this->assertSame([0, 600, 240, 60], $tasks->pluck('time_offset')->all());
+        $this->assertTrue($tasks->every(fn ($t) => $t->time_offset <= 900));
+
+        // Saving again replaces it; a bad time or command is refused.
+        $service->save($server, '23:30', [], 'say', '');
+        $this->assertSame(1, \Pterodactyl\Models\Schedule::query()->where('server_id', $server->id)->count());
+        $this->assertSame(['restart'], \Pterodactyl\Models\Schedule::query()->where('server_id', $server->id)->first()->tasks->pluck('payload')->all());
+        foreach ([['25:00', 'say'], ['05:00', 'say; stop']] as [$time, $command]) {
+            try {
+                $service->save($server, $time, [], $command, '');
+                $this->fail('Refused: ' . $time . ' ' . $command);
+            } catch (RuntimeException) {
+            }
+        }
+
+        // After summer time ends the hour is moved back one.
+        Carbon::setTestNow(Carbon::parse('2027-11-10 12:00:00'));
+        \Carbon\CarbonImmutable::setTestNow(\Carbon\CarbonImmutable::parse('2027-11-10 12:00:00'));
+        $this->assertSame(1, $service->realign());
+        $this->assertSame('22', (string) \Pterodactyl\Models\Schedule::query()->where('server_id', $server->id)->first()->cron_hour);
+        \Carbon\CarbonImmutable::setTestNow();
+        $service->delete($server);
+        $this->assertNull($service->get($server));
+    }
 }

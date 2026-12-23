@@ -1,6 +1,24 @@
 {
-  "latest": "1.70.1",
+  "latest": "1.71.0",
   "releases": [
+    {
+      "version": "1.71.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "9 nye addons",
+      "changes": [
+        "Subdomæner: kunden vælger fx survival.nordicnode.org, og panelet laver DNS-posterne hos Cloudflare, med SRV til Minecraft.",
+        "Versioner: skift Minecraft mellem Paper, Purpur, Fabric og Vanilla og vælg version, eller Rust mellem Vanilla, Oxide og Carbon. Verdenen beholdes.",
+        "Planlagte genstarter: genstart hver dag på et fast tidspunkt med nedtælling i spillets chat.",
+        "FiveM Resource Manager: installer og opdater resources fra GitHub, slå dem til og fra i server.cfg, og se når en er forældet.",
+        "server.cfg-editor til FiveM med licensnøgle, pladser, OneSync, navn og tags, og tjek for typiske fejl.",
+        "Spillerværktøjer til Minecraft: whitelist, operatører og bans med knapper.",
+        "Geyser + Floodgate med ét klik, så Bedrock-spillere kan spille på Java-servere.",
+        "Verdener: vælg aktiv verden, nulstil Nether og End, hent eller slet verdener.",
+        "Rust Plugin Manager: søg og installer plugins fra uMod.",
+        "Nye addons er slået til for de spil, de passer til. Addon Manager viser spillet på hvert addon."
+      ]
+    },
     {
       "version": "1.70.1",
       "date": "2026-12-23",

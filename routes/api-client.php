@@ -157,6 +157,31 @@ Route::group([
         Route::put('/variable', [Client\Servers\StartupController::class, 'update']);
     });
 
+    // Addon Manager addons (Subdomæner, Versioner, Genstarter, FiveM, Rust, Geyser).
+    Route::group(['prefix' => '/nodexa', 'middleware' => 'throttle:60,1'], function () {
+        Route::get('/subdomains', [Client\Servers\NodexaAddonController::class, 'subdomains']);
+        Route::post('/subdomains', [Client\Servers\NodexaAddonController::class, 'createSubdomain'])->middleware('throttle:10,1');
+        Route::delete('/subdomains/{subdomain}', [Client\Servers\NodexaAddonController::class, 'deleteSubdomain'])->whereNumber('subdomain');
+        Route::get('/versions', [Client\Servers\NodexaAddonController::class, 'versions']);
+        Route::post('/versions', [Client\Servers\NodexaAddonController::class, 'installVersion'])->middleware('throttle:6,1');
+        Route::get('/restart', [Client\Servers\NodexaAddonController::class, 'restart']);
+        Route::put('/restart', [Client\Servers\NodexaAddonController::class, 'saveRestart']);
+        Route::delete('/restart', [Client\Servers\NodexaAddonController::class, 'deleteRestart']);
+        Route::get('/fivem/resources', [Client\Servers\NodexaAddonController::class, 'fivemResources']);
+        Route::get('/fivem/release', [Client\Servers\NodexaAddonController::class, 'fivemRelease']);
+        Route::post('/fivem/resources', [Client\Servers\NodexaAddonController::class, 'fivemInstall'])->middleware('throttle:10,1');
+        Route::post('/fivem/resources/toggle', [Client\Servers\NodexaAddonController::class, 'fivemToggle']);
+        Route::post('/fivem/resources/remove', [Client\Servers\NodexaAddonController::class, 'fivemRemove']);
+        Route::get('/fivem/config', [Client\Servers\NodexaAddonController::class, 'fivemConfig']);
+        Route::put('/fivem/config', [Client\Servers\NodexaAddonController::class, 'saveFivemConfig']);
+        Route::get('/rust/plugins', [Client\Servers\NodexaAddonController::class, 'rustPlugins']);
+        Route::post('/rust/plugins', [Client\Servers\NodexaAddonController::class, 'installRustPlugin'])->middleware('throttle:20,1');
+        Route::post('/rust/plugins/remove', [Client\Servers\NodexaAddonController::class, 'removeRustPlugin']);
+        Route::get('/geyser', [Client\Servers\NodexaAddonController::class, 'geyser']);
+        Route::post('/geyser', [Client\Servers\NodexaAddonController::class, 'installGeyser'])->middleware('throttle:6,1');
+        Route::post('/geyser/configure', [Client\Servers\NodexaAddonController::class, 'configureGeyser']);
+    });
+
     Route::group(['prefix' => '/settings'], function () {
         Route::get('/minecraft-eggs', [Client\Servers\MinecraftEggController::class, 'index']);
         Route::post('/minecraft-egg', [Client\Servers\MinecraftEggController::class, 'update'])

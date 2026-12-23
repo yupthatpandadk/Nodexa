@@ -15,6 +15,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
     faArchive,
     faArrowLeft,
+    faCodeBranch,
+    faGlobe,
+    faMap,
+    faMobileAlt,
+    faPlug,
+    faRedo,
+    faSlidersH,
+    faUserPlus,
     faBoxes,
     faClock,
     faCog,
@@ -59,6 +67,15 @@ const sectionIcons: Record<string, IconDefinition> = {
     '/activity': faList,
     '/resources': faBoxes,
     '/txadmin': faShieldAlt,
+    '/player-tools': faUserPlus,
+    '/worlds': faMap,
+    '/geyser': faMobileAlt,
+    '/rust-plugins': faPlug,
+    '/resource-manager': faBoxes,
+    '/server-cfg': faSlidersH,
+    '/versions': faCodeBranch,
+    '/subdomain': faGlobe,
+    '/restarts': faRedo,
 };
 
 const sectionLabels: Record<string, string> = {
@@ -78,6 +95,28 @@ const sectionLabels: Record<string, string> = {
     '/activity': 'Aktivitet',
     '/resources': 'Resources',
     '/txadmin': 'txAdmin',
+    '/player-tools': 'Spillerværktøjer',
+    '/worlds': 'Verdener',
+    '/geyser': 'Geyser',
+    '/rust-plugins': 'Plugins',
+    '/resource-manager': 'Resource Manager',
+    '/server-cfg': 'server.cfg',
+    '/versions': 'Versioner',
+    '/subdomain': 'Subdomæne',
+    '/restarts': 'Genstarter',
+};
+
+// Addon Manager addons: route => addon key. The panel API says which are on.
+const addonRoutes: Record<string, string> = {
+    '/player-tools': 'minecraft-player-tools',
+    '/worlds': 'minecraft-worlds',
+    '/geyser': 'minecraft-geyser',
+    '/rust-plugins': 'rust-plugin-manager',
+    '/resource-manager': 'fivem-resource-manager',
+    '/server-cfg': 'fivem-server-cfg',
+    '/versions': 'version-switcher',
+    '/subdomain': 'subdomains',
+    '/restarts': 'scheduled-restarts',
 };
 
 export default () => {
@@ -99,6 +138,7 @@ export default () => {
     const modManagerEnabled = ServerContext.useStoreState((state) => state.server.data?.modManagerEnabled ?? false);
     const serverChatEnabled = ServerContext.useStoreState((state) => state.server.data?.serverChatEnabled ?? false);
     const playerListEnabled = ServerContext.useStoreState((state) => state.server.data?.playerListEnabled ?? false);
+    const addonFlags = ServerContext.useStoreState((state) => state.server.data?.addons ?? {});
     const getServer = ServerContext.useStoreActions((actions) => actions.server.getServer);
     const clearServerState = ServerContext.useStoreActions((actions) => actions.clearServerState);
 
@@ -154,7 +194,7 @@ export default () => {
             case '/players':
                 return playerListEnabled;
             default:
-                return true;
+                return addonRoutes[path] ? !!addonFlags[addonRoutes[path]] : true;
         }
     };
 
