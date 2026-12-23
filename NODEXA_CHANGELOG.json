@@ -1,6 +1,16 @@
 {
-  "latest": "1.69.0",
+  "latest": "1.69.1",
   "releases": [
+    {
+      "version": "1.69.1",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Admin-design opdateres med det samme",
+      "changes": [
+        "Rettet: browseren brugte gammel CSS og JavaScript i admin efter en opdatering, så fx de nye menugrupper så forkerte ud.",
+        "Admin-filer får nu versionen i adressen, så de hentes igen efter hver opdatering."
+      ]
+    },
     {
       "version": "1.69.0",
       "date": "2026-12-23",
