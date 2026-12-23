@@ -1,6 +1,16 @@
 {
-  "latest": "1.74.4",
+  "latest": "1.74.5",
   "releases": [
+    {
+      "version": "1.74.5",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Intern adresse på konsolsiden",
+      "changes": [
+        "Konsolsiden viser nu serverens interne adresse (IP og port) ved siden af den offentlige adresse. Tryk for at kopiere.",
+        "Den vises ikke, hvis interne IP'er er skjult for kunder under Interne IP'er."
+      ]
+    },
     {
       "version": "1.74.4",
       "date": "2026-12-23",
