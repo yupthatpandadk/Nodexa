@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import Spinner from '@/components/elements/Spinner';
 import useFlash from '@/plugins/useFlash';
 import Can from '@/components/elements/Can';
+import { AutoBackupCard } from '@/components/server/nodexa/AutoBackupContainer';
 import CreateBackupButton from '@/components/server/backups/CreateBackupButton';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import BackupRow from '@/components/server/backups/BackupRow';
@@ -17,6 +18,7 @@ const BackupContainer = () => {
     const { page, setPage } = useContext(ServerBackupContext);
     const { clearFlashes, clearAndAddHttpError } = useFlash();
     const { data: backups, error, isValidating, mutate } = getServerBackups();
+    const dailyBackups = ServerContext.useStoreState((state) => !!state.server.data?.addons?.['daily-backups']);
     const pending = !!backups?.items.some((b) => b.completedAt === null);
 
     // The node also sends a websocket event when a backup is done, but that can be
@@ -89,6 +91,11 @@ const BackupContainer = () => {
                         )
                     }
                 </Pagination>
+                {dailyBackups && backupLimit > 0 && (
+                    <Can action={'schedule.read'}>
+                        <AutoBackupCard />
+                    </Can>
+                )}
             </Page>
         </ServerContentBlock>
     );

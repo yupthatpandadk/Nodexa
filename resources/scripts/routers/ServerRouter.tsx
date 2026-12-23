@@ -1,5 +1,6 @@
 import TransferListener from '@/components/server/TransferListener';
 import React, { useEffect, useState } from 'react';
+import styled from 'styled-components/macro';
 import { Route, Switch, useRouteMatch } from 'react-router-dom';
 import TransitionRouter from '@/TransitionRouter';
 import WebsocketHandler from '@/components/server/WebsocketHandler';
@@ -18,6 +19,8 @@ import {
     faCodeBranch,
     faGlobe,
     faMap,
+    faChevronDown,
+    faChevronRight,
     faBoxOpen,
     faShoppingBag,
     faBell,
@@ -158,6 +161,49 @@ const addonRoutes: Record<string, string> = {
     '/auto-backups': 'daily-backups',
 };
 
+const TOOL_PATHS = [
+    '/player-tools',
+    '/worlds',
+    '/geyser',
+    '/modpacks',
+    '/plugins',
+    '/mods',
+    '/rust-plugins',
+    '/alerts',
+    '/properties',
+    '/map-voice',
+    '/restarts',
+    '/wipes',
+    '/scripts',
+    '/fivem-database',
+    '/artifacts',
+    '/resource-manager',
+    '/server-cfg',
+];
+
+const SideGroupToggle = styled.button`
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 6px;
+    padding: 10px 12px 6px;
+    background: none;
+    border: 0;
+    color: #71717a;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    cursor: pointer;
+    &:hover {
+        color: #d4d4d8;
+    }
+    svg {
+        width: 10px !important;
+    }
+`;
+
 export default () => {
     const match = useRouteMatch<{ id: string }>();
     const location = useLocation();
@@ -267,6 +313,43 @@ export default () => {
                 : location.pathname.startsWith(to(route.path, true))
         );
 
+    const navLink = (route: typeof visibleRoutes[number]) => {
+        const link = (
+            <SideNavLink key={route.path} to={to(route.path, true)} exact={route.exact}>
+                <FontAwesomeIcon icon={sectionIcons[route.path] || faTerminal} fixedWidth />
+                {serverRouteName(route.path, route.name)}
+            </SideNavLink>
+        );
+
+        return route.permission ? (
+            <Can key={route.path} action={route.permission} matchAny>
+                {link}
+            </Can>
+        ) : (
+            link
+        );
+    };
+    // Addon tools live in one folding group, so the menu stays short.
+    const toolRoutes = visibleRoutes.filter((route) => TOOL_PATHS.includes(route.path));
+    const mainRoutes = visibleRoutes.filter((route) => !TOOL_PATHS.includes(route.path));
+    const inTools = !!currentRoute && TOOL_PATHS.includes(currentRoute.path);
+    const [toolsPref, setToolsPref] = useState<boolean>(() => {
+        try {
+            return window.localStorage.getItem('nx-server-tools') === '1';
+        } catch {
+            return false;
+        }
+    });
+    const toolsOpen = toolsPref || inTools;
+    const setToolsOpen = (open: boolean) => {
+        setToolsPref(open);
+        try {
+            window.localStorage.setItem('nx-server-tools', open ? '1' : '0');
+        } catch {
+            // ignore
+        }
+    };
+
     const sidebar = (
         <>
             {rootAdmin ? (
@@ -284,22 +367,20 @@ export default () => {
                 <>
                     <ServerSideCard />
                     <SideHeading>Server</SideHeading>
-                    {visibleRoutes.map((route) => {
-                        const link = (
-                            <SideNavLink key={route.path} to={to(route.path, true)} exact={route.exact}>
-                                <FontAwesomeIcon icon={sectionIcons[route.path] || faTerminal} fixedWidth />
-                                {serverRouteName(route.path, route.name)}
-                            </SideNavLink>
-                        );
-
-                        return route.permission ? (
-                            <Can key={route.path} action={route.permission} matchAny>
-                                {link}
-                            </Can>
-                        ) : (
-                            link
-                        );
-                    })}
+                    {mainRoutes.map(navLink)}
+                    {toolRoutes.length > 0 && (
+                        <>
+                            <SideGroupToggle
+                                type={'button'}
+                                aria-expanded={toolsOpen}
+                                onClick={() => setToolsOpen(!toolsOpen)}
+                            >
+                                <span>Værktøjer</span>
+                                <FontAwesomeIcon icon={toolsOpen ? faChevronDown : faChevronRight} fixedWidth />
+                            </SideGroupToggle>
+                            {toolsOpen && <div style={{ paddingLeft: 8 }}>{toolRoutes.map(navLink)}</div>}
+                        </>
+                    )}
                     <SideAnchor href={`/client/ai?server=${encodeURIComponent(uuid)}`}>
                         <FontAwesomeIcon icon={faComments} fixedWidth />
                         Nodexa AI

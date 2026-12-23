@@ -1,5 +1,6 @@
-import React, { memo } from 'react';
+import React, { memo, useState } from 'react';
 import { ServerContext } from '@/state/server';
+import { LogShareButton } from '@/components/server/nodexa/LogShareButton';
 import Can from '@/components/elements/Can';
 import ServerContentBlock from '@/components/elements/ServerContentBlock';
 import isEqual from 'react-fast-compare';
@@ -105,6 +106,8 @@ const ServerConsoleContainer = () => {
     const playerListEnabled = ServerContext.useStoreState((state) => state.server.data!.playerListEnabled);
     const isFiveM = ServerContext.useStoreState((state) => state.server.data!.isFiveMServer);
     const connected = ServerContext.useStoreState((state) => state.socket.connected);
+    const logShareEnabled = ServerContext.useStoreState((state) => !!state.server.data?.addons?.['log-share']);
+    const [logResult, setLogResult] = useState<React.ReactNode>(null);
 
     const statusLabel =
         status === 'running'
@@ -166,8 +169,16 @@ const ServerConsoleContainer = () => {
                                 {connected ? 'Live' : 'Forbinder'}
                             </Pill>
                         </div>
-                        <small>Realtidsoutput fra serveren</small>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                            <small>Realtidsoutput fra serveren</small>
+                            {logShareEnabled && (
+                                <Can action={'file.read-content'}>
+                                    <LogShareButton onResult={setLogResult} />
+                                </Can>
+                            )}
+                        </div>
                     </CardHead>
+                    {logResult && <div style={{ padding: '12px 16px 0' }}>{logResult}</div>}
                     <Spinner.Suspense>
                         <Console />
                     </Spinner.Suspense>
