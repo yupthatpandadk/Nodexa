@@ -22,7 +22,28 @@ final class SubdomainService
 {
     private const KEY = 'nodexa:addon:subdomains';
     private const API = 'https://api.cloudflare.com/client/v4';
+    private ?string $lastTarget = null;
     public const RESERVED = ['www', 'mail', 'smtp', 'imap', 'pop', 'ftp', 'sftp', 'panel', 'admin', 'api', 'status', 'ns1', 'ns2', 'ns', 'mx', 'webmail', 'cpanel', 'billing', 'client', 'support', 'docs', 'help', 'login', 'auth', 'dev', 'staging', 'test', 'node', 'wings', 'autodiscover', 'localhost', 'cdn', 'assets', 'static'];
+
+    /**
+     * Suggested domains before the admin has saved any: the panel's own domain
+     * and a few game prefixes on it (nordicnode.org, mc.nordicnode.org …).
+     *
+     * @return list<string>
+     */
+    public static function defaultDomains(): array
+    {
+        $host = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+        if ($host === '' || filter_var($host, FILTER_VALIDATE_IP) || !str_contains($host, '.')) {
+            return [];
+        }
+        $parts = explode('.', $host);
+        // Two-part country endings such as .co.uk keep three labels.
+        $keep = in_array(implode('.', array_slice($parts, -2)), ['co.uk', 'org.uk', 'com.au', 'co.nz', 'com.br'], true) ? 3 : 2;
+        $base = implode('.', array_slice($parts, -$keep));
+
+        return [$base, 'play.' . $base, 'mc.' . $base, 'fivem.' . $base, 'rust.' . $base];
+    }
 
     /** @return array{token: string, domains: list<array{domain: string, zone: string}>, max: int, blocked: list<string>} */
     public function settings(): array
@@ -36,7 +57,9 @@ final class SubdomainService
 
         return [
             'token' => $token,
-            'domains' => array_values(array_filter((array) ($raw['domains'] ?? []), fn ($d) => !empty($d['domain']))),
+            'domains' => array_key_exists('domains', $raw)
+                ? array_values(array_filter((array) $raw['domains'], fn ($d) => !empty($d['domain'])))
+                : array_map(fn ($d) => ['domain' => $d, 'zone' => ''], self::defaultDomains()),
             'max' => max(1, min(10, (int) ($raw['max'] ?? 1))),
             'blocked' => array_values((array) ($raw['blocked'] ?? [])),
         ];
@@ -109,9 +132,19 @@ final class SubdomainService
             'domains' => collect($this->settings()['domains'])->where('zone', '!=', '')->pluck('domain')->values()->all(),
             'max' => $this->settings()['max'],
             'subdomains' => DB::table('nodexa_subdomains')->where('server_id', $server->id)->orderBy('id')->get()
-                ->map(fn ($r) => ['id' => (int) $r->id, 'name' => $r->name, 'domain' => $r->domain, 'address' => $r->name . '.' . $r->domain, 'port' => $r->port, 'srv' => str_contains((string) $r->record_ids, '"srv"')])->all(),
+                ->map(fn ($r) => [
+                    'id' => (int) $r->id, 'name' => $r->name, 'domain' => $r->domain,
+                    'address' => !empty($r->custom) ? $r->name : $r->name . '.' . $r->domain,
+                    'port' => $r->port,
+                    'srv' => !empty($r->custom) ? $this->isMinecraft($server) : str_contains((string) $r->record_ids, '"srv"'),
+                    'custom' => !empty($r->custom),
+                    'verified' => empty($r->custom) || !empty($r->verified_at),
+                    'records' => !empty($r->custom) ? $this->customRecords($server, $r->name) : [],
+                ])->all(),
             'minecraft' => $this->isMinecraft($server),
             'port' => $server->allocation?->port,
+            'suggestion' => $this->suggestion($server),
+            'custom_allowed' => true,
         ];
     }
 
@@ -176,6 +209,107 @@ final class SubdomainService
         return DB::table('nodexa_subdomains')->where('id', $id)->first();
     }
 
+    /** A name from the server's own name, e.g. "Survival SMP" → survival-smp. */
+    public function suggestion(Server $server): string
+    {
+        $slug = trim(preg_replace('/-+/', '-', preg_replace('/[^a-z0-9]+/', '-', \Illuminate\Support\Str::ascii(mb_strtolower((string) $server->name)))), '-');
+        $slug = substr($slug, 0, 32);
+        $slug = rtrim($slug, '-');
+
+        return ($slug !== '' && !in_array($slug, self::RESERVED, true)) ? $slug : 'server' . $server->id;
+    }
+
+    /**
+     * Add the customer's own domain. The customer makes the DNS records at
+     * their own DNS provider; verify() checks them.
+     */
+    public function addCustom(Server $server, string $host): object
+    {
+        $host = strtolower(trim($host, " .\t"));
+        $host = preg_replace('#^https?://#', '', $host);
+        if (!preg_match('/^(?=.{4,190}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/', $host)) {
+            throw new RuntimeException('Skriv et domæne som play.ditdomæne.dk.');
+        }
+        foreach (collect($this->settings()['domains'])->pluck('domain')->push(...self::defaultDomains()) as $ours) {
+            if ($host === $ours || str_ends_with($host, '.' . $ours)) {
+                throw new RuntimeException('Brug fanen med vores domæner til ' . $ours . '.');
+            }
+        }
+        if (DB::table('nodexa_subdomains')->where('server_id', $server->id)->count() >= $this->settings()['max']) {
+            throw new RuntimeException('Serveren har allerede det højeste antal adresser. Slet en først.');
+        }
+        if (DB::table('nodexa_subdomains')->where('name', $host)->where('custom', true)->exists()) {
+            throw new RuntimeException($host . ' bruges allerede af en anden server.');
+        }
+        [, $target] = $this->target($server);
+        $id = DB::table('nodexa_subdomains')->insertGetId([
+            'server_id' => $server->id, 'name' => $host, 'domain' => '', 'target' => $target, 'port' => (int) $server->allocation?->port,
+            'record_ids' => null, 'custom' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return DB::table('nodexa_subdomains')->where('id', $id)->first();
+    }
+
+    /** The records the customer must create for their own domain. */
+    public function customRecords(Server $server, string $host): array
+    {
+        [$type, $target] = $this->target($server);
+        $records = [['type' => $type, 'name' => $host, 'value' => $target]];
+        if ($this->isMinecraft($server)) {
+            $records[] = ['type' => 'SRV', 'name' => '_minecraft._tcp.' . $host, 'value' => '0 5 ' . (int) $server->allocation?->port . ' ' . $host];
+        }
+
+        return $records;
+    }
+
+    /** Check the customer's DNS. Returns null when it points at the server, otherwise what is wrong. */
+    public function verify(Server $server, int $id): ?string
+    {
+        $row = DB::table('nodexa_subdomains')->where('server_id', $server->id)->where('id', $id)->where('custom', true)->first();
+        if (!$row) {
+            throw new RuntimeException('Domænet findes ikke.');
+        }
+        [$type, $target] = $this->target($server);
+        $found = self::$resolver ? (self::$resolver)($row->name, $type) : $this->lookup($row->name, $type);
+        $ok = in_array(strtolower($target), array_map('strtolower', $found), true);
+        if ($ok && $this->isMinecraft($server)) {
+            $srv = self::$resolver ? (self::$resolver)('_minecraft._tcp.' . $row->name, 'SRV') : $this->lookup('_minecraft._tcp.' . $row->name, 'SRV');
+            if (!in_array((int) $server->allocation?->port . ' ' . $row->name, $srv, true)) {
+                DB::table('nodexa_subdomains')->where('id', $id)->update(['verified_at' => null, 'updated_at' => now()]);
+
+                return 'Adressen virker, men SRV-posten mangler, så spillerne skal skrive porten. Tilføj SRV-posten, og prøv igen.';
+            }
+        }
+        DB::table('nodexa_subdomains')->where('id', $id)->update(['verified_at' => $ok ? now() : null, 'updated_at' => now()]);
+
+        return $ok ? null : ($found === []
+            ? 'Der er ingen ' . $type . '-post for ' . $row->name . ' endnu. Det kan tage op til en time, efter du har lavet den.'
+            : $row->name . ' peger på ' . implode(', ', $found) . ' i stedet for ' . $target . '.');
+    }
+
+    /** @var (callable(string, string): list<string>)|null replaced in tests */
+    public static $resolver = null;
+
+    /** @return list<string> A/CNAME targets, or "port target" for SRV */
+    private function lookup(string $host, string $type): array
+    {
+        $map = ['A' => DNS_A, 'CNAME' => DNS_CNAME, 'SRV' => DNS_SRV];
+        $records = @dns_get_record($host, $map[$type] ?? DNS_A) ?: [];
+        if ($type === 'CNAME' && $records === []) {
+            // A CNAME that is flattened shows up as A records of the target.
+            $records = @dns_get_record($host, DNS_A) ?: [];
+            $targetIps = array_column(@dns_get_record($this->lastTarget ?? '', DNS_A) ?: [], 'ip');
+
+            return array_values(array_intersect(array_column($records, 'ip'), $targetIps)) !== [] ? [$this->lastTarget] : array_column($records, 'ip');
+        }
+
+        return array_values(array_map(fn ($r) => match ($type) {
+            'A' => (string) ($r['ip'] ?? ''),
+            'CNAME' => rtrim((string) ($r['target'] ?? ''), '.'),
+            'SRV' => (int) ($r['port'] ?? 0) . ' ' . rtrim((string) ($r['target'] ?? ''), '.'),
+        }, $records));
+    }
+
     public function delete(Server $server, int $id): void
     {
         $row = DB::table('nodexa_subdomains')->where('server_id', $server->id)->where('id', $id)->first();
@@ -226,12 +360,12 @@ final class SubdomainService
                 return ['A', $candidate];
             }
             if ($candidate !== '' && !filter_var($candidate, FILTER_VALIDATE_IP) && preg_match('/^([a-z0-9-]+\.)+[a-z]{2,}$/i', $candidate)) {
-                return ['CNAME', strtolower($candidate)];
+                return ['CNAME', $this->lastTarget = strtolower($candidate)];
             }
         }
         $fqdn = (string) $server->node?->fqdn;
         if ($fqdn !== '' && !filter_var($fqdn, FILTER_VALIDATE_IP)) {
-            return ['CNAME', strtolower($fqdn)];
+            return ['CNAME', $this->lastTarget = strtolower($fqdn)];
         }
         if (filter_var($fqdn, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
             return ['A', $fqdn];

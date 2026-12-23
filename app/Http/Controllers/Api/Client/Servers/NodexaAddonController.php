@@ -74,6 +74,26 @@ class NodexaAddonController extends ClientApiController
         });
     }
 
+    public function addCustomDomain(GetServerRequest $request, Server $server, SubdomainService $service): JsonResponse
+    {
+        $this->guard($request, $server, 'subdomains', Permission::ACTION_ALLOCATION_UPDATE);
+        $data = $request->validate(['host' => 'required|string|max:190']);
+
+        return $this->run(function () use ($service, $server, $data) {
+            $row = $service->addCustom($server, $data['host']);
+            $this->log('subdomain.custom', ['host' => $row->name]);
+
+            return $service->overview($server);
+        });
+    }
+
+    public function verifyCustomDomain(GetServerRequest $request, Server $server, int $subdomain, SubdomainService $service): JsonResponse
+    {
+        $this->guard($request, $server, 'subdomains', Permission::ACTION_ALLOCATION_READ);
+
+        return $this->run(fn () => ['problem' => $service->verify($server, $subdomain)] + $service->overview($server));
+    }
+
     public function deleteSubdomain(GetServerRequest $request, Server $server, int $subdomain, SubdomainService $service): JsonResponse
     {
         $this->guard($request, $server, 'subdomains', Permission::ACTION_ALLOCATION_UPDATE);

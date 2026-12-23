@@ -161,6 +161,8 @@ Route::group([
     Route::group(['prefix' => '/nodexa', 'middleware' => 'throttle:60,1'], function () {
         Route::get('/subdomains', [Client\Servers\NodexaAddonController::class, 'subdomains']);
         Route::post('/subdomains', [Client\Servers\NodexaAddonController::class, 'createSubdomain'])->middleware('throttle:10,1');
+        Route::post('/subdomains/custom', [Client\Servers\NodexaAddonController::class, 'addCustomDomain'])->middleware('throttle:10,1');
+        Route::post('/subdomains/{subdomain}/verify', [Client\Servers\NodexaAddonController::class, 'verifyCustomDomain'])->whereNumber('subdomain')->middleware('throttle:20,1');
         Route::delete('/subdomains/{subdomain}', [Client\Servers\NodexaAddonController::class, 'deleteSubdomain'])->whereNumber('subdomain');
         Route::get('/versions', [Client\Servers\NodexaAddonController::class, 'versions']);
         Route::post('/versions', [Client\Servers\NodexaAddonController::class, 'installVersion'])->middleware('throttle:6,1');

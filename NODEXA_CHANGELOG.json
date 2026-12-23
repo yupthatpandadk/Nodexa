@@ -1,6 +1,18 @@
 {
-  "latest": "1.71.2",
+  "latest": "1.72.0",
   "releases": [
+    {
+      "version": "1.72.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Flere domæner og eget domæne",
+      "changes": [
+        "Subdomæner har nu forslag til domæner fra start: nordicnode.org, play., mc., fivem. og rust.nordicnode.org. Ret listen under Addon Manager.",
+        "Kunden vælger selv navnet, og panelet foreslår et ud fra serverens navn. Alle domæner vises som valg med den færdige adresse.",
+        "Eget domæne: kunden kan bruge sit eget domæne, fx play.mitdomæne.dk. Panelet viser de DNS-poster, der skal laves, og tjekker, at de virker.",
+        "Eget domæne virker også, før Cloudflare er sat op."
+      ]
+    },
     {
       "version": "1.71.2",
       "date": "2026-12-23",
