@@ -5,14 +5,14 @@ title: Ekstra værktøjer på din server
 summary: Modpacks, Discord-advarsler, automatiske backups, wipes, kort, voice chat, database til FiveM og mere.
 order: 6
 ---
-Værktøjerne står i serverens menu. Du ser kun dem, der passer til dit spil.
+Værktøjerne står under **Værktøjer** i serverens menu (tryk på overskriften for at folde gruppen ud). Du ser kun dem, der passer til dit spil.
 
 ## Alle spil
 
 - **Advarsler:** indsæt en Discord-webhook (Kanalindstillinger → Integrationer → Webhooks), og vælg, hvad du vil have besked om: crash, serveren gik ned, serveren er oppe igen, eller den mangler RAM. Når du selv stopper serveren fra panelet, får du ingen advarsel. Du kan også få besked, når en backup er færdig eller fejler.
-- **Auto-backup:** vælg et tidspunkt og en dag. Når din backup-plads er brugt, erstattes den ældste backup automatisk.
+- **Automatisk backup** (nederst på siden Backups): vælg et tidspunkt og en dag. Når din backup-plads er brugt, erstattes den ældste backup automatisk.
 - **Besked om backups:** når en backup, du selv har startet, er færdig, får du en notifikation på hjemmesiden og i appen. Fejler en backup, får du også en mail.
-- **Del log:** laver et link til din log på mclo.gs, som du kan sende til os eller en udvikler. Nøgler og adgangskoder fjernes først.
+- **Del log** (knappen øverst på konsollen): laver et link til din log på mclo.gs, som du kan sende til os eller en udvikler. Nøgler og adgangskoder fjernes først.
 
 ## Minecraft
 

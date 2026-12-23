@@ -1,6 +1,18 @@
 {
-  "latest": "1.75.0",
+  "latest": "1.75.1",
   "releases": [
+    {
+      "version": "1.75.1",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Ryddeligere servermenu",
+      "changes": [
+        "Addon-værktøjerne (Spillerværktøjer, Verdener, Geyser, Modpacks, Plugins, Advarsler, Serverindstillinger, Kort og voice, Genstarter m.fl.) samles i gruppen Værktøjer, som kan foldes ud og ind.",
+        "Automatisk backup er flyttet ind på siden Backups.",
+        "Del log er nu en knap øverst på konsollen.",
+        "Gamle links til de flyttede sider sender videre til det nye sted."
+      ]
+    },
     {
       "version": "1.75.0",
       "date": "2026-12-23",

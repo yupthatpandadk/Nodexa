@@ -190,13 +190,13 @@ export default {
         {
             path: '/log-share',
             permission: 'file.read-content',
-            name: 'Del log',
+            name: undefined,
             component: LogShareContainer,
         },
         {
             path: '/auto-backups',
             permission: 'schedule.read',
-            name: 'Automatisk backup',
+            name: undefined,
             component: AutoBackupContainer,
         },
         {
