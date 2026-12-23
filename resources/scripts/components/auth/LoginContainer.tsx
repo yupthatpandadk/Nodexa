@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import { Link, RouteComponentProps } from 'react-router-dom';
 import login from '@/api/auth/login';
 import LoginFormContainer, {
@@ -13,6 +13,7 @@ import { object, string } from 'yup';
 import { FormField } from '@/components/server/v3ui';
 import Reaptcha from 'reaptcha';
 import useFlash from '@/plugins/useFlash';
+import useInvisibleCaptcha from '@/plugins/useInvisibleCaptcha';
 
 interface Values {
     username: string;
@@ -20,51 +21,32 @@ interface Values {
 }
 
 const LoginContainer = ({ history }: RouteComponentProps) => {
-    const ref = useRef<Reaptcha>(null);
-    const [token, setToken] = useState('');
-
     const { clearFlashes, clearAndAddHttpError } = useFlash();
     const { enabled: recaptchaEnabled, siteKey } = useStoreState((state) => state.settings.data!.recaptcha);
+    const { getToken, captchaProps } = useInvisibleCaptcha(recaptchaEnabled);
 
     useEffect(() => {
         clearFlashes();
     }, []);
 
-    const onSubmit = (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
+    const onSubmit = async (values: Values, { setSubmitting }: FormikHelpers<Values>) => {
         clearFlashes();
 
-        // If there is no token in the state yet, request the token and then abort this submit request
-        // since it will be re-submitted when the recaptcha data is returned by the component.
-        if (recaptchaEnabled && !token) {
-            ref.current!.execute().catch((error) => {
-                console.error(error);
+        try {
+            const recaptchaData = await getToken();
+            const response = await login({ ...values, recaptchaData });
+            if (response.complete) {
+                // @ts-expect-error this is valid
+                window.location = response.intended || '/';
+                return;
+            }
 
-                setSubmitting(false);
-                clearAndAddHttpError({ error });
-            });
-
-            return;
+            history.replace('/auth/login/checkpoint', { token: response.confirmationToken });
+        } catch (error) {
+            console.error(error);
+            setSubmitting(false);
+            clearAndAddHttpError({ error });
         }
-
-        login({ ...values, recaptchaData: token })
-            .then((response) => {
-                if (response.complete) {
-                    // @ts-expect-error this is valid
-                    window.location = response.intended || '/';
-                    return;
-                }
-
-                history.replace('/auth/login/checkpoint', { token: response.confirmationToken });
-            })
-            .catch((error) => {
-                console.error(error);
-
-                setToken('');
-                if (ref.current) ref.current.reset();
-
-                setSubmitting(false);
-                clearAndAddHttpError({ error });
-            });
     };
 
     return (
@@ -76,7 +58,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                 password: string().required('Skriv din adgangskode.'),
             })}
         >
-            {({ isSubmitting, setSubmitting, submitForm }) => (
+            {({ isSubmitting }) => (
                 <LoginFormContainer title={'Velkommen tilbage'} subtitle={'Log ind for at styre dine servere.'}>
                     <AuthStack>
                         <FormField
@@ -99,21 +81,7 @@ const LoginContainer = ({ history }: RouteComponentProps) => {
                         </div>
                         <AuthSubmit disabled={isSubmitting}>{isSubmitting ? 'Logger ind…' : 'Log ind'}</AuthSubmit>
                     </AuthStack>
-                    {recaptchaEnabled && (
-                        <Reaptcha
-                            ref={ref}
-                            size={'invisible'}
-                            sitekey={siteKey || '_invalid_key'}
-                            onVerify={(response) => {
-                                setToken(response);
-                                submitForm();
-                            }}
-                            onExpire={() => {
-                                setSubmitting(false);
-                                setToken('');
-                            }}
-                        />
-                    )}
+                    {recaptchaEnabled && <Reaptcha {...captchaProps} sitekey={siteKey || '_invalid_key'} />}
                     <AuthFooterRow>
                         <span>
                             Ny hos Nodexa?{' '}

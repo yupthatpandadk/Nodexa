@@ -1,6 +1,17 @@
 {
-  "latest": "1.71.1",
+  "latest": "1.71.2",
   "releases": [
+    {
+      "version": "1.71.2",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Login hænger ikke længere",
+      "changes": [
+        "Rettet: på nogle telefoner hang login på \"Logger ind…\". Sikkerhedstjekket (reCAPTCHA) blev kørt to gange, og det andet tjek blev aldrig færdigt.",
+        "Tjekket køres nu én gang. Fejler det eller svarer det ikke, får kunden en besked i stedet for en knap, der hænger.",
+        "Samme rettelse gælder for oprettelse af konto og glemt adgangskode."
+      ]
+    },
     {
       "version": "1.71.1",
       "date": "2026-12-23",
