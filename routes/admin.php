@@ -229,6 +229,7 @@ Route::group(['prefix' => 'settings'], function () {
     Route::post('/logo', [Admin\Settings\LogoController::class, 'update'])->name('admin.settings.logo.update');
     Route::delete('/logo', [Admin\Settings\LogoController::class, 'reset'])->name('admin.settings.logo.reset');
     Route::get('/mail', [Admin\Settings\MailController::class, 'index'])->name('admin.settings.mail');
+    Route::post('/require-2fa', [Admin\Settings\TwoFactorRequirementController::class, 'store'])->name('admin.settings.require-2fa');
     Route::get('/advanced', [Admin\Settings\AdvancedController::class, 'index'])->name('admin.settings.advanced');
     Route::get('/themes', [Admin\Settings\ThemesController::class, 'index'])->name('admin.settings.themes');
     Route::patch('/themes', [Admin\Settings\ThemesController::class, 'update'])->name('admin.settings.themes.update');

@@ -7,26 +7,30 @@ Denne dokumentation forklarer, hvordan du driver NordicNode fra admin-panelet. D
 
 ## Menuen
 
-**Administration**
-- **Overview**: status, nøgletal og seneste ordrer.
-- **Settings**: navn, logo, SMTP og generelle indstillinger.
-- **Mail**: Mail Center og mailskabeloner.
-- **Error Center** og **Update Center**: fejllog og opdateringer.
-- **Roles & Permissions**: begrænsede admin-roller til personale.
+Menuen er delt i grupper, som du kan folde ud og ind ved at klikke på overskriften. Gruppen med den side, du er på, er altid foldet ud, og panelet husker resten.
 
-**Infrastruktur**
-- **Locations**, **Nodes**, **Servers**, **Databases**, **Mounts** og **Nests**: Nodexa Engine-noderne og gameserverne på dem.
-- **Proxmox VE** og **Flax VPS Reseller**: VPS-levering.
+**Kunder & support**
+- **Brugere**: kundekonti, kundegrupper og e-mailhistorik pr. kunde.
+- **Support Tickets**, **Vidensbase** og **Meddelelser**.
 
-**Kunder og support**
-- **Users**: kundekonti, kundegrupper og e-mailhistorik pr. kunde.
-- **Support Tickets**, **Knowledgebase** og **Meddelelser**.
-
-**Butik og økonomi**
+**Salg & fakturering**
 - **Storefront & Billing**: produkter, rabatkoder, udsalg og Stripe.
-- **Operations Center**: fakturaer, ordrer og betalinger.
-- **Tilbud**, **Kreditnotaer**, **Wallet & Kredit**.
-- **Fakturaindstillinger**, **Kundegrupper**, **Svindelkontrol**, **Valutaer**, **Domæner** og **Regnskab**.
+- **Tilbud**, **Kreditnotaer**, **Regnskab** og **Fakturaindstillinger**.
+- **Kundegrupper**, **Svindelkontrol**, **Domæner** og **Valutaer**.
+- **Wallet & Kredit**, **CFX EUP Keys** og **Flax VPS Reseller**.
+
+**Servere & drift**
+- **Servere**, **Nodes**, **Locations**, **Databaser**, **Nests** og **Mounts**: Nodexa Engine-noderne og gameserverne på dem.
+- **Operations Center**: fakturaer, ordrer, betalinger og statussiden.
+- **Proxmox VE** og **Addon Manager**.
+
+**AI & integrationer**
+- **Nodexa AI**, **AI Control Center**, **Discord Bot** og **Application API**.
+
+**System**
+- **Indstillinger**: navn, logo, SMTP, Mail Center og 2FA-krav.
+- **Roller & rettigheder**: begrænsede admin-roller til personale.
+- **Countdown & vedligehold**, **Error Center**, **Update Center** og **Panel-backups**.
 
 ## Driftsstatus
 
