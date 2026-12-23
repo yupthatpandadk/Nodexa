@@ -104,6 +104,70 @@
             </div>
         </form>
     @endif
+
+    @if($scripts !== null)
+        <div class="nx-st-card" style="margin-top:16px">
+            <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-shopping-bag"></i></span><div><h2>Dine scripts</h2><p>Upload et FiveM-script som zip (med fxmanifest.lua). Kunder med adgang installerer det under fanen Scripts på deres server. Upload en ny zip med et højere versionsnummer for at give dem en opdatering.</p></div></div>
+            <div class="nx-st-card-body" style="display:grid;gap:14px">
+                @forelse($scripts as $s)
+                    <details style="border:1px solid rgba(148,163,184,.18);border-radius:10px;padding:12px">
+                        <summary style="cursor:pointer;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+                            <strong>{{ $s['name'] }}</strong><code>{{ $s['slug'] }}</code><span>v{{ $s['version'] }}</span>
+                            <span class="label {{ $s['enabled'] ? 'label-success' : 'label-default' }}">{{ $s['enabled'] ? 'Synlig' : 'Skjult' }}</span>
+                            @if($s['free'])<span class="label label-info">Gratis</span>@endif
+                            <small style="opacity:.7">{{ count($s['grants']) }} kunder · {{ $s['installs'] }} installationer · {{ number_format(($s['size'] ?? 0) / 1048576, 1, ',', '.') }} MB</small>
+                        </summary>
+                        <form method="POST" action="{{ route('admin.addons.scripts.save', $addon->id) }}" enctype="multipart/form-data" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:12px">
+                            @csrf
+                            <input type="hidden" name="id" value="{{ $s['id'] }}">
+                            <div><label>Navn</label><input name="name" value="{{ $s['name'] }}" required></div>
+                            <div><label>Mappenavn</label><input name="slug" value="{{ $s['slug'] }}"></div>
+                            <div><label>Version</label><input name="version" value="{{ $s['version'] }}"></div>
+                            <div><label>Købslink (https)</label><input name="buy_url" value="{{ $s['buy_url'] }}" placeholder="https://"></div>
+                            <div style="grid-column:1/-1"><label>Beskrivelse</label><textarea name="description" rows="3">{{ $s['description'] }}</textarea></div>
+                            <div><label>Ny zip (valgfri)</label><input type="file" name="file" accept=".zip"></div>
+                            <div style="display:flex;gap:14px;align-items:end"><label><input type="checkbox" name="free" value="1" @checked($s['free'])> Gratis for alle</label><label><input type="checkbox" name="enabled" value="1" @checked($s['enabled'])> Synlig</label></div>
+                            <div style="grid-column:1/-1"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem</button></div>
+                        </form>
+                        <div style="margin-top:12px">
+                            <label>Kunder med adgang</label>
+                            @foreach($s['grants'] as $g)
+                                <form method="POST" action="{{ route('admin.addons.scripts.revoke', [$addon->id, $s['id'], $g->user_id]) }}" style="display:flex;gap:8px;align-items:center;margin:4px 0">
+                                    @csrf @method('DELETE')
+                                    <span>{{ $g->email }}</span>@if($g->note)<small style="opacity:.7">{{ $g->note }}</small>@endif
+                                    <button class="nx-st-btn" style="padding:2px 8px" title="Fjern adgang"><i class="fa fa-times"></i></button>
+                                </form>
+                            @endforeach
+                            <form method="POST" action="{{ route('admin.addons.scripts.grant', [$addon->id, $s['id']]) }}" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+                                @csrf
+                                <input name="email" placeholder="Kundens e-mail eller brugernavn" required style="flex:1;min-width:200px">
+                                <input name="note" placeholder="Note, fx ordrenummer" style="flex:1;min-width:160px">
+                                <button class="nx-st-btn"><i class="fa fa-plus"></i> Giv adgang</button>
+                            </form>
+                        </div>
+                        <form method="POST" action="{{ route('admin.addons.scripts.delete', [$addon->id, $s['id']]) }}" onsubmit="return confirm('Slet {{ e($s['name']) }}?')" style="margin-top:12px">
+                            @csrf @method('DELETE')
+                            <button class="nx-st-btn" style="color:#f87171"><i class="fa fa-trash"></i> Slet script</button>
+                        </form>
+                    </details>
+                @empty
+                    <p style="opacity:.75;margin:0">Ingen scripts endnu.</p>
+                @endforelse
+                <form method="POST" action="{{ route('admin.addons.scripts.save', $addon->id) }}" enctype="multipart/form-data" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));border-top:1px solid rgba(148,163,184,.18);padding-top:14px">
+                    @csrf
+                    <div style="grid-column:1/-1"><strong>Nyt script</strong></div>
+                    <div><label>Navn</label><input name="name" required placeholder="fx Advanced Garage"></div>
+                    <div><label>Mappenavn</label><input name="slug" placeholder="fx nn_garage"></div>
+                    <div><label>Version</label><input name="version" value="1.0.0"></div>
+                    <div><label>Købslink (https)</label><input name="buy_url" placeholder="https://"></div>
+                    <div style="grid-column:1/-1"><label>Beskrivelse</label><textarea name="description" rows="3"></textarea></div>
+                    <div><label>Zip-fil</label><input type="file" name="file" accept=".zip" required></div>
+                    <div style="display:flex;gap:14px;align-items:end"><label><input type="checkbox" name="free" value="1"> Gratis for alle</label><label><input type="checkbox" name="enabled" value="1" checked> Synlig</label></div>
+                    <div style="grid-column:1/-1"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-upload"></i> Upload</button></div>
+                </form>
+            </div>
+        </div>
+    @endif
 </div>
 @endsection
 

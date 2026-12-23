@@ -60,6 +60,10 @@ class ServerDeletionService
         try {
             app(\Pterodactyl\Services\Nodexa\Addons\SubdomainService::class)->deleteAllFor((int) $server->id);
             \Illuminate\Support\Facades\DB::table('nodexa_fivem_resources')->where('server_id', $server->id)->delete();
+            foreach (['nodexa_script_installs', 'nodexa_server_alerts', 'nodexa_rust_wipes', 'nodexa_modpack_installs'] as $table) {
+                \Illuminate\Support\Facades\DB::table($table)->where('server_id', $server->id)->delete();
+            }
+            \Illuminate\Support\Facades\DB::table('settings')->whereIn('key', ['nodexa:mapvoice:' . $server->id, 'nodexa:fxserver:' . $server->id, 'nodexa:backup:' . $server->id])->delete();
         } catch (\Throwable $exception) {
             Log::warning($exception);
         }

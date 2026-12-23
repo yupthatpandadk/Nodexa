@@ -1,6 +1,24 @@
 {
-  "latest": "1.73.0",
+  "latest": "1.74.0",
   "releases": [
+    {
+      "version": "1.74.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "10 nye addons",
+      "changes": [
+        "Modpacks: kunder søger i Modrinth og installerer en hel modpack med ét klik, med fremskridt på siden.",
+        "Script Store: upload dine egne FiveM-scripts i Addon Manager, giv kunder adgang, og lad dem installere og opdatere dem fra serverpanelet.",
+        "Discord-advarsler: besked ved crash, nedetid, når serveren er oppe igen og ved over 90 % RAM. Stop fra panelet giver ingen advarsel.",
+        "FiveM-database: ét klik opretter en database, skriver forbindelsen i server.cfg og installerer oxmysql.",
+        "Serverindstillinger: server.properties som formular med MOTD-forhåndsvisning i farver og upload af serverikon.",
+        "Wipe-planlægger til Rust: hver uge, hver anden uge eller force wipe, med nyt seed og valgfri blueprint-wipe.",
+        "FXServer-opdatering: skift til den anbefalede, valgfri eller nyeste FiveM-build.",
+        "Kort og voice: BlueMap og Simple Voice Chat med egen port.",
+        "Del log: lav et mclo.gs-link til serverens log, med nøgler og adgangskoder fjernet.",
+        "Automatisk backup: dagligt eller ugentligt, og den ældste backup erstattes, når pladsen er brugt."
+      ]
+    },
     {
       "version": "1.73.0",
       "date": "2026-12-23",

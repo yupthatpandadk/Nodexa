@@ -1423,4 +1423,180 @@ class BillingTest extends TestCase
         $service->delete($server(), (int) $row->id);
         $this->assertSame(0, DB::table('nodexa_subdomains')->count());
     }
+
+    public function test_more_addons_are_ticked_for_their_games(): void
+    {
+        $paper = $this->addonEgg('Minecraft', 'Paper');
+        $rust = $this->addonEgg('Rust', 'Rust');
+        $fivem = $this->addonEgg('FiveM', 'FXServer');
+        $rows = \Pterodactyl\Services\Nodexa\Addons\AddonRegistry::all();
+        $eggs = fn (string $key) => array_map('intval', array_filter(explode(',', (string) $rows[$key]->egg_ids)));
+
+        foreach (['minecraft-modpacks', 'minecraft-properties', 'minecraft-map-voice'] as $key) {
+            $this->assertSame([$paper], array_values(array_intersect($eggs($key), [$paper, $rust, $fivem])), $key);
+        }
+        foreach (['fivem-script-store', 'fivem-database', 'fivem-artifacts'] as $key) {
+            $this->assertSame([$fivem], array_values(array_intersect($eggs($key), [$paper, $rust, $fivem])), $key);
+        }
+        $this->assertSame([$rust], array_values(array_intersect($eggs('rust-wipes'), [$paper, $rust, $fivem])));
+        foreach (['discord-alerts', 'log-share', 'daily-backups'] as $key) {
+            $this->assertEqualsCanonicalizing([$paper, $rust, $fivem], array_values(array_intersect($eggs($key), [$paper, $rust, $fivem])), $key);
+        }
+    }
+
+    public function test_addon_text_helpers(): void
+    {
+        $props = \Pterodactyl\Services\Nodexa\Addons\MinecraftPropertiesService::class;
+        $content = "#Minecraft server properties\nmotd=\\u00A7aHej p\\u00E5 dig\nserver-port=25565\npvp=true\n";
+        $this->assertSame(['motd' => '§aHej på dig', 'server-port' => '25565', 'pvp' => 'true'], $props::parse($content));
+        $content = $props::set($content, 'motd', '§bNordic §lSMP');
+        $content = $props::set($content, 'max-players', '50');
+        $this->assertStringContainsString("motd=\\u00A7bNordic \\u00A7lSMP\n", $content);
+        $this->assertSame('50', $props::parse($content)['max-players']);
+
+        $db = \Pterodactyl\Services\Nodexa\Addons\FiveMDatabaseService::class;
+        $cfg = "sv_hostname \"x\"\nensure chat\nensure es_extended\n";
+        $this->assertNull($db::connectionString($cfg));
+        $cfg = $db::setConnectionString($cfg, 'mysql://u:p$1@172.18.0.1:3306/s1_fivem?charset=utf8mb4');
+        $this->assertSame('mysql://u:p$1@172.18.0.1:3306/s1_fivem?charset=utf8mb4', $db::connectionString($cfg));
+        $cfg = $db::setConnectionString($cfg, 'mysql://u:new@h:3306/db');
+        $this->assertSame(1, substr_count($cfg, 'mysql_connection_string'));
+        $cfg = $db::ensureFirst($cfg . "ensure oxmysql\n", 'oxmysql');
+        $this->assertSame(['oxmysql', 'chat', 'es_extended'], array_keys(\Pterodactyl\Services\Nodexa\Addons\FiveMService::ensures($cfg)));
+
+        $clean = \Pterodactyl\Services\Nodexa\Addons\LogShareService::clean("\e[31mred\e[0m\nsv_licenseKey cfxk_secret123\nrcon.password=hunter2\nset mysql_connection_string \"mysql://a:b@c/d\"\nhttps://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz\n");
+        $this->assertStringNotContainsString('cfxk_secret123', $clean);
+        $this->assertStringNotContainsString('hunter2', $clean);
+        $this->assertStringNotContainsString('a:b@', $clean);
+        $this->assertStringNotContainsString('abcdefghijklmnop', $clean);
+        $this->assertStringStartsWith("red\n", $clean);
+
+        $artifacts = app(\Pterodactyl\Services\Nodexa\Addons\FiveMArtifactService::class);
+        $this->assertTrue($artifacts->allowed('https://runtime.fivem.net/artifacts/fivem/build_proot_linux/master/7290-abc/fx.tar.xz'));
+        $this->assertFalse($artifacts->allowed('https://evil.example.com/fx.tar.xz'));
+    }
+
+    public function test_rust_wipe_dates(): void
+    {
+        config()->set('app.timezone', 'UTC');
+        $wipes = app(\Pterodactyl\Services\Nodexa\Addons\RustWipeService::class);
+        $at = \Carbon\CarbonImmutable::parse('2027-01-05 12:00:00', 'Europe/Copenhagen'); // a Tuesday
+        // Weekly on Thursday 20:00 Danish time (winter: 19:00 UTC).
+        $this->assertSame('2027-01-07 19:00', $wipes->nextRun('weekly', 4, '20:00', $at)->format('Y-m-d H:i'));
+        // Every second week skips one after a wipe.
+        $this->assertSame('2027-01-14 19:00', $wipes->nextRun('biweekly', 4, '20:00', $at)->format('Y-m-d H:i'));
+        // Force wipe: first Thursday of the month, next month once it has passed.
+        $this->assertSame('2027-01-07 19:00', $wipes->nextRun('force', 4, '20:00', $at)->format('Y-m-d H:i'));
+        $this->assertSame('2027-02-04 19:00', $wipes->nextRun('force', 4, '20:00', $at->setDate(2027, 1, 8))->format('Y-m-d H:i'));
+
+        $server = \Pterodactyl\Models\Server::find($this->serverId);
+        $saved = $wipes->save($server, ['mode' => 'weekly', 'weekday' => 5, 'time' => '18:30', 'blueprints' => true]);
+        $this->assertTrue($saved['blueprints'] && $saved['enabled'] && $saved['new_seed']);
+        $this->assertNotNull($saved['next_at']);
+        $this->expectException(RuntimeException::class);
+        $wipes->save($server, ['mode' => 'weekly', 'time' => '7pm']);
+    }
+
+    public function test_server_alerts_skip_planned_stops_and_throttle_memory(): void
+    {
+        $posts = [];
+        \Illuminate\Support\Facades\Http::fake(function ($r) use (&$posts) {
+            $posts[] = $r->data()['embeds'][0]['title'] ?? 'x';
+
+            return \Illuminate\Support\Facades\Http::response('', 204);
+        });
+        $service = app(\Pterodactyl\Services\Nodexa\Addons\ServerAlertService::class);
+        $server = \Pterodactyl\Models\Server::find($this->serverId);
+        try {
+            $service->save($server, 'https://example.com/hook', ['crash']);
+            $this->fail('Only Discord webhooks');
+        } catch (RuntimeException) {
+        }
+        $service->save($server, 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz', ['crash', 'offline', 'memory', 'bogus']);
+        $this->assertSame(['crash', 'offline', 'memory'], $service->get($server)['events']);
+        $this->assertSame(['Advarsler er slået til'], $posts);
+        $this->assertStringNotContainsString('discord.com', (string) DB::table('nodexa_server_alerts')->value('webhook'));
+
+        $row = fn () => DB::table('nodexa_server_alerts')->first();
+        $check = fn (string $state, int $used = 0) => $service->handle($server, $row(), ['state' => $state, 'utilization' => ['memory_bytes' => $used, 'memory_limit_bytes' => 1000]]);
+        $this->assertSame(0, $check('running'));
+        $this->assertSame(1, $check('starting'), 'running → starting without a panel action is a crash');
+        $this->assertSame('Serveren crashede', end($posts));
+        $check('running');
+
+        // A stop from the panel is not reported.
+        $logId = DB::table('activity_logs')->insertGetId(['event' => 'server:power.stop', 'ip' => '127.0.0.1', 'properties' => '{}', 'timestamp' => now()]);
+        DB::table('activity_log_subjects')->insert(['activity_log_id' => $logId, 'subject_type' => 'server', 'subject_id' => $this->serverId]);
+        $this->assertSame(0, $check('offline'));
+        DB::table('activity_logs')->delete();
+        $check('running');
+        $this->assertSame(1, $check('offline'));
+
+        $check('running');
+        $this->assertSame(1, $check('running', 950));
+        $this->assertSame(0, $check('running', 960), 'Memory alerts at most every 30 minutes');
+    }
+
+    public function test_daily_backup_schedule(): void
+    {
+        config()->set('app.timezone', 'UTC');
+        $service = app(\Pterodactyl\Services\Nodexa\Addons\DailyBackupService::class);
+        $server = \Pterodactyl\Models\Server::find($this->serverId);
+        $result = $service->save($server, '04:00', '*', "logs\n\n*.log", true, false);
+        $this->assertSame(['04:00', '*', "logs\n*.log"], [$result['time'], $result['day'], $result['ignored']]);
+        $schedule = \Pterodactyl\Models\Schedule::query()->where('server_id', $server->id)->first();
+        $this->assertSame(['2', '0', '*'], [(string) $schedule->cron_hour, (string) $schedule->cron_minute, (string) $schedule->cron_day_of_week]);
+        $this->assertSame(['backup'], $schedule->tasks->pluck('action')->all());
+
+        // Monday 01:00 Danish summer time is Sunday 23:00 UTC.
+        $service->save($server, '01:00', '1', '', true, false);
+        $schedule->refresh();
+        $this->assertSame(['23', '0'], [(string) $schedule->cron_hour, (string) $schedule->cron_day_of_week]);
+        $this->assertSame(1, \Pterodactyl\Models\Schedule::query()->where('server_id', $server->id)->count());
+
+        DB::table('servers')->where('id', $server->id)->update(['backup_limit' => 0]);
+        $this->expectException(RuntimeException::class);
+        $service->save(\Pterodactyl\Models\Server::find($server->id), '04:00', '*', '');
+    }
+
+    public function test_script_store_access_and_signed_download(): void
+    {
+        $service = app(\Pterodactyl\Services\Nodexa\Addons\ScriptStoreService::class);
+        $make = function (array $files) {
+            $path = tempnam(sys_get_temp_dir(), 'nxs') . '.zip';
+            $zip = new \ZipArchive();
+            $zip->open($path, \ZipArchive::CREATE);
+            foreach ($files as $name => $body) {
+                $zip->addFromString($name, $body);
+            }
+            $zip->close();
+
+            return new \Illuminate\Http\UploadedFile($path, 'script.zip', 'application/zip', null, true);
+        };
+        try {
+            $service->save(['name' => 'Garage'], $make(['readme.txt' => 'x']));
+            $this->fail('A zip without fxmanifest.lua is refused');
+        } catch (RuntimeException) {
+        }
+        $script = $service->save(['name' => 'NN Garage', 'version' => '1.2.0'], $make(['nn_garage/fxmanifest.lua' => 'fx_version "cerulean"', 'nn_garage/client.lua' => '']));
+        $this->assertSame('nn_garage', $script->slug);
+        $this->assertNotNull($service->filePath($script));
+
+        $server = \Pterodactyl\Models\Server::find($this->serverId);
+        $this->assertFalse($service->canUse($script, $this->userId));
+        $this->assertFalse($service->catalog($server)[0]['owned']);
+        $url = $service->downloadUrl($script, $server);
+        $path = parse_url($url, PHP_URL_PATH) . '?' . parse_url($url, PHP_URL_QUERY);
+        $this->get($path)->assertNotFound();
+
+        $email = DB::table('users')->where('id', $this->userId)->value('email');
+        $service->grant($script->id, $email, 'Ordre 42');
+        $this->assertTrue($service->catalog($server)[0]['owned']);
+        $this->get($path)->assertOk()->assertHeader('content-type', 'application/zip');
+        $this->get(parse_url($url, PHP_URL_PATH) . '?expires=9999999999&signature=nope')->assertForbidden();
+
+        $service->revoke($script->id, $this->userId);
+        $this->assertFalse($service->canUse($script, $this->userId));
+        @unlink($service->filePath($script));
+    }
 }

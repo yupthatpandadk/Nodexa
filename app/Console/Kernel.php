@@ -40,6 +40,8 @@ class Kernel extends ConsoleKernel
         // Nightly panel database backup; the command checks the chosen hour itself.
         $schedule->command('nodexa:panel-backup --nightly')->hourlyAt(7)->withoutOverlapping(60)->runInBackground();
         $schedule->command('nodexa:status:check')->everyMinute()->withoutOverlapping(5)->runInBackground();
+        $schedule->command('nodexa:server-alerts')->everyMinute()->withoutOverlapping(5)->runInBackground();
+        $schedule->command('nodexa:rust-wipes')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
         // Proxmox VM clones are asynchronous. Poll completion and start only
         // after the clone task reports success; never replay ambiguous POSTs.
