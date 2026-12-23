@@ -20,6 +20,7 @@ class AdminPermission
         'databases' => 'databases',
         'locations' => 'locations',
         'nodes' => 'nodes',
+        'network' => 'nodes',
         'servers' => 'servers',
         'users' => 'users',
         'mounts' => 'mounts',

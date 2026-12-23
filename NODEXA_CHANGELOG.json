@@ -1,6 +1,19 @@
 {
-  "latest": "1.69.1",
+  "latest": "1.70.0",
   "releases": [
+    {
+      "version": "1.70.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Intern IP til BungeeCord og Velocity",
+      "changes": [
+        "Kunder kan se den interne adresse på deres servere, så en BungeeCord- eller Velocity-proxy kan forbinde til servere på samme node.",
+        "Serverens side i kundeområdet viser den interne adresse og en færdig [servers]-blok til velocity.toml med kundens servere på samme node.",
+        "Netværk i serverpanelet viser den interne adresse under hver allokering.",
+        "Ny side Admin → Interne IP'er: skjul interne adresser for alle kunder eller pr. node, og angiv en intern IP pr. node.",
+        "Den interne adresse er allokeringens private IP, nodens interne IP eller Docker-gatewayen 172.18.0.1."
+      ]
+    },
     {
       "version": "1.69.1",
       "date": "2026-12-23",

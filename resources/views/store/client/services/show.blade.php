@@ -100,6 +100,9 @@
             @if($service->address)
                 <div><dt>{{ $service->type === 'server' ? 'Adresse' : 'IP-adresse' }}</dt><dd class="nw-mono">{{ $service->address }}</dd></div>
             @endif
+            @if($service->internal_address ?? null)
+                <div><dt>Intern adresse</dt><dd class="nw-mono"><button type="button" class="nw-copy" data-copy="{{ $service->internal_address }}" title="Kopiér" style="all:unset;cursor:pointer">{{ $service->internal_address }}</button></dd></div>
+            @endif
             @if($service->node)
                 <div><dt>Node</dt><dd>{{ $service->node }}</dd></div>
             @endif
@@ -112,6 +115,34 @@
             </div>
         @endif
     </section>
+
+    @if($service->internal_address ?? null)
+        <section class="nw-card" id="proxy">
+            <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'server']) BungeeCord og Velocity</h2>
+            <div class="nw-card-body" style="gap:10px">
+                <span>Kører du en proxy på en anden af dine servere på samme node ({{ $service->node }}), så brug den interne adresse i proxyens config. Spillerne forbinder stadig til proxyens offentlige adresse.</span>
+                @php
+                    $proxyName = fn ($n) => preg_replace('/[^a-z0-9_-]+/', '-', mb_strtolower(trim($n))) ?: 'server';
+                    $lines = collect([$service])->concat($proxyPeers)->map(fn ($s) => $proxyName($s->name) . ' = "' . $s->internal_address . '"')->implode("\n");
+                @endphp
+                <pre class="nw-mono" style="margin:0;padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.25);white-space:pre-wrap;overflow-wrap:anywhere">[servers]
+{{ $lines }}</pre>
+                <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="nw-button" data-copy="[servers]&#10;{{ $lines }}">Kopiér til velocity.toml</button></div>
+                <small class="nw-dim">BungeeCord/Waterfall: brug adressen som <code>address</code> under <code>servers</code> i config.yml. Husk at sætte serveren i offline mode og slå forwarding til (Velocity modern forwarding eller BungeeCord ip_forward).</small>
+                @if($proxyPeers->isEmpty())<small class="nw-dim">Du har ingen andre servere på {{ $service->node }}. En proxy på en anden node skal bruge den offentlige adresse.</small>@endif
+            </div>
+        </section>
+        <script>
+        document.querySelectorAll('[data-copy]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                var text = el.getAttribute('data-copy'), label = el.textContent;
+                (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () {
+                    el.textContent = 'Kopieret'; setTimeout(function () { el.textContent = label; }, 1500);
+                }, function () {});
+            });
+        });
+        </script>
+    @endif
 
     @if($upgrade && (count($upgrade['options']) || $upgrade['pending']))
         @php

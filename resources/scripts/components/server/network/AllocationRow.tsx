@@ -60,6 +60,21 @@ const Row = styled.div<{ $primary: boolean }>`
         display: flex;
         gap: 8px;
     }
+
+    & .internal {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 10px;
+        font-size: 13px;
+        color: ${c.muted};
+    }
+
+    & .internal code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        color: ${c.text};
+    }
 `;
 
 interface Props {
@@ -133,6 +148,14 @@ const AllocationRow = ({ allocation }: Props) => {
                     aria-label={'Note'}
                 />
             </InputSpinner>
+            {allocation.internalAddress && (
+                <div className={'internal'}>
+                    <span>Intern adresse til BungeeCord/Velocity på samme node:</span>
+                    <CopyOnClick text={allocation.internalAddress}>
+                        <code title={'Kopiér intern adresse'}>{allocation.internalAddress}</code>
+                    </CopyOnClick>
+                </div>
+            )}
         </Row>
     );
 };

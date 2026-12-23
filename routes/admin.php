@@ -445,6 +445,8 @@ Route::post('/domains/{domain}/process', [Admin\DomainController::class, 'proces
 Route::post('/domains/{domain}/done', [Admin\DomainController::class, 'done'])->whereNumber('domain')->name('admin.domains.done');
 Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->whereNumber('domain')->name('admin.domains.epp');
 Route::patch('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('admin.domains.update');
+Route::get('/network', [Admin\InternalNetworkController::class, 'index'])->name('admin.network');
+Route::post('/network', [Admin\InternalNetworkController::class, 'save'])->name('admin.network.save');
 Route::get('/backups', [Admin\PanelBackupController::class, 'index'])->name('admin.backups');
 Route::post('/backups', [Admin\PanelBackupController::class, 'create'])->middleware('throttle:6,1')->name('admin.backups.create');
 Route::post('/backups/settings', [Admin\PanelBackupController::class, 'settings'])->name('admin.backups.settings');
