@@ -175,6 +175,15 @@ final class EmailTemplates
                     'body' => "Hej {navn},\n\n{domæne} udløb {udløber} og er ikke fornyet.\n\nVil du beholde domænet, så skriv til os hurtigst muligt:\n{support}\n\nMed venlig hilsen\n{firma}",
                 ],
             ],
+            'backup_failed' => [
+                'label' => 'Backup fejlede', 'group' => 'Services', 'layout' => 'message',
+                'description' => 'Sendes til serverens ejer, når en backup ikke kunne laves, også de automatiske.',
+                'vars' => ['server' => 'Serverens navn', 'backup' => 'Backuppens navn', 'link' => 'Link til serverens backups'],
+                'defaults' => [
+                    'subject' => 'Backup af {server} fejlede',
+                    'body' => "Hej {fornavn},\n\nBackuppen \"{backup}\" af {server} kunne ikke laves. Det skyldes oftest, at der ikke er plads nok på serveren.\n\nSe dine backups og prøv igen her:\n{link}\n\nSkriv til os, hvis det bliver ved med at fejle.\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
             'autopay_failed' => [
                 'label' => 'Automatisk betaling fejlede', 'group' => 'Fakturaer', 'layout' => 'message',
                 'description' => 'Sendes, når en faktura ikke kunne trækkes på kundens gemte kort.',
@@ -434,7 +443,7 @@ final class EmailTemplates
             'betalt_dato' => '20. december 2026', 'hændelse' => 'Kontrolpanel er nede', 'kort' => 'Visa •••• 4242', 'fejl' => 'Der var ikke dækning på kortet.', 'næste_forsøg' => 'Vi prøver igen om 3 dage.', 'status' => 'Undersøges', 'afmeld' => url('/status/unsubscribe/…'), 'statusside' => url('/status'), 'link' => url('/client'), 'tilbudsnummer' => 'NX-Q-1042', 'emne' => 'Opgradering til 16 GB RAM',
             'gyldig_til' => '3. januar 2027', 'brugernavn' => 'mikkel', 'email' => 'mikkel@example.com',
             'link_tekst' => "Aktivér din konto og opret din adgangskode her:\n" . url('/auth/password/reset/…'),
-            'server' => 'Survival SMP', 'adresse' => '185.0.0.10:25565', 'node' => 'DK-01', 'ram' => '8 GB', 'disk' => '40 GB', 'cpu' => '300 %',
+            'backup' => 'Backup 23.12.2026 04:00', 'server' => 'Survival SMP', 'adresse' => '185.0.0.10:25565', 'node' => 'DK-01', 'ram' => '8 GB', 'disk' => '40 GB', 'cpu' => '300 %',
         ];
     }
 }

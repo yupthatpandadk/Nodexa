@@ -11,7 +11,7 @@ export default () => {
     const uuid = useServerUuid();
     const [data, setData] = useState<AlertSettings | null>(null);
     const [webhook, setWebhook] = useState('');
-    const [events, setEvents] = useState<string[]>(['crash', 'offline', 'online', 'memory']);
+    const [events, setEvents] = useState<string[]>(['crash', 'offline', 'online', 'memory', 'backup_failed']);
     const { flash, busy, run } = useFlash();
 
     const apply = (d: AlertSettings) => {
