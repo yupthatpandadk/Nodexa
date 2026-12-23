@@ -958,4 +958,65 @@ class BillingTest extends TestCase
         DB::table('users')->where('id', $owner)->update(['use_totp' => true]);
         $this->assertSame('ok', $run($owner)->getContent());
     }
+
+    public function test_status_page_subscribers_get_incident_updates(): void
+    {
+        \Illuminate\Support\Facades\Http::fake([
+            'discord.com/api/webhooks/111111/good*' => \Illuminate\Support\Facades\Http::response(null, 204),
+            'discord.com/api/webhooks/222222/*' => \Illuminate\Support\Facades\Http::response(['message' => 'Unknown Webhook'], 404),
+        ]);
+        $subs = app(\Pterodactyl\Services\Nodexa\StatusSubscriptions::class);
+        $sent = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($e) use (&$sent) {
+            $sent[] = [$e->message->getTo()[0]->getAddress(), $e->message->getSubject(), $e->message->getHtmlBody()];
+        });
+        Mail::swap(new \Illuminate\Mail\MailManager($this->app));
+        config()->set('mail.default', 'array');
+
+        // E-mail: double opt-in.
+        $subs->subscribeEmail(' Fan@Example.com ');
+        $subs->subscribeEmail('fan@example.com');
+        $row = DB::table('nodexa_status_subscribers')->where('email', 'fan@example.com')->first();
+        $this->assertSame(1, DB::table('nodexa_status_subscribers')->count());
+        $this->assertNull($row->confirmed_at);
+        $this->assertCount(2, $sent, 'Subscribing again resends the confirmation');
+        $this->assertStringContainsString('Bekræft', $sent[0][1]);
+        $this->assertStringContainsString('/status/confirm/' . $row->token, $sent[0][2]);
+
+        // Discord: only real webhook URLs, tested on subscribe.
+        $this->assertFalse(\Pterodactyl\Services\Nodexa\StatusSubscriptions::validWebhook('https://evil.example.com/api/webhooks/1/abc'));
+        $this->assertFalse(\Pterodactyl\Services\Nodexa\StatusSubscriptions::validWebhook('http://discord.com/api/webhooks/111111/goodgoodgoodgoodgoodgood'));
+        $subs->subscribeDiscord('https://discord.com/api/webhooks/111111/goodgoodgoodgoodgoodgood');
+        $subs->subscribeDiscord('https://discord.com/api/webhooks/111111/goodgoodgoodgoodgoodgood');
+        $this->assertSame(1, DB::table('nodexa_status_subscribers')->where('type', 'discord')->count());
+        $this->assertStringNotContainsString('goodgood', (string) DB::table('nodexa_status_subscribers')->where('type', 'discord')->value('webhook'), 'Stored encrypted');
+        try {
+            $subs->subscribeDiscord('https://discord.com/api/webhooks/222222/deaddeaddeaddeaddeaddead');
+            $this->fail('A webhook that does not work is refused');
+        } catch (RuntimeException) {
+        }
+
+        $incident = DB::table('nodexa_incidents')->insertGetId(['title' => 'Panel er nede', 'severity' => 'major', 'status' => 'investigating', 'message' => 'x', 'published' => true, 'started_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $sent = [];
+        $this->assertSame(1, $subs->notify($incident, 'investigating', 'Vi undersøger det.'), 'Only Discord: the e-mail is not confirmed yet');
+        $this->assertSame([], $sent);
+
+        $this->assertTrue($subs->confirm($row->token));
+        $this->assertSame(2, $subs->notify($incident, 'resolved', 'Alt kører igen.'));
+        $this->assertSame('fan@example.com', $sent[0][0]);
+        $this->assertSame('[Løst] Panel er nede', $sent[0][1]);
+        $this->assertStringContainsString('Alt kører igen.', $sent[0][2]);
+        $this->assertStringContainsString('/status/unsubscribe/' . $row->token, $sent[0][2]);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => str_contains($r->url(), '111111') && ($r['embeds'][0]['title'] ?? '') === 'Panel er nede' && $r['allowed_mentions'] === ['parse' => []]);
+
+        // Unpublished incidents are not sent.
+        $hidden = DB::table('nodexa_incidents')->insertGetId(['title' => 'Intern', 'severity' => 'minor', 'status' => 'investigating', 'message' => 'x', 'published' => false, 'started_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $this->assertSame(0, $subs->notify($hidden, 'investigating', 'x'));
+
+        // Unsubscribe needs a click (POST), not just opening the link.
+        $this->get('/status/unsubscribe/' . $row->token)->assertRedirect();
+        $this->assertTrue(DB::table('nodexa_status_subscribers')->where('token', $row->token)->exists());
+        $this->assertTrue($subs->unsubscribe($row->token));
+        $this->assertFalse(DB::table('nodexa_status_subscribers')->where('token', $row->token)->exists());
+    }
 }

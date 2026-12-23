@@ -41,6 +41,7 @@ Statussiden (`/status`) opdaterer sig selv. Hvert minut tjekkes hjemmesiden og k
 - Sæt en komponent til **Vedligehold** for at sætte tjekket på pause, fx under en planlagt opdatering. Slå **Automatisk** fra for at styre status helt selv.
 - Hver node vises for sig med status, lokation og oppetid. Skjul dem med **Vis nodes**, hvis du ikke vil vise dem.
 - Siden viser oppetid for de sidste 90 dage. Den samme status findes som JSON på `/status.json`, fx til en Discord-bot.
+- Under **Få besked** kan alle abonnere med e-mail (de bekræfter først via en mail) eller tilføje en Discord-webhook. De får besked, når en offentlig hændelse oprettes, opdateres eller løses, også de automatiske. Se og fjern abonnenter under **Operations Center → Status & hændelser**. Teksten i mailen ændrer du under **Mail → Skabeloner → Driftsstatus**.
 
 Tjekket kører via panelets planlagte opgaver (`php artisan schedule:run` hvert minut i cron).
 

@@ -76,6 +76,23 @@
 .sp-foot{margin-top:34px;color:var(--sp-dim);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .sp-foot a{color:var(--sp-text)}
 @media (max-width:640px){.sp{padding-top:34px}.sp-bars{height:28px;gap:1px}.sp-bars .sp-bar:nth-child(-n+60){display:none}.sp-axis .sp-from-90{display:none}.sp-axis .sp-from-30{display:inline}}
+.sp-sub{padding:20px 22px}
+.sp-sub p{margin:0 0 14px;color:var(--sp-dim);font-size:14px}
+.sp-sub-tabs{display:flex;gap:6px;margin-bottom:14px}
+.sp-sub-tabs label{padding:7px 14px;border:1px solid var(--sp-line);border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--sp-dim)}
+.sp-sub-tabs input{position:absolute;opacity:0;pointer-events:none}
+.sp-sub-tabs input:checked+span{color:var(--sp-text)}
+.sp-sub-tabs label:has(input:checked){border-color:var(--sp-text);color:var(--sp-text)}
+.sp-sub-tabs label:has(input:focus-visible){outline:2px solid var(--sp-mnt);outline-offset:2px}
+.sp-sub-row{display:flex;gap:10px;flex-wrap:wrap}
+.sp-sub-row input{flex:1;min-width:220px;background:var(--sp-bg);border:1px solid var(--sp-line);border-radius:10px;color:var(--sp-text);padding:11px 13px;font-size:14px}
+.sp-sub-row button,.sp-sub-un button{background:var(--sp-text);color:var(--sp-bg);border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer}
+.sp-sub small{display:block;margin-top:10px;color:var(--sp-dim);font-size:12.5px}
+.sp-sub [data-sub-pane][hidden]{display:none}
+.sp-sub-msg{padding:10px 13px;border-radius:10px;margin-bottom:14px;font-size:13.5px}
+.sp-sub-msg.ok{background:rgba(34,197,94,.12);color:#86efac}
+.sp-sub-msg.err{background:rgba(239,68,68,.12);color:#fca5a5}
+.sp-sub-hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 @endpush
 
@@ -176,6 +193,44 @@
         @endforeach
     </div>
 
+    <h2 class="sp-h2" id="subscribe">Få besked</h2>
+    <div class="sp-card sp-sub">
+        @if(session('status_ok'))<div class="sp-sub-msg ok" role="status">{{ session('status_ok') }}</div>@endif
+        @if(session('status_error'))<div class="sp-sub-msg err" role="alert">{{ session('status_error') }}</div>@endif
+        @if(preg_match('/^[A-Za-z0-9]{48}$/', (string) request()->query('afmeld')))
+            <form class="sp-sub-un" method="POST" action="{{ route('store.status.unsubscribe.confirm', request()->query('afmeld')) }}" style="margin-bottom:16px">
+                @csrf
+                <p>Vil du afmelde driftsbeskeder?</p>
+                <button type="submit">Afmeld</button>
+            </form>
+        @endif
+        <p>Få en besked, når der er nedetid eller planlagt vedligehold, og når det er løst.</p>
+        @php $subType = old('type', 'email'); @endphp
+        <form method="POST" action="{{ route('store.status.subscribe') }}">
+            @csrf
+            <div class="sp-sub-tabs" role="radiogroup" aria-label="Hvordan vil du have besked?">
+                <label><input type="radio" name="type" value="email" @checked($subType === 'email')><span>E-mail</span></label>
+                <label><input type="radio" name="type" value="discord" @checked($subType === 'discord')><span>Discord</span></label>
+            </div>
+            <div data-sub-pane="email" @if($subType !== 'email') hidden @endif>
+                <div class="sp-sub-row">
+                    <label for="sp-email" class="sp-sub-hp">E-mail</label>
+                    <input id="sp-email" type="email" name="email" value="{{ old('email') }}" placeholder="din@email.dk" autocomplete="email" aria-label="E-mail">
+                    <button type="submit">Abonnér</button>
+                </div>
+                <small>Du får først en mail, hvor du bekræfter. Du kan altid afmelde dig.</small>
+            </div>
+            <div data-sub-pane="discord" @if($subType !== 'discord') hidden @endif>
+                <div class="sp-sub-row">
+                    <input type="url" name="webhook" value="{{ old('webhook') }}" placeholder="https://discord.com/api/webhooks/…" aria-label="Discord-webhook">
+                    <button type="submit">Tilføj</button>
+                </div>
+                <small>I Discord: Kanalindstillinger → Integrationer → Webhooks → Ny webhook → Kopiér webhook-URL. Kanalen får en testbesked med det samme.</small>
+            </div>
+            <div class="sp-sub-hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
+        </form>
+    </div>
+
     <div class="sp-foot">
         <span>Tjenesterne tjekkes automatisk hvert minut. Siden opdaterer sig selv.</span>
         <span><a href="{{ route('store.status.json') }}">status.json</a> · <a href="{{ url('/client/tickets/create') }}">Kontakt support</a></span>
@@ -184,6 +239,14 @@
 </main>
 <script>
 // Reload quietly every minute while the tab is visible.
-setInterval(function () { if (document.visibilityState === 'visible' && !document.querySelector('.sp details[open]')) location.reload(); }, 60000);
+setInterval(function () {
+    var typing = Array.prototype.some.call(document.querySelectorAll('.sp-sub input[type=email], .sp-sub input[type=url]'), function (i) { return i.value || i === document.activeElement; });
+    if (document.visibilityState === 'visible' && !typing && !document.querySelector('.sp details[open]') && !document.querySelector('.sp-sub-msg, .sp-sub-un')) location.reload();
+}, 60000);
+document.querySelectorAll('.sp-sub-tabs input').forEach(function (radio) {
+    radio.addEventListener('change', function () {
+        document.querySelectorAll('[data-sub-pane]').forEach(function (pane) { pane.hidden = pane.getAttribute('data-sub-pane') !== radio.value; });
+    });
+});
 </script>
 @endsection

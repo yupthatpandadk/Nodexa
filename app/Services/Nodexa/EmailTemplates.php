@@ -175,6 +175,26 @@ final class EmailTemplates
                     'body' => "Hej {navn},\n\n{domæne} udløb {udløber} og er ikke fornyet.\n\nVil du beholde domænet, så skriv til os hurtigst muligt:\n{support}\n\nMed venlig hilsen\n{firma}",
                 ],
             ],
+            'status_confirm' => [
+                'label' => 'Bekræft statusabonnement', 'group' => 'Driftsstatus', 'layout' => 'message',
+                'description' => 'Sendes, når nogen abonnerer på statussiden med sin e-mail. {link} bekræfter abonnementet og kommer altid med.',
+                'vars' => ['link' => 'Link til at bekræfte', 'statusside' => 'Link til statussiden'],
+                'required' => ['link'],
+                'defaults' => [
+                    'subject' => 'Bekræft dit abonnement på driftsstatus',
+                    'body' => "Hej,\n\nKlik på linket for at få en mail, når der er driftsforstyrrelser hos {firma}:\n{link}\n\nHar du ikke bedt om det, kan du se bort fra denne mail.\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
+            'status_update' => [
+                'label' => 'Driftsopdatering', 'group' => 'Driftsstatus', 'layout' => 'message',
+                'description' => 'Sendes til abonnenter, når en hændelse oprettes eller opdateres. {besked} og {afmeld} kommer altid med.',
+                'vars' => ['hændelse' => 'Hændelsens titel', 'status' => 'Status, fx Undersøges eller Løst', 'besked' => 'Opdateringen', 'link' => 'Link til hændelsen', 'afmeld' => 'Link til at afmelde'],
+                'required' => ['besked', 'afmeld'],
+                'defaults' => [
+                    'subject' => '[{status}] {hændelse}',
+                    'body' => "{hændelse}\nStatus: {status}\n\n{besked}\n\nFølg med her:\n{link}\n\nAfmeld driftsmails: {afmeld}",
+                ],
+            ],
             'ticket_created' => [
                 'label' => 'Ticket modtaget', 'group' => 'Support', 'layout' => 'message',
                 'description' => 'Sendes, når kunden opretter en ticket. "Hej {fornavn}", link og svarlinje sættes automatisk på.',
@@ -367,6 +387,30 @@ final class EmailTemplates
         }
     }
 
+    /**
+     * Send a template mail to an address that may not belong to a customer
+     * (status page subscribers). No customer placeholders are filled.
+     */
+    public static function sendTo(string $key, string $email, array $vars, string $category = 'general'): bool
+    {
+        if (!self::enabled($key) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return false;
+        }
+        $texts = self::render($key, $vars + ['navn' => '', 'fornavn' => '', 'email' => $email]);
+        try {
+            \Illuminate\Support\Facades\Mail::send('emails.nodexa-message', ['recipient' => null, 'body' => $texts['body']], function ($mail) use ($email, $texts, $category) {
+                $mail->to($email)->subject($texts['subject']);
+                CustomerMail::tag($mail, $category);
+            });
+
+            return true;
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Template mail failed', ['template' => $key, 'exception' => get_class($e)]);
+
+            return false;
+        }
+    }
+
     /** Example values for the preview in admin. */
     public static function sample(string $key): array
     {
@@ -378,7 +422,7 @@ final class EmailTemplates
             'service' => 'Survival SMP', 'kreditnota' => 'CN-202612-AB12CD34', 'refundering' => 'Kredit på kontoen', 'årsag' => 'Nedetid',
             'domæne' => 'mitfirma.dk', 'udløber' => '20. december 2027', 'handling' => 'registreret', 'ticketnummer' => 'NX-4IAA0I', 'besked' => "Hej Mikkel,\n\nServeren er genstartet og kører igen.",
             'fakturanummer' => 'NX-202612-ABC123', 'beløb' => '149,00 DKK', 'forfaldsdato' => '27. december 2026',
-            'betalt_dato' => '20. december 2026', 'link' => url('/client'), 'tilbudsnummer' => 'NX-Q-1042', 'emne' => 'Opgradering til 16 GB RAM',
+            'betalt_dato' => '20. december 2026', 'hændelse' => 'Kontrolpanel er nede', 'status' => 'Undersøges', 'afmeld' => url('/status/unsubscribe/…'), 'statusside' => url('/status'), 'link' => url('/client'), 'tilbudsnummer' => 'NX-Q-1042', 'emne' => 'Opgradering til 16 GB RAM',
             'gyldig_til' => '3. januar 2027', 'brugernavn' => 'mikkel', 'email' => 'mikkel@example.com',
             'link_tekst' => "Aktivér din konto og opret din adgangskode her:\n" . url('/auth/password/reset/…'),
             'server' => 'Survival SMP', 'adresse' => '185.0.0.10:25565', 'node' => 'DK-01', 'ram' => '8 GB', 'disk' => '40 GB', 'cpu' => '300 %',

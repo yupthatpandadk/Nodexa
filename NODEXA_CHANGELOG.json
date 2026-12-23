@@ -1,6 +1,20 @@
 {
-  "latest": "1.66.0",
+  "latest": "1.67.0",
   "releases": [
+    {
+      "version": "1.67.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Abonnér på driftsstatus",
+      "changes": [
+        "Statussiden har en ny boks \"Få besked\", hvor man kan abonnere med e-mail eller en Discord-webhook.",
+        "E-mail-abonnenter bekræfter først via en mail, og hver besked har et link til at afmelde.",
+        "Discord-kanaler får en testbesked med det samme, og webhooken gemmes krypteret.",
+        "Abonnenter får besked, når en offentlig hændelse oprettes, opdateres eller løses, også de automatiske.",
+        "Operations Center viser antal abonnenter, og du kan fjerne dem.",
+        "To nye mailskabeloner under Driftsstatus: bekræftelse og driftsopdatering."
+      ]
+    },
     {
       "version": "1.66.0",
       "date": "2026-12-23",

@@ -255,10 +255,12 @@ class StatusMonitor
             ]);
             DB::table('nodexa_incident_updates')->insert(['incident_id' => $id, 'status' => 'investigating', 'message' => 'Problemet er opdaget automatisk. Vi undersøger det.', 'created_at' => now(), 'updated_at' => now()]);
             $this->events->audit(null, 'status', 'incident.auto_opened', $component->name . ': hændelse oprettet automatisk', 'incident', $id, ['error' => $result['error']]);
+            StatusSubscriptions::dispatch($id, 'investigating', 'Vores overvågning har opdaget et problem med ' . $component->name . '. Vi undersøger det.');
         } elseif (!$bad && $open) {
             DB::table('nodexa_incidents')->where('id', $open->id)->update(['status' => 'resolved', 'resolved_at' => now(), 'updated_at' => now()]);
             DB::table('nodexa_incident_updates')->insert(['incident_id' => $open->id, 'status' => 'resolved', 'message' => $component->name . ' kører normalt igen.', 'created_at' => now(), 'updated_at' => now()]);
             $this->events->audit(null, 'status', 'incident.auto_resolved', $component->name . ': hændelse løst automatisk', 'incident', (int) $open->id);
+            StatusSubscriptions::dispatch((int) $open->id, 'resolved', $component->name . ' kører normalt igen.');
         }
     }
 

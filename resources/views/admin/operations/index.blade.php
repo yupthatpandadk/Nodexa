@@ -107,6 +107,26 @@
                         </details>
                     </div>
                 </section>
+                @php
+                    try { $nxSubs = \Illuminate\Support\Facades\DB::table('nodexa_status_subscribers')->orderByDesc('id')->get(['id', 'type', 'email', 'confirmed_at', 'last_sent_at', 'created_at']); } catch (\Throwable) { $nxSubs = collect(); }
+                @endphp
+                <section class="nx-st-card">
+                    <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-bell"></i></span><div><h2>Abonnenter på statussiden</h2><p>{{ $nxSubs->whereNotNull('confirmed_at')->where('type', 'email')->count() }} på e-mail · {{ $nxSubs->where('type', 'discord')->count() }} Discord-kanaler. De får besked, når en offentlig hændelse oprettes eller opdateres. Tilføj selv jeres egen Discord-kanal på <a href="{{ route('store.status') }}#subscribe" target="_blank" rel="noopener">statussiden</a>.</p></div></div>
+                    @if($nxSubs->isNotEmpty())
+                        <div class="nx-st-card-body">
+                            <details><summary style="cursor:pointer">Vis abonnenter</summary>
+                                <ul style="list-style:none;padding:0;margin:10px 0 0">
+                                    @foreach($nxSubs->take(200) as $sub)
+                                        <li style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(255,255,255,.06)">
+                                            <span>@if($sub->type === 'email')<i class="fa fa-envelope-o"></i> {{ $sub->email }} @if(!$sub->confirmed_at)<small>(ikke bekræftet)</small>@endif @else<i class="fa fa-comments-o"></i> Discord-webhook @endif <small style="opacity:.6">· {{ \Carbon\Carbon::parse($sub->created_at)->format('d.m.Y') }}</small></span>
+                                            <form method="POST" action="{{ route('admin.operations.subscribers.delete', $sub->id) }}" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Fjern abonnenten?')) return false; this.dataset.ok = 1; return true;">@csrf @method('DELETE')<button class="nx-st-btn nx-st-btn--sm" aria-label="Fjern abonnent"><i class="fa fa-trash-o"></i></button></form>
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </details>
+                        </div>
+                    @endif
+                </section>
 
                 <section class="nx-st-card">
                     <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-bullhorn"></i></span><div><h2>Hændelser</h2><p>Fortæl kunderne om nedbrud og vedligehold.</p></div>
