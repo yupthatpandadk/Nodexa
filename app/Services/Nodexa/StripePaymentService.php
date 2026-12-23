@@ -906,6 +906,17 @@ class StripePaymentService
         return $json;
     }
 
+    /** Stripe API call for other Nodexa services (auto-pay). */
+    public function api(string $method, string $path, array $params = [], ?string $idempotencyKey = null): Response
+    {
+        return $this->request($method, $path, $params, $idempotencyKey);
+    }
+
+    public function apiError(Response $response): string
+    {
+        return $this->stripeError($response);
+    }
+
     private function request(string $method, string $path, array $params = [], ?string $idempotencyKey = null): Response
     {
         $secret = $this->secretKey();

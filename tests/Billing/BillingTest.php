@@ -1019,4 +1019,85 @@ class BillingTest extends TestCase
         $this->assertTrue($subs->unsubscribe($row->token));
         $this->assertFalse(DB::table('nodexa_status_subscribers')->where('token', $row->token)->exists());
     }
+
+    public function test_autopay_saves_a_card_and_charges_due_invoices(): void
+    {
+        DB::table('nodexa_stripe_settings')->insert(['id' => 1, 'enabled' => true, 'secret_key_encrypted' => \Illuminate\Support\Facades\Crypt::encryptString('sk_test_x'), 'created_at' => now(), 'updated_at' => now()]);
+        $calls = [];
+        $decline = false;
+        \Illuminate\Support\Facades\Http::fake(function (\Illuminate\Http\Client\Request $r) use (&$calls, &$decline) {
+            $path = parse_url($r->url(), PHP_URL_PATH);
+            $calls[] = [$r->method(), $path, $r->data(), $r->header('Idempotency-Key')[0] ?? null];
+            return match (true) {
+                $path === '/v1/customers' => \Illuminate\Support\Facades\Http::response(['id' => 'cus_1']),
+                $r->method() === 'POST' && $path === '/v1/checkout/sessions' => \Illuminate\Support\Facades\Http::response(['id' => 'cs_test_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_1']),
+                $path === '/v1/checkout/sessions/cs_test_1' => \Illuminate\Support\Facades\Http::response(['id' => 'cs_test_1', 'mode' => 'setup', 'customer' => 'cus_1', 'setup_intent' => ['status' => 'succeeded', 'payment_method' => ['id' => 'pm_1', 'type' => 'card', 'card' => ['brand' => 'visa', 'last4' => '4242', 'exp_month' => 8, 'exp_year' => 2029]]]]),
+                $path === '/v1/payment_intents' && !$decline => \Illuminate\Support\Facades\Http::response(['id' => 'pi_ok', 'status' => 'succeeded', 'amount' => (int) $r['amount'], 'amount_received' => (int) $r['amount']]),
+                $path === '/v1/payment_intents' => \Illuminate\Support\Facades\Http::response(['error' => ['type' => 'card_error', 'code' => 'card_declined', 'decline_code' => 'insufficient_funds', 'message' => 'Your card has insufficient funds.', 'payment_intent' => ['id' => 'pi_bad']]], 402),
+                str_ends_with($path, '/detach') => \Illuminate\Support\Facades\Http::response(['id' => 'pm_1']),
+                default => \Illuminate\Support\Facades\Http::response(['error' => ['message' => 'unexpected ' . $path]], 400),
+            };
+        });
+        $autopay = app(\Pterodactyl\Services\Nodexa\AutoPayService::class);
+        $this->assertTrue(\Pterodactyl\Services\Nodexa\AutoPayService::available());
+
+        // Save a card.
+        $this->assertSame('https://checkout.stripe.com/c/pay/cs_test_1', $autopay->startSetup($this->userId));
+        $setup = collect($calls)->firstWhere(1, '/v1/checkout/sessions');
+        $this->assertSame(['setup', 'cus_1', 'card'], [$setup[2]['mode'], $setup[2]['customer'], $setup[2]['payment_method_types[0]'] ?? $setup[2]['payment_method_types'][0]]);
+        try {
+            $autopay->completeSetup($this->userId, 'cs_test_other');
+            $this->fail('Another session is refused');
+        } catch (RuntimeException) {
+        }
+        $method = $autopay->completeSetup($this->userId, 'cs_test_1');
+        $this->assertSame('Visa •••• 4242', \Pterodactyl\Services\Nodexa\AutoPayService::label($method));
+        $this->assertTrue($autopay->enabledFor($this->userId));
+        $this->assertFalse(\Pterodactyl\Services\Nodexa\AutoPayService::expired($method));
+        $this->assertSame([$this->userId], \Pterodactyl\Services\Nodexa\AutoPayService::userIds());
+
+        $invoice = fn (string $number, string $due) => DB::table('nodexa_invoices')->insertGetId([
+            'user_id' => $this->userId, 'subscription_id' => $this->subscriptionId, 'number' => $number, 'status' => 'unpaid',
+            'subtotal' => 69, 'tax' => 0, 'total' => 69, 'currency' => 'DKK', 'due_at' => $due, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $due = $invoice('NX-AP-1', '2027-04-13 08:00:00');
+        $later = $invoice('NX-AP-2', '2027-04-20 08:00:00');
+
+        // Due invoices are charged off-session; invoices not yet due wait.
+        $this->assertSame(1, $autopay->chargeDue());
+        $charge = collect($calls)->firstWhere(1, '/v1/payment_intents');
+        $this->assertSame(['6900', 'dkk', 'cus_1', 'pm_1', 'true', 'true'], [(string) $charge[2]['amount'], $charge[2]['currency'], $charge[2]['customer'], $charge[2]['payment_method'], $charge[2]['off_session'], $charge[2]['confirm']]);
+        $this->assertSame('nodexa-autopay-' . $due . '-6900-1', $charge[3]);
+        $row = DB::table('nodexa_invoices')->where('id', $due)->first();
+        $this->assertSame('paid', $row->status);
+        $this->assertSame('pi_ok', $row->stripe_payment_intent_id);
+        $this->assertSame('unpaid', DB::table('nodexa_invoices')->where('id', $later)->value('status'));
+
+        // A declined card: the customer is told, and we retry after 3 days, at most 3 times.
+        $decline = true;
+        Carbon::setTestNow(Carbon::parse('2027-04-20 12:00:00'));
+        $this->assertSame(0, $autopay->chargeDue());
+        $row = DB::table('nodexa_invoices')->where('id', $later)->first();
+        $this->assertSame(['unpaid', 1, 'Der var ikke dækning på kortet.'], [$row->status, (int) $row->autopay_attempts, $row->autopay_error]);
+        $count = count($calls);
+        $autopay->chargeDue();
+        $this->assertCount($count, $calls, 'No retry within 3 days');
+        Carbon::setTestNow(Carbon::parse('2027-04-23 12:00:00'));
+        $autopay->chargeDue();
+        Carbon::setTestNow(Carbon::parse('2027-04-26 12:00:00'));
+        $autopay->chargeDue();
+        Carbon::setTestNow(Carbon::parse('2027-04-29 12:00:00'));
+        $autopay->chargeDue();
+        $this->assertSame(3, (int) DB::table('nodexa_invoices')->where('id', $later)->value('autopay_attempts'));
+
+        // A new card gives failed invoices new attempts. Turning it off removes the card.
+        $decline = false;
+        $autopay->startSetup($this->userId);
+        $autopay->completeSetup($this->userId, 'cs_test_1');
+        $this->assertSame(1, $autopay->chargeDue());
+        $autopay->disable($this->userId);
+        $this->assertNull($autopay->method($this->userId));
+        $this->assertTrue(collect($calls)->contains(fn ($c) => $c[1] === '/v1/payment_methods/pm_1/detach'));
+        $this->assertSame([], \Pterodactyl\Services\Nodexa\AutoPayService::userIds());
+    }
 }

@@ -31,6 +31,13 @@
                 <small>{{ $invoice->status === 'overdue' ? 'Forfaldt' : 'Forfalder' }} {{ $date($invoice->due_at) }}</small>
             </div>
             <div class="nw-pay-options">
+                @if(($autopayMethod ?? null) && $autopayMethod->autopay && !$options['checkout_order'])
+                    @if($invoice->autopay_error ?? null)
+                        <p class="nw-flash nw-flash-bad">{{ $invoice->autopay_error === 'processing' ? 'Betalingen med ' . \Pterodactyl\Services\Nodexa\AutoPayService::label($autopayMethod) . ' behandles.' : 'Automatisk betaling fejlede: ' . $invoice->autopay_error }}</p>
+                    @elseif($invoice->status === 'unpaid')
+                        <p class="nw-dim">Trækkes automatisk på {{ \Pterodactyl\Services\Nodexa\AutoPayService::label($autopayMethod) }} {{ $date($invoice->due_at) }}. Du kan også betale nu.</p>
+                    @endif
+                @endif
                 @if($options['checkout_order'])
                     <p class="nw-dim">Fakturaen hører til en ordre. Betal den fra ordresiden, så din service bliver oprettet.</p>
                     <a class="nw-button nw-button-primary" href="{{ route('store.cart.order', $options['checkout_order']) }}">Gå til ordren</a>
