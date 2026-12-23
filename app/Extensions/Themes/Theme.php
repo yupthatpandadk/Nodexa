@@ -16,6 +16,15 @@ class Theme
 
     protected function getUrl($path): string
     {
-        return '/themes/pterodactyl/' . ltrim($path, '/');
+        // "{cache-version}" was never filled in, so browsers kept old admin
+        // CSS and JS after an update. Use the version plus the file's age.
+        $path = ltrim($path, '/');
+        if (str_contains($path, '{cache-version}')) {
+            $file = public_path('themes/pterodactyl/' . strtok($path, '?'));
+            $stamp = config('app.version', 'dev') . '-' . (is_file($file) ? filemtime($file) : '0');
+            $path = str_replace('{cache-version}', rawurlencode($stamp), $path);
+        }
+
+        return '/themes/pterodactyl/' . $path;
     }
 }
