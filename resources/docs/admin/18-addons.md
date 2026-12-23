@@ -61,7 +61,9 @@ Kunden ser sine scripts under fanen **Scripts** og installerer dem med ét klik 
 
 ## Discord-advarsler (alle spil)
 
-Kunden indsætter en Discord-webhook og vælger, hvad der skal give besked: crash, serveren gik ned, serveren er oppe igen og over 90 % RAM. Panelet tjekker hvert minut (`nodexa:server-alerts`). Stop og genstart fra panelet og planlagte genstarter giver ikke en advarsel. RAM-advarsler sendes højst hver halve time. Webhooken gemmes krypteret og fjernes, hvis Discord afviser den 10 gange i træk.
+Kunden indsætter en Discord-webhook og vælger, hvad der skal give besked: crash, serveren gik ned, serveren er oppe igen og over 90 % RAM. Panelet tjekker hvert minut (`nodexa:server-alerts`). Stop og genstart fra panelet og planlagte genstarter giver ikke en advarsel. RAM-advarsler sendes højst hver halve time. Webhooken gemmes krypteret og fjernes, hvis Discord afviser den 10 gange i træk. Kunden kan også vælge **Backup færdig** og **Backup fejlede**.
+
+**Besked om backups:** når en backup fejler, får ejeren en notifikation på hjemmesiden og i appen og en mail (skabelonen "Backup fejlede" under Mails). Når en backup, kunden selv har startet, er færdig, får kunden en notifikation på hjemmesiden og i appen. Automatiske backups, der lykkes, giver ingen notifikation, så kunderne ikke får en besked hver nat.
 
 ## FiveM: database og FXServer
 

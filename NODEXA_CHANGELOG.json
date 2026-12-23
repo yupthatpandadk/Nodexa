@@ -1,6 +1,18 @@
 {
-  "latest": "1.74.2",
+  "latest": "1.74.3",
   "releases": [
+    {
+      "version": "1.74.3",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Besked når en backup er færdig",
+      "changes": [
+        "Når en backup, kunden selv har startet, er færdig, får kunden en notifikation på hjemmesiden og i appen.",
+        "Når en backup fejler, får ejeren en notifikation på hjemmesiden og i appen og en mail (ny skabelon \"Backup fejlede\").",
+        "Discord-advarsler har to nye valg: Backup færdig og Backup fejlede.",
+        "Automatiske backups, der lykkes, giver ingen notifikation, så kunderne ikke får en besked hver nat."
+      ]
+    },
     {
       "version": "1.74.2",
       "date": "2026-12-23",

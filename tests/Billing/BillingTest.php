@@ -1657,4 +1657,65 @@ class BillingTest extends TestCase
         $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
         $controller->deleteStatus($other, $token);
     }
+
+    public function test_backup_notifications(): void
+    {
+        $posts = [];
+        \Illuminate\Support\Facades\Http::fake(function ($r) use (&$posts) {
+            $posts[] = $r->data()['embeds'][0]['title'] ?? 'x';
+
+            return \Illuminate\Support\Facades\Http::response('', 204);
+        });
+        $sent = [];
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Mail\Events\MessageSending::class, function ($e) use (&$sent) {
+            $sent[] = $e->message->getSubject();
+        });
+        Mail::swap(new \Illuminate\Mail\MailManager($this->app));
+        config()->set('mail.default', 'array');
+        if (!\Illuminate\Support\Facades\Schema::hasTable('backups')) {
+            \Illuminate\Support\Facades\Schema::create('backups', function ($t) {
+                $t->bigIncrements('id');
+                $t->unsignedInteger('server_id');
+                $t->char('uuid', 36);
+                $t->boolean('is_successful')->default(false);
+                $t->string('upload_id')->nullable();
+                $t->boolean('is_locked')->default(false);
+                $t->string('name');
+                $t->text('ignored_files');
+                $t->string('disk');
+                $t->string('checksum')->nullable();
+                $t->unsignedBigInteger('bytes')->default(0);
+                $t->timestamp('completed_at')->nullable();
+                $t->timestamps();
+                $t->softDeletes();
+            });
+        }
+        $server = \Pterodactyl\Models\Server::find($this->serverId);
+        app(\Pterodactyl\Services\Nodexa\Addons\ServerAlertService::class)->save($server, 'https://discord.com/api/webhooks/123456/abcdefghijklmnopqrstuvwxyz', ['backup_failed']);
+        $make = fn (string $name) => \Pterodactyl\Models\Backup::query()->forceCreate([
+            'server_id' => $this->serverId, 'uuid' => (string) Str::uuid(), 'name' => $name, 'ignored_files' => [], 'disk' => 'wings',
+            'is_successful' => false, 'is_locked' => false, 'bytes' => 351000000, 'completed_at' => now(),
+        ]);
+        $notifier = app(\Pterodactyl\Services\Nodexa\Addons\BackupNotifier::class);
+        $bell = fn () => DB::table('nodexa_notifications')->where('user_id', $this->userId)->pluck('title')->all();
+
+        // An automatic backup that worked: no bell, no Discord (not picked).
+        $notifier->completed($make('Nodexa: daglig backup'), true);
+        $this->assertSame([], $bell());
+        $this->assertCount(1, $posts);
+
+        // A backup the customer started: bell + app push.
+        $manual = $make('ZematicV1');
+        $logId = DB::table('activity_logs')->insertGetId(['event' => 'server:backup.start', 'ip' => '127.0.0.1', 'actor_type' => 'user', 'actor_id' => $this->userId, 'properties' => '{}', 'timestamp' => now()]);
+        DB::table('activity_log_subjects')->insert(['activity_log_id' => $logId, 'subject_type' => 'backup', 'subject_id' => $manual->id]);
+        $notifier->completed($manual, true);
+        $this->assertSame(['Backup færdig'], $bell());
+        $this->assertStringContainsString('334,7 MB', DB::table('nodexa_notifications')->value('message'));
+
+        // A failed backup: bell, e-mail to the owner and the Discord webhook.
+        $notifier->completed($make('Nodexa: daglig backup'), false);
+        $this->assertSame(['Backup færdig', 'Backup fejlede'], $bell());
+        $this->assertSame(['Backup af Survival SMP fejlede'], $sent);
+        $this->assertSame('Backup fejlede', end($posts));
+    }
 }

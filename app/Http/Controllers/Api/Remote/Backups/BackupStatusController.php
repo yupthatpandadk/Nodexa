@@ -77,6 +77,13 @@ class BackupStatusController extends Controller
             }
         });
 
+        // Bell, app push, e-mail and Discord. Never fail the node's report over it.
+        try {
+            app(\Pterodactyl\Services\Nodexa\Addons\BackupNotifier::class)->completed($model->refresh(), $request->boolean('successful'));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         return new JsonResponse([], JsonResponse::HTTP_NO_CONTENT);
     }
 

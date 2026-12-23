@@ -20,7 +20,7 @@ use Pterodactyl\Repositories\Wings\DaemonServerRepository;
  */
 class ServerAlertService
 {
-    public const EVENTS = ['crash' => 'Crash og automatisk genstart', 'offline' => 'Serveren gik ned', 'online' => 'Serveren er oppe igen', 'memory' => 'Over 90 % RAM'];
+    public const EVENTS = ['crash' => 'Crash og automatisk genstart', 'offline' => 'Serveren gik ned', 'online' => 'Serveren er oppe igen', 'memory' => 'Over 90 % RAM', 'backup_done' => 'Backup færdig', 'backup_failed' => 'Backup fejlede'];
 
     public function __construct(private DaemonServerRepository $daemon)
     {
@@ -66,6 +66,17 @@ class ServerAlertService
         $row = DB::table('nodexa_server_alerts')->where('server_id', $server->id)->first();
 
         return $row && $this->post($this->webhook($row), $server, 'Test', 'Sådan ser en advarsel ud.', 0x3B82F6);
+    }
+
+    /** Send one alert now, if the server has the event picked. */
+    public function event(Server $server, string $event, string $title, string $text, int $color): bool
+    {
+        $row = DB::table('nodexa_server_alerts')->where('server_id', $server->id)->first();
+        if (!$row || !in_array($event, explode(',', (string) $row->events), true)) {
+            return false;
+        }
+
+        return $this->alert($row, $server, $title, $text, $color) === 1;
     }
 
     /** Check every server with alerts. Returns how many alerts were sent. */
