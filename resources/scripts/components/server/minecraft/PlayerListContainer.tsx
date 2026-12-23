@@ -24,7 +24,7 @@ const stripConsoleFormatting = (line: string): string =>
         .replace(/§[0-9A-FK-OR]/gi, '')
         .trim();
 
-const parsePlayerList = (line: string): Omit<PlayerListState, 'updatedAt'> | null => {
+export const parsePlayerList = (line: string): Omit<PlayerListState, 'updatedAt'> | null => {
     const clean = stripConsoleFormatting(line);
 
     // Vanilla/Paper: "There are 2 of a max of 20 players online: Steve, Alex"
