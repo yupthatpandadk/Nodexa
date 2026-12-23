@@ -1599,4 +1599,62 @@ class BillingTest extends TestCase
         $this->assertFalse($service->canUse($script, $this->userId));
         @unlink($service->filePath($script));
     }
+
+    public function test_server_deletion_reports_progress(): void
+    {
+        $admin = DB::table('users')->insertGetId([
+            'uuid' => (string) Str::uuid(), 'username' => 'sletter', 'email' => 'sletter@example.com', 'name_first' => 'S', 'name_last' => 'L',
+            'password' => 'x', 'external_id' => '', 'language' => 'da', 'root_admin' => true, 'use_totp' => false, 'gravatar' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $fail = true;
+        $this->app->instance(\Pterodactyl\Repositories\Wings\DaemonServerRepository::class, new class($fail) extends \Pterodactyl\Repositories\Wings\DaemonServerRepository {
+            public function __construct(public bool &$fail)
+            {
+            }
+
+            public function setServer(\Pterodactyl\Models\Server $server): static
+            {
+                return $this;
+            }
+
+            public function delete(): void
+            {
+                if ($this->fail) {
+                    throw new \Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException(new \GuzzleHttp\Exception\ConnectException('down', new \GuzzleHttp\Psr7\Request('DELETE', '/')));
+                }
+            }
+        });
+        $controller = app(\Pterodactyl\Http\Controllers\Admin\ServersController::class);
+        $request = function (string $url, string $method = 'POST') use ($admin) {
+            $r = \Illuminate\Http\Request::create($url, $method, [], [], [], ['HTTP_ACCEPT' => 'application/json']);
+            $r->setUserResolver(fn () => \Pterodactyl\Models\User::find($admin));
+
+            return $r;
+        };
+        $start = function () use ($controller, $request) {
+            $response = $controller->delete($request('/admin/servers/view/1/delete'), \Pterodactyl\Models\Server::find($this->serverId));
+            $this->assertSame(202, $response->getStatusCode());
+            $this->app->terminate();
+
+            return basename($response->getData(true)['status_url']);
+        };
+
+        $token = $start();
+        $state = $controller->deleteStatus($request('/x', 'GET'), $token)->getData(true);
+        $this->assertSame(['failed', 'node'], [$state['status'], $state['step']]);
+        $this->assertStringContainsString('Noden svarede ikke', $state['error']);
+        $this->assertNotNull(\Pterodactyl\Models\Server::find($this->serverId), 'Nothing is deleted when the node fails');
+
+        $fail = false;
+        $token = $start();
+        $state = $controller->deleteStatus($request('/x', 'GET'), $token)->getData(true);
+        $this->assertSame(['done', 100], [$state['status'], $state['percent']]);
+        $this->assertNull(\Pterodactyl\Models\Server::find($this->serverId));
+
+        // Another admin cannot read the progress.
+        $other = $request('/x', 'GET');
+        $other->setUserResolver(fn () => \Pterodactyl\Models\User::find($this->userId));
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
+        $controller->deleteStatus($other, $token);
+    }
 }

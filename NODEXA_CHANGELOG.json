@@ -1,6 +1,17 @@
 {
-  "latest": "1.74.0",
+  "latest": "1.74.1",
   "releases": [
+    {
+      "version": "1.74.1",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Fremskridt ved sletning af servere",
+      "changes": [
+        "Sletning af en server kører nu i baggrunden med en statuslinje og trin: noden, subdomæner og addons, databaser og panelet.",
+        "Fejler noden, står fejlen på siden med det samme i stedet for en knap, der bare drejer rundt.",
+        "Siden går selv til serverlisten, når serveren er slettet."
+      ]
+    },
     {
       "version": "1.74.0",
       "date": "2026-12-23",

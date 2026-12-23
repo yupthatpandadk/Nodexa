@@ -308,6 +308,7 @@ Route::group(['prefix' => 'servers'], function () {
     Route::post('/view/{server:id}/manage/reinstall', [Admin\ServersController::class, 'reinstallServer'])->name('admin.servers.view.manage.reinstall');
     Route::post('/view/{server:id}/manage/transfer', [Admin\Servers\ServerTransferController::class, 'transfer'])->name('admin.servers.view.manage.transfer');
     Route::post('/view/{server:id}/delete', [Admin\ServersController::class, 'delete']);
+    Route::get('/delete-status/{token}', [Admin\ServersController::class, 'deleteStatus'])->where('token', '[A-Za-z0-9]{40}')->name('admin.servers.delete-status');
 
     Route::patch('/view/{server:id}/details', [Admin\ServersController::class, 'setDetails']);
     Route::patch('/view/{server:id}/database', [Admin\ServersController::class, 'resetDatabasePassword']);

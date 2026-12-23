@@ -14,6 +14,9 @@ class ServerDeletionService
 {
     protected bool $force = false;
 
+    /** @var (callable(string, int, int): void)|null step name, done and total (for databases) */
+    protected $progress = null;
+
     /**
      * ServerDeletionService constructor.
      */
@@ -34,6 +37,21 @@ class ServerDeletionService
         return $this;
     }
 
+    /** Report each step, so the admin page can show how far the deletion is. */
+    public function withProgress(?callable $progress): self
+    {
+        $this->progress = $progress;
+
+        return $this;
+    }
+
+    private function step(string $step, int $done = 0, int $total = 0): void
+    {
+        if ($this->progress) {
+            ($this->progress)($step, $done, $total);
+        }
+    }
+
     /**
      * Delete a server from the panel, clear any allocation notes, and remove any associated databases from hosts.
      *
@@ -42,6 +60,7 @@ class ServerDeletionService
      */
     public function handle(Server $server): void
     {
+        $this->step('node');
         try {
             $this->daemonServerRepository->setServer($server)->delete();
         } catch (DaemonConnectionException $exception) {
@@ -57,6 +76,7 @@ class ServerDeletionService
         }
 
         // DNS records made by the Subdomæner addon point at this server's IP.
+        $this->step('addons');
         try {
             app(\Pterodactyl\Services\Nodexa\Addons\SubdomainService::class)->deleteAllFor((int) $server->id);
             \Illuminate\Support\Facades\DB::table('nodexa_fivem_resources')->where('server_id', $server->id)->delete();
@@ -68,8 +88,11 @@ class ServerDeletionService
             Log::warning($exception);
         }
 
-        $this->connection->transaction(function () use ($server) {
-            foreach ($server->databases as $database) {
+        $databases = $server->databases;
+        $this->step('databases', 0, $databases->count());
+        $this->connection->transaction(function () use ($server, $databases) {
+            foreach ($databases as $i => $database) {
+                $this->step('databases', $i, $databases->count());
                 try {
                     $this->databaseManagementService->delete($database);
                 } catch (\Exception $exception) {
@@ -89,6 +112,7 @@ class ServerDeletionService
                 }
             }
 
+            $this->step('panel');
             // clear any allocation notes for the server
             $server->allocations()->update(['notes' => null]);
 

@@ -163,12 +163,105 @@ class ServersController extends Controller
      * @throws DisplayException
      * @throws \Throwable
      */
-    public function delete(Request $request, Server $server): RedirectResponse
+    public function delete(Request $request, Server $server): RedirectResponse|\Illuminate\Http\JsonResponse
     {
-        $this->deletionService->withForce($request->filled('force_delete'))->handle($server);
+        $force = $request->filled('force_delete');
+        if ($request->expectsJson()) {
+            return $this->startDelete($request, $server, $force);
+        }
+        $this->deletionService->withForce($force)->handle($server);
         $this->alert->success(trans('admin/server.alerts.server_deleted'))->flash();
 
         return redirect()->route('admin.servers');
+    }
+
+    /** Progress in percent at the start of each step. */
+    private const DELETE_STEPS = [
+        'queued' => [2, 'Starter…'],
+        'node' => [8, 'Stopper serveren og sletter filerne på noden'],
+        'addons' => [55, 'Fjerner subdomæner og addon-data'],
+        'databases' => [65, 'Sletter databaser'],
+        'panel' => [90, 'Fjerner serveren fra panelet'],
+        'done' => [100, 'Serveren er slettet'],
+    ];
+
+    /** Delete in the background and let the page poll the progress. */
+    private function startDelete(Request $request, Server $server, bool $force): \Illuminate\Http\JsonResponse
+    {
+        $cache = app('cache')->store();
+        $running = $cache->get('nodexa:server-delete:server:' . $server->id);
+        if ($running && ($cache->get('nodexa:server-delete:' . $running)['status'] ?? null) === 'running') {
+            return new \Illuminate\Http\JsonResponse(['status_url' => route('admin.servers.delete-status', $running)]);
+        }
+        $token = \Illuminate\Support\Str::random(40);
+        $userId = (int) $request->user()->id;
+        $serverId = (int) $server->id;
+        self::putDeleteState($token, $userId, $server->name, 'queued');
+        $cache->put('nodexa:server-delete:server:' . $serverId, $token, now()->addHour());
+
+        // Only plain values in the closure: it may be serialized by the queue.
+        dispatch(function () use ($serverId, $force, $token, $userId) {
+            self::runDelete($serverId, $force, $token, $userId);
+        })->afterResponse();
+
+        return new \Illuminate\Http\JsonResponse(['status_url' => route('admin.servers.delete-status', $token)], 202);
+    }
+
+    public static function runDelete(int $serverId, bool $force, string $token, int $userId): void
+    {
+        @set_time_limit(0);
+        @ignore_user_abort(true);
+        $server = Server::query()->find($serverId);
+        if (!$server) {
+            self::putDeleteState($token, $userId, '', 'done', 'done');
+
+            return;
+        }
+        $name = $server->name;
+        $last = 'queued';
+        $service = app(ServerDeletionService::class);
+        try {
+            $service->withForce($force)->withProgress(function (string $step, int $done, int $total) use ($token, $userId, $name, &$last) {
+                $last = $step;
+                self::putDeleteState($token, $userId, $name, $step, 'running', null, $done, $total);
+            })->handle($server);
+            self::putDeleteState($token, $userId, $name, 'done', 'done');
+        } catch (\Throwable $e) {
+            report($e);
+            $message = match (true) {
+                $e instanceof \Pterodactyl\Exceptions\Http\Connection\DaemonConnectionException => 'Noden svarede ikke eller meldte fejl (' . $e->getStatusCode() . '). Intet er slettet fra panelet. Prøv igen, eller brug Tving sletning.',
+                $last === 'databases' || $last === 'panel' => 'En database kunne ikke slettes: ' . mb_substr($e->getMessage(), 0, 200) . ' Brug Tving sletning for at fjerne serveren alligevel.',
+                default => 'Sletningen fejlede: ' . mb_substr($e->getMessage(), 0, 200),
+            };
+            self::putDeleteState($token, $userId, $name, $last, 'failed', $message);
+        } finally {
+            $service->withProgress(null);
+        }
+    }
+
+    private static function putDeleteState(string $token, int $userId, string $name, string $step, string $status = 'running', ?string $error = null, int $done = 0, int $total = 0): void
+    {
+        [$percent, $label] = self::DELETE_STEPS[$step];
+        if ($step === 'databases' && $total > 0) {
+            $percent += (int) floor(25 * $done / $total);
+            $label = sprintf('Sletter databaser (%d af %d)', min($done + 1, $total), $total);
+        }
+        app('cache')->store()->put('nodexa:server-delete:' . $token, [
+            'user' => $userId, 'server' => $name, 'step' => $step, 'percent' => $percent,
+            'label' => $label, 'status' => $status, 'error' => $error, 'at' => now()->timestamp,
+        ], now()->addHour());
+    }
+
+    public function deleteStatus(Request $request, string $token): \Illuminate\Http\JsonResponse
+    {
+        $state = app('cache')->store()->get('nodexa:server-delete:' . $token);
+        abort_unless(is_array($state) && $state['user'] === (int) $request->user()->id, 404);
+        if ($state['status'] === 'done') {
+            $this->alert->success('Serveren ' . $state['server'] . ' er slettet.')->flash();
+        }
+        unset($state['user']);
+
+        return new \Illuminate\Http\JsonResponse($state + ['redirect' => route('admin.servers')]);
     }
 
     /**
