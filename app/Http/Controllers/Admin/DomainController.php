@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Prologue\Alerts\AlertsMessageBag;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Services\Nodexa\DomainService;
+use Pterodactyl\Services\Nodexa\RegistrarService;
 
 class DomainController extends Controller
 {
@@ -30,6 +31,8 @@ class DomainController extends Controller
                 ->orderByRaw("CASE d.status WHEN 'active' THEN 1 WHEN 'pending' THEN 0 ELSE 2 END")->orderBy('d.expires_at')->paginate(30)->withQueryString(),
             'tlds' => DomainService::tlds(false),
             'q' => $q,
+            'registrar' => app(RegistrarService::class)->settings(),
+            'registrarOn' => app(RegistrarService::class)->enabled(),
         ]);
     }
 
@@ -53,12 +56,14 @@ class DomainController extends Controller
             'expires_at' => 'nullable|date',
             'auto_renew' => 'nullable|boolean',
             'notes' => 'nullable|string|max:1000',
+            'owner_handle' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9-]+$/'],
         ]);
         DB::table('nodexa_domains')->where('id', $domain)->update([
             'status' => $data['status'],
             'expires_at' => $data['expires_at'] ? \Carbon\Carbon::parse($data['expires_at'])->endOfDay() : null,
             'auto_renew' => (bool) ($data['auto_renew'] ?? false),
             'notes' => $data['notes'] ?? null,
+            'owner_handle' => isset($data['owner_handle']) && $data['owner_handle'] !== '' ? strtoupper($data['owner_handle']) : null,
             'action_required' => $data['status'] === 'cancelled' ? null : DB::raw('action_required'),
             'updated_at' => now(),
         ]);
@@ -104,5 +109,52 @@ class DomainController extends Controller
         $this->alert->success('Priserne er gemt.')->flash();
 
         return redirect()->to(route('admin.domains') . '#tlds');
+    }
+
+    /** Registrar (Openprovider) settings. Owner only: holds the login. */
+    public function registrar(Request $request, RegistrarService $registrar): RedirectResponse
+    {
+        abort_unless($request->user()?->root_admin, 403);
+        $data = $request->validate([
+            'mode' => 'required|in:live,sandbox',
+            'username' => 'nullable|string|max:190',
+            'password' => 'nullable|string|max:190',
+            'handle' => ['nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9-]*$/'],
+            'nameservers' => 'nullable|string|max:500',
+        ]);
+        $data['enabled'] = $request->boolean('enabled');
+        $registrar->saveSettings($data);
+        $error = $registrar->test();
+        if ($data['enabled'] || $error === null) {
+            $error === null
+                ? $this->alert->success('Gemt. Forbindelsen til Openprovider virker.')->flash()
+                : $this->alert->danger('Gemt, men forbindelsen fejlede: ' . $error)->flash();
+        } else {
+            $this->alert->success('Gemt.')->flash();
+        }
+
+        return redirect()->to(route('admin.domains') . '#registrar');
+    }
+
+    /** Try the registrar work for one domain now. */
+    public function process(Request $request, int $domain, RegistrarService $registrar): RedirectResponse
+    {
+        if (!$registrar->enabled()) {
+            $this->alert->danger('Openprovider er ikke slået til.')->flash();
+
+            return redirect()->route('admin.domains');
+        }
+        DB::table('nodexa_domains')->where('id', $domain)->update(['registrar_attempts' => 0]);
+        $done = $registrar->process($domain, (int) $request->user()->id);
+        $row = DB::table('nodexa_domains')->where('id', $domain)->first(['domain', 'registrar_error', 'action_required']);
+        if ($done) {
+            $this->alert->success($row->domain . ' er klar hos Openprovider.')->flash();
+        } elseif ($row?->registrar_error) {
+            $this->alert->danger($row->domain . ': ' . $row->registrar_error)->flash();
+        } else {
+            $this->alert->info($row?->domain . ' er sendt til Openprovider og venter på godkendelse.')->flash();
+        }
+
+        return redirect()->route('admin.domains');
     }
 }

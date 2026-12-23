@@ -190,7 +190,7 @@ class DomainService
     }
 
     /** Admin marks the registrar work as done. */
-    public function markDone(int $domainId, ?string $expiresAt, int $adminId): void
+    public function markDone(int $domainId, ?string $expiresAt, ?int $adminId): void
     {
         $d = DB::table('nodexa_domains')->where('id', $domainId)->first();
         if (!$d || !$d->action_required) {
