@@ -6,6 +6,7 @@ import Field from '@/components/elements/Field';
 import FormikFieldWrapper from '@/components/elements/FormikFieldWrapper';
 import useFlash from '@/plugins/useFlash';
 import createServerBackup from '@/api/server/backups/createServerBackup';
+import { trackBackup } from '@/components/server/backups/BackupTracker';
 import FlashMessageRender from '@/components/FlashMessageRender';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArchive, faPlay, faPlus } from '@fortawesome/free-solid-svg-icons';
@@ -85,6 +86,7 @@ export default () => {
         clearFlashes('backups:create');
         createServerBackup(uuid, values)
             .then((backup) => {
+                trackBackup(uuid, backup.uuid, backup.name);
                 mutate(
                     (data) => data && { ...data, items: data.items.concat(backup), backupCount: data.backupCount + 1 },
                     false

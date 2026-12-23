@@ -51,6 +51,7 @@ import {
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import PanelShell, { SideAnchor, SideHeading, SideNavLink } from '@/components/layout/PanelShell';
 import ServerSideCard from '@/components/layout/ServerSideCard';
+import BackupTracker from '@/components/server/backups/BackupTracker';
 import { useLocation } from 'react-router';
 import ConflictStateRenderer from '@/components/server/ConflictStateRenderer';
 import PermissionRoute from '@/components/elements/PermissionRoute';
@@ -337,6 +338,7 @@ export default () => {
                     <InstallListener />
                     <TransferListener />
                     <WebsocketHandler />
+                    <BackupTracker />
                     {inConflictState && (!rootAdmin || (rootAdmin && !location.pathname.endsWith(`/server/${id}`))) ? (
                         <ConflictStateRenderer />
                     ) : (

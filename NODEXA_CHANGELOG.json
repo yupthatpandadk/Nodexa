@@ -1,6 +1,17 @@
 {
-  "latest": "1.74.3",
+  "latest": "1.74.4",
   "releases": [
+    {
+      "version": "1.74.4",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Lav andet, mens backuppen laves",
+      "changes": [
+        "Kunden kan forlade Backups-siden, mens en backup laves. Nederst på skærmen står \"Backup i gang\" på alle serverens sider.",
+        "Når backuppen er færdig eller fejler, kommer der en besked med størrelsen og et link til backupperne.",
+        "Backuppen følges også efter genindlæsning af siden."
+      ]
+    },
     {
       "version": "1.74.3",
       "date": "2026-12-23",
