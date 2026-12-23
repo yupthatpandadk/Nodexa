@@ -1,6 +1,16 @@
 {
-  "latest": "1.74.1",
+  "latest": "1.74.2",
   "releases": [
+    {
+      "version": "1.74.2",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Backups opdateres af sig selv",
+      "changes": [
+        "Backupsiden tjekker selv hvert 4. sekund, mens en backup laves, så den skifter til færdig uden at genindlæse siden.",
+        "En fejlet backup blev vist som lykkedes, når beskeden kom via websocket. Det er rettet."
+      ]
+    },
     {
       "version": "1.74.1",
       "date": "2026-12-23",
