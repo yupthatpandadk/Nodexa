@@ -1,6 +1,16 @@
 {
-  "latest": "1.71.0",
+  "latest": "1.71.1",
   "releases": [
+    {
+      "version": "1.71.1",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Opdateringsbanneret kommer hurtigere",
+      "changes": [
+        "Banneret \"Nodexa x er klar\" tjekker GitHub hvert 10. minut i stedet for hver halve time.",
+        "Når du åbner Update Center, opdateres banneret med det samme."
+      ]
+    },
     {
       "version": "1.71.0",
       "date": "2026-12-23",

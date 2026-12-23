@@ -18,6 +18,10 @@ class UpdateController extends Controller
     {
         $installed = $this->installedVersion();
         [$latest, $releases] = $this->checkRelease(includeHistory: true);
+        if ($latest !== null) {
+            // The Update Center just asked GitHub; share the answer with the banner.
+            $this->rememberLatest($latest);
+        }
         $error = $latest === null ? 'Kunne ikke bekræfte versionen fra GitHub. Kontrollér forbindelsen og læse-tokenen i /etc/nodexa/github-token, hvis repositoryet er privat.' : null;
 
         $log = storage_path('logs/nodexa-update.log');
@@ -119,12 +123,12 @@ class UpdateController extends Controller
     {
         // Never make an admin page wait for GitHub. The banner shows the last
         // known result; when it is missing or old, it is refreshed after the
-        // response has been sent. One check per 30 minutes also keeps
+        // response has been sent. One check per 10 minutes keeps
         // unauthenticated installs well inside GitHub's rate limit.
         $cache = \Illuminate\Support\Facades\Cache::store();
         try {
             $result = $cache->get('nodexa.update.banner.v3');
-            if (!is_array($result) || ($result['checked_at'] ?? 0) < time() - 1800) {
+            if (!is_array($result) || ($result['checked_at'] ?? 0) < time() - self::BANNER_TTL) {
                 if ($cache->add('nodexa.update.banner.lock', 1, 120)) {
                     app()->terminating(function () use ($cache) {
                         try {
@@ -145,6 +149,16 @@ class UpdateController extends Controller
             return $this->parseVersion($result['version'] ?? null);
         } catch (\Throwable $exception) {
             return null;
+        }
+    }
+
+    private const BANNER_TTL = 600;
+
+    private function rememberLatest(string $latest): void
+    {
+        try {
+            \Illuminate\Support\Facades\Cache::store()->put('nodexa.update.banner.v3', ['version' => $latest, 'checked_at' => time()], 86400);
+        } catch (\Throwable) {
         }
     }
 
