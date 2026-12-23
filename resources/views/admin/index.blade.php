@@ -6,7 +6,7 @@
 
 @section('scripts')
     @parent
-    <link rel="stylesheet" href="{{ asset('css/nodexa-admin-dashboard.css') }}?v=1a">
+    <link rel="stylesheet" href="{{ asset('css/nodexa-admin-dashboard.css') }}?v=1b">
 @endsection
 
 @section('content-header')
@@ -58,6 +58,35 @@
 
     @if(session('success'))
         <div class="nx-ad-notice" role="status"><i class="fa fa-check-circle" aria-hidden="true"></i> {{ session('success') }}</div>
+    @endif
+
+    @if($user->root_admin)
+        @php
+            $nx2faLevel = (int) config('pterodactyl.auth.2fa_required');
+            try { $nxNo2fa = \Pterodactyl\Http\Controllers\Admin\Settings\TwoFactorRequirementController::adminsWithout2fa(); } catch (\Throwable) { $nxNo2fa = collect(); }
+        @endphp
+        @if($nx2faLevel === 0 || $nxNo2fa->isNotEmpty())
+            <div class="nx-ad-notice nx-ad-notice--warn" role="status" style="flex-wrap:wrap;gap:14px">
+                <i class="fa fa-shield" aria-hidden="true"></i>
+                <span style="flex:1;min-width:240px">
+                    @if($nx2faLevel === 0)
+                        <strong>2FA er ikke påkrævet for admins.</strong> En lækket adgangskode giver adgang til hele panelet.
+                    @else
+                        <strong>2FA er påkrævet for admins.</strong>
+                    @endif
+                    @if($nxNo2fa->isNotEmpty())
+                        Uden 2FA: {{ $nxNo2fa->pluck('username')->take(6)->implode(', ') }}{{ $nxNo2fa->count() > 6 ? ' og ' . ($nxNo2fa->count() - 6) . ' til' : '' }}.
+                    @endif
+                    @if(!$user->use_totp)<a href="/account">Slå 2FA til på din egen konto</a>.@endif
+                </span>
+                @if($nx2faLevel === 0)
+                    <form method="POST" action="{{ route('admin.settings.require-2fa') }}" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Kræv 2FA for alle admins? Admins uden 2FA skal slå det til, før de kan bruge panelet.')) return false; this.dataset.ok = 1; return true;">
+                        @csrf
+                        <button type="submit" class="nx-ad-btn nx-ad-btn--primary"><i class="fa fa-lock" aria-hidden="true"></i> Kræv 2FA for admins</button>
+                    </form>
+                @endif
+            </div>
+        @endif
     @endif
 
     {{-- KPI cards --}}

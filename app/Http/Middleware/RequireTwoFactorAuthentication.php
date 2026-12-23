@@ -59,7 +59,9 @@ class RequireTwoFactorAuthentication
             throw new TwoFactorAuthRequiredException();
         }
 
-        $this->alert->danger(trans('auth.2fa_must_be_enabled'))->flash();
+        $this->alert->danger($user->hasAdminAccess()
+            ? 'Admins skal have tofaktorgodkendelse (2FA) slået til. Slå det til her, og prøv igen.'
+            : 'Du skal slå tofaktorgodkendelse (2FA) til, før du kan fortsætte.')->flash();
 
         return redirect()->to($this->redirectRoute);
     }

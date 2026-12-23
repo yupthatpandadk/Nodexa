@@ -926,4 +926,36 @@ class BillingTest extends TestCase
         $this->assertFalse($backups->delete('../NODEXA_VERSION'));
         array_map('unlink', glob($backups->directory() . '/*') ?: []);
     }
+
+    public function test_admins_can_be_required_to_use_2fa(): void
+    {
+        $owner = DB::table('users')->insertGetId([
+            'uuid' => (string) Str::uuid(), 'username' => 'ejer', 'email' => 'ejer@example.com', 'name_first' => 'E', 'name_last' => 'J',
+            'password' => 'x', 'external_id' => '', 'language' => 'da', 'root_admin' => true, 'use_totp' => false, 'gravatar' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $list = \Pterodactyl\Http\Controllers\Admin\Settings\TwoFactorRequirementController::adminsWithout2fa();
+        $this->assertSame(['ejer'], $list->pluck('username')->all(), 'Customers are not listed');
+
+        $middleware = app(\Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class);
+        $run = function (int $userId) use ($middleware) {
+            $request = \Illuminate\Http\Request::create('/admin/users', 'GET');
+            $request->setUserResolver(fn () => \Pterodactyl\Models\User::find($userId));
+            $request->setRouteResolver(fn () => (new \Illuminate\Routing\Route('GET', '/admin/users', []))->name('admin.users'));
+
+            return $middleware->handle($request, fn () => response('ok'));
+        };
+
+        config()->set('pterodactyl.auth.2fa_required', 0);
+        $this->assertSame('ok', $run($owner)->getContent());
+
+        $this->actingAs(\Pterodactyl\Models\User::find($owner));
+        app(\Pterodactyl\Http\Controllers\Admin\Settings\TwoFactorRequirementController::class)->store(\tap(\Illuminate\Http\Request::create('/admin/settings/require-2fa', 'POST'), fn ($r) => $r->setUserResolver(fn () => \Pterodactyl\Models\User::find($owner))));
+        $this->assertSame('1', DB::table('settings')->where('key', 'settings::pterodactyl:auth:2fa_required')->value('value'));
+        $this->assertSame(1, (int) config('pterodactyl.auth.2fa_required'));
+
+        $this->assertTrue($run($owner)->isRedirect(url('/account')), 'An admin without 2FA is sent to set it up');
+        $this->assertSame('ok', $run($this->userId)->getContent(), 'Customers are not affected');
+        DB::table('users')->where('id', $owner)->update(['use_totp' => true]);
+        $this->assertSame('ok', $run($owner)->getContent());
+    }
 }

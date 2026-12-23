@@ -23,3 +23,11 @@ Denne dokumentation kan læses af alle med admin-adgang.
 :::danger Root-admin
 Root-admins kan alt, inkl. indstillinger og opdateringer. Giv kun root-admin til personer, du stoler fuldt på.
 :::
+
+## Kræv 2FA for admins
+
+Tofaktorgodkendelse (2FA) betyder, at en lækket adgangskode ikke er nok til at logge ind. Når 2FA ikke er påkrævet, viser **Overblik** en advarsel med de admins, der ikke har slået det til, og knappen **Kræv 2FA for admins**.
+
+Når kravet er slået til, bliver en admin uden 2FA sendt til sin kontoside for at slå det til, før vedkommende kan bruge panelet. Kunder bliver ikke påvirket. Du kan ændre kravet under **Indstillinger** (ikke påkrævet, kun admins eller alle brugere).
+
+Slå 2FA til på din egen konto først.

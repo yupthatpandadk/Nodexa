@@ -100,3 +100,15 @@ body.nodexa-admin{background:var(--nx-bg);color:var(--nx-text);font-family:Inter
  .nodexa-admin .box-header{padding:14px 15px}
  .nodexa-admin .box-body{padding:15px}
 }
+/* Grouped, collapsible sidebar (partials/admin/sidebar) */
+.nodexa-admin .sidebar-menu>li.nx-nav-group{padding:14px 12px 4px}
+.nx-nav-toggle{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;background:none;border:0;padding:6px 10px;border-radius:7px;color:inherit;font:inherit;letter-spacing:inherit;text-transform:uppercase;cursor:pointer}
+.nx-nav-toggle:hover,.nx-nav-toggle:focus-visible{color:#fff;background:rgba(255,255,255,.04);outline:none}
+.nx-nav-toggle i{transition:transform .15s ease;font-size:13px}
+.nx-nav-group.is-closed .nx-nav-toggle i{transform:rotate(-90deg)}
+.nodexa-admin .sidebar-menu>li.nx-nav-hidden{display:none}
+.nodexa-admin .sidebar-menu>li.nx-nav-item>a{margin:2px 12px;padding:10px 13px}
+.nodexa-admin .sidebar-menu>li.nx-nav-item .label{margin-top:2px}
+/* Collapsed mini sidebar: icons only, every item visible. */
+.sidebar-collapse .sidebar-menu>li.nx-nav-hidden{display:block}
+@media (max-width:767px){.sidebar-collapse .sidebar-menu>li.nx-nav-hidden{display:none}}

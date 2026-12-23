@@ -1,6 +1,20 @@
 {
-  "latest": "1.65.0",
+  "latest": "1.66.0",
   "releases": [
+    {
+      "version": "1.66.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Ny admin-menu og 2FA for admins",
+      "changes": [
+        "Admin-menuen er delt i grupper: Kunder & support, Salg & fakturering, Servere & drift, AI & integrationer og System.",
+        "Grupperne kan foldes ud og ind. Gruppen med den side, du er på, er altid åben, og panelet husker resten.",
+        "Overblik viser en advarsel, når 2FA ikke er påkrævet for admins, og hvilke admins der mangler 2FA.",
+        "Ny knap \"Kræv 2FA for admins\" slår kravet til med ét klik. Admins uden 2FA bliver sendt til kontosiden for at slå det til.",
+        "Beskeden om manglende 2FA er nu på dansk.",
+        "Dokumentationen beskriver den nye menu og 2FA-kravet."
+      ]
+    },
     {
       "version": "1.65.0",
       "date": "2026-12-23",
