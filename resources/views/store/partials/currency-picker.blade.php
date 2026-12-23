@@ -7,7 +7,7 @@
 @if(count($nxPickCurrencies) > 1)
 <form method="POST" action="{{ route('store.currency') }}" class="nxCurrencyPicker" title="Vis priser i en anden valuta. Du betaler i DKK.">
     @csrf
-    <label for="{{ $nxPickId }}" class="nxCurrencyPickerLabel">{{ $label ?? '' }}</label>
+    <label for="{{ $nxPickId }}" class="nxCurrencyPickerLabel">{{ $pickerLabel ?? '' }}</label>
     <select id="{{ $nxPickId }}" name="currency" onchange="this.form.submit()" aria-label="Valuta">
         @foreach($nxPickCurrencies as $code => $c)
             <option value="{{ $code }}" @selected($code === $nxPickCurrent)>{{ $code }}</option>
@@ -16,7 +16,7 @@
     <noscript><button type="submit">OK</button></noscript>
 </form>
 @else
-<span class="nxCurrencyPicker nxCurrencyPicker--static">{{ $label ?? '' }}DKK</span>
+<span class="nxCurrencyPicker nxCurrencyPicker--static">{{ $pickerLabel ?? '' }}DKK</span>
 @endif
 @once
 <style>

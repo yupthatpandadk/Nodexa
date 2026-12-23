@@ -1,6 +1,21 @@
 {
-  "latest": "1.67.0",
+  "latest": "1.68.0",
   "releases": [
+    {
+      "version": "1.68.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Automatisk betaling med gemt kort",
+      "changes": [
+        "Kunder kan gemme et betalingskort under Fakturaer og få fakturaer trukket automatisk på forfaldsdagen.",
+        "Kortet gemmes hos Stripe. Kunden kan skifte kort eller slå automatisk betaling fra når som helst.",
+        "Fejler en betaling, får kunden en mail med årsagen og et link til at betale selv. Der prøves igen efter 3 dage, højst 3 gange.",
+        "Kunder med automatisk betaling får ikke påmindelsen før forfald.",
+        "Fakturasiden viser, hvornår og med hvilket kort fakturaen trækkes.",
+        "Ny mailskabelon: Automatisk betaling fejlede.",
+        "Rettet: ordet \"Refunderede\" stod ved valutavælgeren på fakturasiden."
+      ]
+    },
     {
       "version": "1.67.0",
       "date": "2026-12-23",

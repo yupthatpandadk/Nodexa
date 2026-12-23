@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Database\Query\Builder;
 use Pterodactyl\Services\Nodexa\InvoicePdf;
+use Pterodactyl\Services\Nodexa\AutoPayService;
 use Pterodactyl\Services\Nodexa\CustomerBranding;
 use Pterodactyl\Services\Nodexa\StripePaymentService;
 use Pterodactyl\Services\Nodexa\InvoiceCheckoutService;
@@ -70,6 +71,7 @@ class ClientInvoicesController extends Controller
             'status' => $status,
             'labels' => self::STATUS_LABELS,
             'due' => $due,
+            'autopay' => AutoPayService::available() ? ['method' => app(AutoPayService::class)->method($userId)] : null,
         ]);
     }
 
@@ -80,6 +82,7 @@ class ClientInvoicesController extends Controller
         $items = DB::table('nodexa_invoice_items')->where('invoice_id', $row->id)->orderBy('id')->get();
 
         return view('store.client.invoices.show', [
+            'autopayMethod' => AutoPayService::available() ? app(AutoPayService::class)->method((int) $user->id) : null,
             'invoice' => $row,
             'items' => $items,
             'service' => $this->serviceFor($row),
@@ -139,6 +142,38 @@ class ClientInvoicesController extends Controller
         return $session['paid']
             ? redirect()->route('store.client.invoices.show', $invoice)->with('success', 'Fakturaen er betalt.')
             : redirect()->away($session['url']);
+    }
+
+    /** Save a card for automatic payment (Stripe Checkout in setup mode). */
+    public function autopaySetup(Request $request, AutoPayService $autopay): RedirectResponse
+    {
+        try {
+            return redirect()->away($autopay->startSetup((int) $request->user()->id));
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('store.client.invoices')->withErrors(['invoice' => CustomerBranding::errorMessage($exception)]);
+        }
+    }
+
+    public function autopayReturn(Request $request, AutoPayService $autopay): RedirectResponse
+    {
+        try {
+            $method = $autopay->completeSetup((int) $request->user()->id, trim((string) $request->query('session_id')));
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            return redirect()->route('store.client.invoices')->withErrors(['invoice' => CustomerBranding::errorMessage($exception)]);
+        }
+
+        return redirect()->route('store.client.invoices')->with('success', 'Automatisk betaling er slået til med ' . AutoPayService::label($method) . '. Fakturaer trækkes på forfaldsdagen.');
+    }
+
+    public function autopayDisable(Request $request, AutoPayService $autopay): RedirectResponse
+    {
+        $autopay->disable((int) $request->user()->id);
+
+        return redirect()->route('store.client.invoices')->with('success', 'Automatisk betaling er slået fra, og kortet er fjernet.');
     }
 
     public function cardReturn(Request $request, int $invoice, StripePaymentService $stripe): RedirectResponse

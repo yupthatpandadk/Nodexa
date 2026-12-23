@@ -36,6 +36,27 @@
             <li><a href="{{ route('store.client.wallet') }}">@include('store.client.dashboard.icon', ['icon' => 'wallet']) Wallet og kredit</a></li>
         </ul>
     </section>
+    @if($autopay)
+        @php $pm = $autopay['method']; @endphp
+        <section class="nw-card" id="automatisk-betaling">
+            <h2 class="nw-card-title">@include('store.client.dashboard.icon', ['icon' => 'card']) Automatisk betaling</h2>
+            <div class="nw-card-body" style="gap:10px">
+            @if($pm && $pm->autopay)
+                <span>Fakturaer trækkes automatisk på forfaldsdagen.</span>
+                <span><strong style="color:var(--text)">{{ \Pterodactyl\Services\Nodexa\AutoPayService::label($pm) }}</strong>@if($pm->exp_month)<br><small class="nw-dim">Udløber {{ sprintf('%02d', $pm->exp_month) }}/{{ substr((string) $pm->exp_year, -2) }}</small>@endif</span>
+                @if(\Pterodactyl\Services\Nodexa\AutoPayService::expired($pm))<p class="nw-flash nw-flash-bad">Kortet er udløbet. Tilføj et nyt kort.</p>@endif
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <form method="POST" action="{{ route('store.client.autopay.setup') }}">@csrf<button class="nw-button" type="submit">Skift kort</button></form>
+                    <form method="POST" action="{{ route('store.client.autopay.disable') }}" onsubmit="if (this.dataset.ok) return true; if (!window.confirm('Slå automatisk betaling fra og fjern kortet?')) return false; this.dataset.ok = 1; return true;">@csrf<button class="nw-button" type="submit">Slå fra</button></form>
+                </div>
+            @else
+                <span>Gem et kort, så dine fakturaer bliver betalt automatisk på forfaldsdagen. Du kan slå det fra når som helst.</span>
+                <form method="POST" action="{{ route('store.client.autopay.setup') }}">@csrf<button class="nw-button nw-button-primary" type="submit">Slå automatisk betaling til</button></form>
+                <small class="nw-dim">Kun betalingskort. Kortet gemmes hos Stripe, ikke hos os.</small>
+            @endif
+            </div>
+        </section>
+    @endif
 @endsection
 
 @section('client_content')

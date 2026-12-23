@@ -175,6 +175,15 @@ final class EmailTemplates
                     'body' => "Hej {navn},\n\n{domæne} udløb {udløber} og er ikke fornyet.\n\nVil du beholde domænet, så skriv til os hurtigst muligt:\n{support}\n\nMed venlig hilsen\n{firma}",
                 ],
             ],
+            'autopay_failed' => [
+                'label' => 'Automatisk betaling fejlede', 'group' => 'Fakturaer', 'layout' => 'message',
+                'description' => 'Sendes, når en faktura ikke kunne trækkes på kundens gemte kort.',
+                'vars' => ['fakturanummer' => 'Fakturanummer', 'beløb' => 'Beløb', 'kort' => 'Kortet, fx Visa •••• 4242', 'fejl' => 'Hvorfor det fejlede', 'næste_forsøg' => 'Om vi prøver igen', 'link' => 'Link til fakturaen'],
+                'defaults' => [
+                    'subject' => 'Vi kunne ikke trække betalingen for {fakturanummer}',
+                    'body' => "Hej {fornavn},\n\nVi prøvede at trække {beløb} for faktura {fakturanummer} på dit {kort}, men det lykkedes ikke.\n\n{fejl}\n{næste_forsøg}\n\nDu kan betale fakturaen eller skifte kort her:\n{link}\n\nMed venlig hilsen\n{firma}",
+                ],
+            ],
             'status_confirm' => [
                 'label' => 'Bekræft statusabonnement', 'group' => 'Driftsstatus', 'layout' => 'message',
                 'description' => 'Sendes, når nogen abonnerer på statussiden med sin e-mail. {link} bekræfter abonnementet og kommer altid med.',
@@ -422,7 +431,7 @@ final class EmailTemplates
             'service' => 'Survival SMP', 'kreditnota' => 'CN-202612-AB12CD34', 'refundering' => 'Kredit på kontoen', 'årsag' => 'Nedetid',
             'domæne' => 'mitfirma.dk', 'udløber' => '20. december 2027', 'handling' => 'registreret', 'ticketnummer' => 'NX-4IAA0I', 'besked' => "Hej Mikkel,\n\nServeren er genstartet og kører igen.",
             'fakturanummer' => 'NX-202612-ABC123', 'beløb' => '149,00 DKK', 'forfaldsdato' => '27. december 2026',
-            'betalt_dato' => '20. december 2026', 'hændelse' => 'Kontrolpanel er nede', 'status' => 'Undersøges', 'afmeld' => url('/status/unsubscribe/…'), 'statusside' => url('/status'), 'link' => url('/client'), 'tilbudsnummer' => 'NX-Q-1042', 'emne' => 'Opgradering til 16 GB RAM',
+            'betalt_dato' => '20. december 2026', 'hændelse' => 'Kontrolpanel er nede', 'kort' => 'Visa •••• 4242', 'fejl' => 'Der var ikke dækning på kortet.', 'næste_forsøg' => 'Vi prøver igen om 3 dage.', 'status' => 'Undersøges', 'afmeld' => url('/status/unsubscribe/…'), 'statusside' => url('/status'), 'link' => url('/client'), 'tilbudsnummer' => 'NX-Q-1042', 'emne' => 'Opgradering til 16 GB RAM',
             'gyldig_til' => '3. januar 2027', 'brugernavn' => 'mikkel', 'email' => 'mikkel@example.com',
             'link_tekst' => "Aktivér din konto og opret din adgangskode her:\n" . url('/auth/password/reset/…'),
             'server' => 'Survival SMP', 'adresse' => '185.0.0.10:25565', 'node' => 'DK-01', 'ram' => '8 GB', 'disk' => '40 GB', 'cpu' => '300 %',

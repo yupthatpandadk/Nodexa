@@ -398,8 +398,11 @@ class NodexaAutomationService
             app(InvoiceMailService::class)->created((int) $issued['event']['invoice_id']);
             $created++;
         }
+        // Customers with auto-pay are charged on the due date instead of reminded.
+        $autopayUsers = AutoPayService::userIds();
         $reminders = DB::table('nodexa_invoices')
             ->where('status', 'unpaid')
+            ->when($autopayUsers !== [], fn ($q) => $q->whereNotIn('user_id', $autopayUsers))
             ->whereNull('reminder_sent_at')
             ->whereNotNull('due_at')
             ->where('due_at', '<=', now()->addDays(3))
@@ -420,6 +423,12 @@ class NodexaAutomationService
                 'updated_at' => now(),
             ]);
             app(InvoiceMailService::class)->reminder((int) $invoice->id);
+        }
+
+        try {
+            app(AutoPayService::class)->chargeDue();
+        } catch (\Throwable $exception) {
+            report($exception);
         }
 
         $overdue = DB::table('nodexa_invoices')

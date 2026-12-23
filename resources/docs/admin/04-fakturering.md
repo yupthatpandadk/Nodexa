@@ -53,3 +53,16 @@ Her kan du give en kunde kredit, fx som kompensation. Kredit kan bruges på fakt
 ## Fornyelser
 
 Abonnementer fornyes automatisk. Fakturaen oprettes et par dage før næste periode, og kunden får en påmindelse 3 dage før forfald.
+
+## Automatisk betaling
+
+Kunder kan gemme et betalingskort under **Fakturaer → Automatisk betaling** i kundeområdet. Kortet gemmes hos Stripe, ikke i panelet.
+
+- Ubetalte fakturaer trækkes automatisk på forfaldsdagen. Kunden får den normale kvittering.
+- Kunder med automatisk betaling får ikke påmindelsen 3 dage før forfald.
+- Fejler betalingen, fx manglende dækning eller et udløbet kort, får kunden en mail og en notifikation med et link til at betale selv. Vi prøver igen efter 3 dage, højst 3 gange. Derefter gælder de normale rykkere.
+- Vil banken have kunden til at godkende betalingen (3-D Secure), skal kunden betale den faktura selv.
+- Gemmer kunden et nyt kort, får fejlede fakturaer nye forsøg.
+- Kun kort. MobilePay og PayPal kan ikke trækkes uden kunden.
+
+Mailen ændrer du under **Mail → Skabeloner → Automatisk betaling fejlede**. Stripe skal være slået til under **Storefront & Billing**.
