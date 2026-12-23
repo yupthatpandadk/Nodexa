@@ -876,4 +876,54 @@ class BillingTest extends TestCase
         $this->expectException(RuntimeException::class);
         $resender->resend($secret, 'x@example.com', 1);
     }
+
+    public function test_panel_backups_are_made_pruned_and_kept_private(): void
+    {
+        $storage = sys_get_temp_dir() . '/nx-storage-' . Str::random(6);
+        mkdir($storage . '/app', 0777, true);
+        $this->app->useStoragePath($storage);
+        $backups = app(\Pterodactyl\Services\Nodexa\PanelBackupService::class);
+
+        // Defaults, and the secret is stored encrypted and kept when left empty.
+        $this->assertTrue($backups->settings()['enabled']);
+        $backups->saveSettings(['keep_days' => 7, 'keep_min' => 2, 's3_secret' => 'hemmelig', 'offsite' => true]);
+        $this->assertNotSame('hemmelig', DB::table('settings')->where('key', 'nodexa:backup:s3_secret')->value('value'));
+        $backups->saveSettings(['s3_secret' => '']);
+        $this->assertSame('hemmelig', $backups->settings()['s3_secret']);
+        $this->assertFalse($backups->offsiteConfigured(), 'No bucket or key yet');
+
+        $result = $backups->create('manual');
+        $this->assertNull($result['offsite']);
+        $this->assertMatchesRegularExpression('/^nodexa-db-20270413-120000-manual\.sqlite\.gz$/', $result['name']);
+        $path = $backups->path($result['name']);
+        $this->assertNotNull($path);
+        $this->assertSame('SQLite format 3', substr((string) gzdecode((string) file_get_contents($path)), 0, 15));
+        $this->assertSame($result['name'], $backups->last()['name']);
+
+        // Only real backup names resolve, so nothing else can be downloaded.
+        $this->assertNull($backups->path('../../.env'));
+        $this->assertNull($backups->path('nodexa-db-20270413-120000-manual.sql.gz.php'));
+
+        // Old files go after keep_days, but the newest keep_min always stay.
+        foreach (['20270301-030700-nightly', '20270302-030700-nightly', '20270410-030700-nightly'] as $stamp) {
+            file_put_contents($backups->directory() . "/nodexa-db-$stamp.sql.gz", 'x');
+        }
+        $this->assertSame(2, $backups->prune());
+        $this->assertSame(['nodexa-db-20270413-120000-manual.sqlite.gz', 'nodexa-db-20270410-030700-nightly.sql.gz'], array_column($backups->list(), 'name'));
+        $backups->saveSettings(['keep_min' => 1, 'keep_days' => 1]);
+        $this->assertSame(1, $backups->prune());
+
+        // The nightly run happens once, at the chosen hour.
+        $backups->saveSettings(['hour' => 3]);
+        $this->assertFalse($backups->nightlyDue(Carbon::parse('2027-04-13 12:00:00')));
+        $this->assertTrue($backups->nightlyDue(Carbon::parse('2027-04-14 03:07:00')));
+        file_put_contents($backups->directory() . '/nodexa-db-20270414-030700-nightly.sql.gz', 'x');
+        $this->assertFalse($backups->nightlyDue(Carbon::parse('2027-04-14 03:30:00')));
+        $backups->saveSettings(['enabled' => false]);
+        $this->assertFalse($backups->nightlyDue(Carbon::parse('2027-04-15 03:07:00')));
+
+        $this->assertTrue($backups->delete('nodexa-db-20270414-030700-nightly.sql.gz'));
+        $this->assertFalse($backups->delete('../NODEXA_VERSION'));
+        array_map('unlink', glob($backups->directory() . '/*') ?: []);
+    }
 }

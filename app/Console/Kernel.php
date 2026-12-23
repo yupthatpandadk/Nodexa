@@ -37,6 +37,8 @@ class Kernel extends ConsoleKernel
         // invoices and overdue service handling.
         $schedule->command('nodexa:automation')->everyFiveMinutes()->withoutOverlapping();
         // Automatic status page checks.
+        // Nightly panel database backup; the command checks the chosen hour itself.
+        $schedule->command('nodexa:panel-backup --nightly')->hourlyAt(7)->withoutOverlapping(60)->runInBackground();
         $schedule->command('nodexa:status:check')->everyMinute()->withoutOverlapping(5)->runInBackground();
 
         // Proxmox VM clones are asynchronous. Poll completion and start only

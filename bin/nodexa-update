@@ -265,6 +265,9 @@ progress 68 "Building Nodexa interface…"
 if command -v yarn >/dev/null 2>&1; then yarn build:production; else npm run build:production; fi
 [ -s public/assets/manifest.json ] || { log "ERROR: frontend build did not create public/assets/manifest.json."; exit 1; }
 
+progress 78 "Backing up the panel database…"
+php artisan nodexa:panel-backup --reason=update || log "WARNING: the panel database backup failed. Continuing the update."
+
 progress 79 "Running database migrations…"
 php artisan migrate --force
 
