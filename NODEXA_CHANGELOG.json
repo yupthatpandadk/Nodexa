@@ -1,6 +1,17 @@
 {
-  "latest": "1.70.0",
+  "latest": "1.70.1",
   "releases": [
+    {
+      "version": "1.70.1",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Konsollen virker igen",
+      "changes": [
+        "Rettet: konsollen i serverpanelet viste \"An error was encountered\". En automatisk opdatering havde givet konsollens tilføjelser en version, der ikke passer til konsollen.",
+        "Rettet: værktøjstips bruger igen den version, panelet er bygget til.",
+        "Disse pakker opdateres ikke længere automatisk til nye versioner, der ikke passer."
+      ]
+    },
     {
       "version": "1.70.0",
       "date": "2026-12-23",

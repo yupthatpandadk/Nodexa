@@ -4,7 +4,7 @@
         "node": ">=22"
     },
     "dependencies": {
-        "@floating-ui/react-dom-interactions": "^0.13.3",
+        "@floating-ui/react-dom-interactions": "^0.6.6",
         "@fortawesome/fontawesome-svg-core": "^1.2.32",
         "@fortawesome/free-solid-svg-icons": "^5.15.1",
         "@fortawesome/react-fontawesome": "^0.2.6",
@@ -47,11 +47,11 @@
         "use-fit-text": "^2.4.0",
         "uuid": "^13.0.0",
         "xterm": "^4.19.0",
-        "xterm-addon-fit": "^0.8.0",
-        "xterm-addon-search": "^0.13.0",
+        "xterm-addon-fit": "^0.5.0",
+        "xterm-addon-search": "^0.9.0",
         "xterm-addon-search-bar": "^0.2.0",
         "xterm-addon-unicode11": "^0.6.0",
-        "xterm-addon-web-links": "^0.9.0",
+        "xterm-addon-web-links": "^0.6.0",
         "yup": "^0.29.1"
     },
     "devDependencies": {

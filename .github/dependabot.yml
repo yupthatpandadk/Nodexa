@@ -21,6 +21,11 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # 0.x packages break on minor versions. The xterm addons must match xterm 4.
+      - dependency-name: "xterm-addon-*"
+        update-types: ["version-update:semver-minor"]
+      - dependency-name: "@floating-ui/react-dom-interactions"
+        update-types: ["version-update:semver-minor"]
     groups:
       compatible-js:
         update-types: [minor, patch]
