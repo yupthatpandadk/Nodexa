@@ -11,6 +11,7 @@ export interface Allocation {
     notes: string | null;
     isDefault: boolean;
     internalAddress: string | null;
+    internalVisible: boolean;
 }
 
 export interface TxAdminConnection {

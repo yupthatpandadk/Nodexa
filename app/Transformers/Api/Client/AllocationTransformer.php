@@ -26,6 +26,7 @@ class AllocationTransformer extends BaseClientTransformer
             'is_default' => $model->server->allocation_id === $model->id,
             // For BungeeCord/Velocity on the same node; null when hidden by an admin.
             'internal_address' => InternalNetwork::addressFor($model, (int) $model->node_id),
+            'internal_visible' => InternalNetwork::visibleOn((int) $model->node_id),
         ];
     }
 }

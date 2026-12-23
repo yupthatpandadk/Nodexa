@@ -90,6 +90,11 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
     const internal = ServerContext.useStoreState(
         (state) => state.server.data!.allocations.find((allocation) => allocation.isDefault)?.internalAddress || null
     );
+    // A port bound straight to a public IP has no separate internal address:
+    // other servers on the node use the public one.
+    const internalVisible = ServerContext.useStoreState(
+        (state) => !!state.server.data!.allocations.find((allocation) => allocation.isDefault)?.internalVisible
+    );
 
     useEffect(() => {
         if (!connected || !instance) {
@@ -135,9 +140,14 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             <StatBlock icon={faWifi} title={'Adresse'} copyOnClick={allocation}>
                 {allocation}
             </StatBlock>
-            {internal && (
-                <StatBlock icon={faNetworkWired} title={'Intern adresse'} copyOnClick={internal}>
-                    {internal}
+            {(internal || (internalVisible && allocation !== 'n/a')) && (
+                <StatBlock icon={faNetworkWired} title={'Intern adresse'} copyOnClick={internal || allocation}>
+                    {internal || (
+                        <>
+                            {allocation}
+                            <small> samme som offentlig</small>
+                        </>
+                    )}
                 </StatBlock>
             )}
             <StatBlock
