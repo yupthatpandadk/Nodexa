@@ -24,6 +24,16 @@ import FiveMResourceManagerContainer from '@/components/server/nodexa/FiveMResou
 import ServerCfgContainer from '@/components/server/nodexa/ServerCfgContainer';
 import PlayerToolsContainer from '@/components/server/nodexa/PlayerToolsContainer';
 import GeyserContainer from '@/components/server/nodexa/GeyserContainer';
+import ModpackContainer from '@/components/server/nodexa/ModpackContainer';
+import ScriptStoreContainer from '@/components/server/nodexa/ScriptStoreContainer';
+import AlertsContainer from '@/components/server/nodexa/AlertsContainer';
+import FiveMDatabaseContainer from '@/components/server/nodexa/FiveMDatabaseContainer';
+import PropertiesContainer from '@/components/server/nodexa/PropertiesContainer';
+import RustWipeContainer from '@/components/server/nodexa/RustWipeContainer';
+import ArtifactsContainer from '@/components/server/nodexa/ArtifactsContainer';
+import MapVoiceContainer from '@/components/server/nodexa/MapVoiceContainer';
+import LogShareContainer from '@/components/server/nodexa/LogShareContainer';
+import AutoBackupContainer from '@/components/server/nodexa/AutoBackupContainer';
 import WorldsContainer from '@/components/server/nodexa/WorldsContainer';
 import RustPluginsContainer from '@/components/server/nodexa/RustPluginsContainer';
 
@@ -128,6 +138,66 @@ export default {
             permission: 'file.*',
             name: 'Geyser',
             component: GeyserContainer,
+        },
+        {
+            path: '/modpacks',
+            permission: 'file.*',
+            name: 'Modpacks',
+            component: ModpackContainer,
+        },
+        {
+            path: '/scripts',
+            permission: 'file.*',
+            name: 'Scripts',
+            component: ScriptStoreContainer,
+        },
+        {
+            path: '/alerts',
+            permission: 'settings.rename',
+            name: 'Discord-advarsler',
+            component: AlertsContainer,
+        },
+        {
+            path: '/fivem-database',
+            permission: ['database.read', 'file.read-content'],
+            name: 'FiveM-database',
+            component: FiveMDatabaseContainer,
+        },
+        {
+            path: '/properties',
+            permission: ['file.read-content'],
+            name: 'server.properties',
+            component: PropertiesContainer,
+        },
+        {
+            path: '/wipes',
+            permission: 'schedule.read',
+            name: 'Wipes',
+            component: RustWipeContainer,
+        },
+        {
+            path: '/artifacts',
+            permission: 'file.*',
+            name: 'FXServer',
+            component: ArtifactsContainer,
+        },
+        {
+            path: '/map-voice',
+            permission: 'file.*',
+            name: 'Kort og voice',
+            component: MapVoiceContainer,
+        },
+        {
+            path: '/log-share',
+            permission: 'file.read-content',
+            name: 'Del log',
+            component: LogShareContainer,
+        },
+        {
+            path: '/auto-backups',
+            permission: 'schedule.read',
+            name: 'Automatisk backup',
+            component: AutoBackupContainer,
         },
         {
             path: '/rust-plugins',

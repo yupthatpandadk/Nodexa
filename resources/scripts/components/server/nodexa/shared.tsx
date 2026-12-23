@@ -90,3 +90,35 @@ export const FlashNotice = ({ flash }: { flash: Flash }) =>
 
 export const useServerUuid = () => ServerContext.useStoreState((state) => state.server.data!.uuid);
 export const useServerRunning = () => ServerContext.useStoreState((state) => state.status.value === 'running');
+
+/** A checkbox with its label, for the addon forms. */
+export const Check = ({
+    checked,
+    onChange,
+    children,
+    disabled,
+}: {
+    checked: boolean;
+    onChange: (checked: boolean) => void;
+    children: React.ReactNode;
+    disabled?: boolean;
+}) => (
+    <label
+        style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            minHeight: 32,
+            cursor: disabled ? 'default' : 'pointer',
+            opacity: disabled ? 0.6 : 1,
+        }}
+    >
+        <input
+            type={'checkbox'}
+            checked={checked}
+            disabled={disabled}
+            onChange={(e) => onChange(e.currentTarget.checked)}
+        />
+        {children}
+    </label>
+);

@@ -226,6 +226,16 @@ class ServerVersionService
         return $value === null ? '' : (string) $value;
     }
 
+    public function setVariablePublic(Server $server, string $env, string $value): bool
+    {
+        return $this->setVariable($server, $env, $value);
+    }
+
+    public function variablePublic(Server $server, array $names): ?string
+    {
+        return $this->variable($server, $names);
+    }
+
     /** Set a startup variable the customer may edit anyway. False when the egg has none. */
     private function setVariable(Server $server, string $env, string $value): bool
     {

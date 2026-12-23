@@ -47,6 +47,9 @@ class RouteServiceProvider extends ServiceProvider
                     ->name('nodexa.favicon');
                 Route::get('/nodexa-brand/logo', [\Pterodactyl\Http\Controllers\Admin\Settings\LogoController::class, 'show'])
                     ->name('nodexa.logo');
+                // Script Store zips for the node (signed, short-lived link).
+                Route::get('/nodexa-scripts/{script}/{server}', \Pterodactyl\Http\Controllers\Nodexa\ScriptDownloadController::class)
+                    ->whereNumber('script')->name('nodexa.scripts.download');
                 // Countdown/Maintenance gates apply to the public storefront and
                 // customer/server panel. Auth and Admin remain reachable so an
                 // authorized administrator can sign in and disable a gate.

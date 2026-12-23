@@ -143,6 +143,10 @@ Route::get('/addons', [Admin\AddonController::class, 'index'])->name('admin.addo
 Route::get('/addons/{addon}', [Admin\AddonController::class, 'show'])->name('admin.addons.show');
 Route::patch('/addons/{addon}', [Admin\AddonController::class, 'update'])->name('admin.addons.update');
 Route::post('/addons/{addon}/subdomains', [Admin\AddonController::class, 'subdomains'])->name('admin.addons.subdomains');
+Route::post('/addons/{addon}/scripts', [Admin\AddonController::class, 'saveScript'])->name('admin.addons.scripts.save');
+Route::delete('/addons/{addon}/scripts/{script}', [Admin\AddonController::class, 'deleteScript'])->whereNumber('script')->name('admin.addons.scripts.delete');
+Route::post('/addons/{addon}/scripts/{script}/grants', [Admin\AddonController::class, 'grantScript'])->whereNumber('script')->name('admin.addons.scripts.grant');
+Route::delete('/addons/{addon}/scripts/{script}/grants/{user}', [Admin\AddonController::class, 'revokeScript'])->whereNumber('script')->whereNumber('user')->name('admin.addons.scripts.revoke');
 
 // Nodexa Mail Center (shown under Settings -> Mail; old link redirects there)
 Route::get('/mail', [Admin\MailCenterController::class, 'index'])->name('admin.mail');

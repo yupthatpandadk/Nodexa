@@ -182,6 +182,36 @@ Route::group([
         Route::get('/geyser', [Client\Servers\NodexaAddonController::class, 'geyser']);
         Route::post('/geyser', [Client\Servers\NodexaAddonController::class, 'installGeyser'])->middleware('throttle:6,1');
         Route::post('/geyser/configure', [Client\Servers\NodexaAddonController::class, 'configureGeyser']);
+        Route::get('/modpacks', [Client\Servers\NodexaAddonController::class, 'modpack']);
+        Route::get('/modpacks/search', [Client\Servers\NodexaAddonController::class, 'searchModpacks']);
+        Route::get('/modpacks/{project}/versions', [Client\Servers\NodexaAddonController::class, 'modpackVersions'])->where('project', '[A-Za-z0-9_-]+');
+        Route::post('/modpacks', [Client\Servers\NodexaAddonController::class, 'installModpack'])->middleware('throttle:4,1');
+        Route::get('/scripts', [Client\Servers\NodexaAddonController::class, 'scripts']);
+        Route::post('/scripts/install', [Client\Servers\NodexaAddonController::class, 'installScript'])->middleware('throttle:10,1');
+        Route::post('/scripts/remove', [Client\Servers\NodexaAddonController::class, 'removeScript']);
+        Route::get('/alerts', [Client\Servers\NodexaAddonController::class, 'alerts']);
+        Route::put('/alerts', [Client\Servers\NodexaAddonController::class, 'saveAlerts'])->middleware('throttle:10,1');
+        Route::post('/alerts/test', [Client\Servers\NodexaAddonController::class, 'testAlerts'])->middleware('throttle:5,1');
+        Route::delete('/alerts', [Client\Servers\NodexaAddonController::class, 'deleteAlerts']);
+        Route::get('/fivem/database', [Client\Servers\NodexaAddonController::class, 'fivemDatabase']);
+        Route::post('/fivem/database', [Client\Servers\NodexaAddonController::class, 'setupFivemDatabase'])->middleware('throttle:5,1');
+        Route::get('/fivem/artifacts', [Client\Servers\NodexaAddonController::class, 'artifacts']);
+        Route::post('/fivem/artifacts', [Client\Servers\NodexaAddonController::class, 'installArtifact'])->middleware('throttle:4,1');
+        Route::get('/properties', [Client\Servers\NodexaAddonController::class, 'properties']);
+        Route::put('/properties', [Client\Servers\NodexaAddonController::class, 'saveProperties']);
+        Route::put('/properties/icon', [Client\Servers\NodexaAddonController::class, 'saveServerIcon'])->middleware('throttle:10,1');
+        Route::get('/wipes', [Client\Servers\NodexaAddonController::class, 'wipes']);
+        Route::put('/wipes', [Client\Servers\NodexaAddonController::class, 'saveWipes']);
+        Route::post('/wipes/now', [Client\Servers\NodexaAddonController::class, 'wipeNow'])->middleware('throttle:3,1');
+        Route::delete('/wipes', [Client\Servers\NodexaAddonController::class, 'deleteWipes']);
+        Route::get('/map-voice', [Client\Servers\NodexaAddonController::class, 'mapVoice']);
+        Route::post('/map-voice', [Client\Servers\NodexaAddonController::class, 'installMapVoice'])->middleware('throttle:4,1');
+        Route::post('/map-voice/configure', [Client\Servers\NodexaAddonController::class, 'configureMapVoice']);
+        Route::get('/log-share', [Client\Servers\NodexaAddonController::class, 'logFiles']);
+        Route::post('/log-share', [Client\Servers\NodexaAddonController::class, 'shareLog'])->middleware('throttle:6,1');
+        Route::get('/auto-backups', [Client\Servers\NodexaAddonController::class, 'autoBackups']);
+        Route::put('/auto-backups', [Client\Servers\NodexaAddonController::class, 'saveAutoBackups']);
+        Route::delete('/auto-backups', [Client\Servers\NodexaAddonController::class, 'deleteAutoBackups']);
     });
 
     Route::group(['prefix' => '/settings'], function () {

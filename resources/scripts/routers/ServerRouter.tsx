@@ -18,6 +18,14 @@ import {
     faCodeBranch,
     faGlobe,
     faMap,
+    faBoxOpen,
+    faShoppingBag,
+    faBell,
+    faMicrochip,
+    faBroom,
+    faMapMarkedAlt,
+    faShareAlt,
+    faHistory,
     faMobileAlt,
     faPlug,
     faRedo,
@@ -76,6 +84,16 @@ const sectionIcons: Record<string, IconDefinition> = {
     '/versions': faCodeBranch,
     '/subdomain': faGlobe,
     '/restarts': faRedo,
+    '/modpacks': faBoxOpen,
+    '/scripts': faShoppingBag,
+    '/alerts': faBell,
+    '/fivem-database': faDatabase,
+    '/properties': faSlidersH,
+    '/wipes': faBroom,
+    '/artifacts': faMicrochip,
+    '/map-voice': faMapMarkedAlt,
+    '/log-share': faShareAlt,
+    '/auto-backups': faHistory,
 };
 
 const sectionLabels: Record<string, string> = {
@@ -104,6 +122,16 @@ const sectionLabels: Record<string, string> = {
     '/versions': 'Versioner',
     '/subdomain': 'Subdomæne',
     '/restarts': 'Genstarter',
+    '/modpacks': 'Modpacks',
+    '/scripts': 'Scripts',
+    '/alerts': 'Advarsler',
+    '/fivem-database': 'Database-opsætning',
+    '/properties': 'Serverindstillinger',
+    '/wipes': 'Wipes',
+    '/artifacts': 'FXServer',
+    '/map-voice': 'Kort og voice',
+    '/log-share': 'Del log',
+    '/auto-backups': 'Auto-backup',
 };
 
 // Addon Manager addons: route => addon key. The panel API says which are on.
@@ -117,6 +145,16 @@ const addonRoutes: Record<string, string> = {
     '/versions': 'version-switcher',
     '/subdomain': 'subdomains',
     '/restarts': 'scheduled-restarts',
+    '/modpacks': 'minecraft-modpacks',
+    '/scripts': 'fivem-script-store',
+    '/alerts': 'discord-alerts',
+    '/fivem-database': 'fivem-database',
+    '/properties': 'minecraft-properties',
+    '/wipes': 'rust-wipes',
+    '/artifacts': 'fivem-artifacts',
+    '/map-voice': 'minecraft-map-voice',
+    '/log-share': 'log-share',
+    '/auto-backups': 'daily-backups',
 };
 
 export default () => {

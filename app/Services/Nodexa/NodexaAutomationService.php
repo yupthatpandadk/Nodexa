@@ -46,6 +46,7 @@ class NodexaAutomationService
         }
         try {
             app(Addons\RestartScheduleService::class)->realign();
+            app(Addons\DailyBackupService::class)->realign();
         } catch (\Throwable $exception) {
             report($exception);
         }

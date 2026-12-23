@@ -48,3 +48,42 @@ Kunden vælger et tidspunkt i dansk tid og advarsler 15, 10, 5 eller 1 minut fø
 ## Rust Plugin Manager
 
 Søg og installer Oxide/uMod-plugins direkte fra uMod. De lægges i `oxide/plugins` (eller `carbon/plugins`), og Oxide indlæser dem uden genstart.
+
+## Modpacks (Minecraft)
+
+Kunden søger i Modrinth og installerer en hel modpack. Noden henter selv alle filerne (kun fra cdn.modrinth.com, GitHub og GitLab), og packens configs lægges over serveren. Fabric-packs får den rigtige Fabric-server med det samme. Forge- og NeoForge-packs får deres mods og configs, men serveren skal køre det rigtige egg. Serveren skal være stoppet. Fremskridtet vises på siden.
+
+## Script Store (FiveM)
+
+Dine egne FiveM-scripts. Under **Script Store** i Addon Manager uploader du et script som zip med `fxmanifest.lua` (øverst eller i én mappe), sætter version, beskrivelse og et købslink, og giver kunder adgang med deres e-mail. Et script kan også være gratis for alle.
+
+Kunden ser sine scripts under fanen **Scripts** og installerer dem med ét klik til `resources/[scripts]/<mappenavn>`. Upload en ny zip med et nyt versionsnummer, så kan kunderne opdatere. Adgangen følger serverens ejer, så underbrugere kan installere det, ejeren har købt. Zip-filerne ligger i `storage/app/nodexa-scripts` og hentes af noden via et link, der kun virker i 10 minutter.
+
+## Discord-advarsler (alle spil)
+
+Kunden indsætter en Discord-webhook og vælger, hvad der skal give besked: crash, serveren gik ned, serveren er oppe igen og over 90 % RAM. Panelet tjekker hvert minut (`nodexa:server-alerts`). Stop og genstart fra panelet og planlagte genstarter giver ikke en advarsel. RAM-advarsler sendes højst hver halve time. Webhooken gemmes krypteret og fjernes, hvis Discord afviser den 10 gange i træk.
+
+## FiveM: database og FXServer
+
+- **Database-opsætning:** ét klik opretter en MySQL-database (inden for serverens databasegrænse), skriver `set mysql_connection_string` i server.cfg og installerer oxmysql, så den starter før de andre resources. Kræver en databaseserver på noden under **Databaser**.
+- **FXServer:** viser den anbefalede, valgfri og nyeste Linux-build fra Cfx.re og udskifter mappen `alpine`. Serveren skal være stoppet. Den gamle version beholdes, til den nye er pakket ud.
+
+## Serverindstillinger (Minecraft)
+
+En formular til `server.properties` med forhåndsvisning af MOTD med farvekoder, og upload af serverikon (beskæres til 64×64 PNG). Porte, bind-adresse og RCON-adgangskode kan ikke ændres her, da de styres af panelet.
+
+## Wipe-planlægger (Rust)
+
+Kunden vælger hver uge, hver anden uge eller force wipe (første torsdag i måneden) og et tidspunkt i dansk tid. Ved wipe får spillerne en besked, serveren stopper, kort- og save-filer slettes (og blueprints, hvis valgt), WORLD_SEED får en ny værdi, hvis valgt, og serveren starter igen. Kører hvert minut (`nodexa:rust-wipes`). Nyt seed kræver, at WORLD_SEED kan ændres af kunden under Opstart.
+
+## Kort og voice (Minecraft)
+
+Installerer BlueMap og Simple Voice Chat fra Modrinth til Paper eller Fabric (Fabric får også Fabric API). BlueMap får en ekstra port, så serveren skal have plads til en port mere (**Porte** på serveren), og **Automatisk tildeling af porte** skal være slået til under indstillingerne. Voice chat bruger serverens egen port over UDP, eller sin egen port hvis Geyser er installeret. Efter første start klikker kunden **Sæt porte op**.
+
+## Del log (alle spil)
+
+Uploader serverens log til mclo.gs og giver et link, kunden kan sende til support. Licensnøgler, adgangskoder, tokens og webhooks fjernes først.
+
+## Automatisk backup (alle spil)
+
+En planlagt opgave med navnet "Nodexa: daglig backup", hver dag eller på en fast ugedag. Når serverens backup-plads er brugt, erstattes den ældste backup. Kræver, at serveren har mindst 1 backup i sin pakke. Tidspunktet rettes ved sommertid.
