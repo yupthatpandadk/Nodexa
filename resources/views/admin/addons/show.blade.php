@@ -98,7 +98,7 @@
                 <div><label for="sd-token">API-token</label><input id="sd-token" name="token" type="password" autocomplete="new-password" placeholder="{{ $subdomains['token'] !== '' ? 'Gemt · lad stå tom for at beholde' : '' }}"></div>
                 <div><label for="sd-max">Subdomæner pr. server</label><input id="sd-max" name="max" type="number" min="1" max="10" value="{{ $subdomains['max'] }}"></div>
                 <div style="grid-column:1/-1"><label for="sd-domains">Domæner kunderne kan vælge</label><input id="sd-domains" name="domains" value="{{ collect($subdomains['domains'])->pluck('domain')->implode(', ') }}" placeholder="nordicnode.org, play.nordicnode.org">
-                    <small>@foreach($subdomains['domains'] as $d){{ $d['domain'] }}: {{ $d['zone'] !== '' ? 'fundet hos Cloudflare' : 'ikke fundet' }}@if(!$loop->last) · @endif @endforeach</small></div>
+                    <small>@if($subdomains['token'] === '')Forslag ud fra panelets domæne. Ret listen, og gem med dit token.@else @foreach($subdomains['domains'] as $d){{ $d['domain'] }}: {{ $d['zone'] !== '' ? 'fundet hos Cloudflare' : 'ikke fundet' }}@if(!$loop->last) · @endif @endforeach @endif Kunderne kan også bruge deres eget domæne.</small></div>
                 <div style="grid-column:1/-1"><label for="sd-blocked">Blokerede navne</label><input id="sd-blocked" name="blocked" value="{{ implode(', ', $subdomains['blocked']) }}" placeholder="fx shop, nordic*"><small>Ud over de faste (www, panel, mail, api, status …). En stjerne betyder "starter med".</small></div>
                 <div style="grid-column:1/-1"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem og test</button></div>
             </div>

@@ -17,6 +17,12 @@ Sådan sætter du det op:
 2. Åbn **Subdomæner** i Addon Manager, og udfyld token og domæner under **Cloudflare**. Klik **Gem og test**.
 3. Vælg, hvor mange subdomæner hver server må have, og hvilke navne der er blokeret. Navne som www, panel, mail, api og status er altid blokeret.
 
+Før du har gemt noget, foreslår panelet domæner ud fra panelets eget domæne, fx `nordicnode.org`, `play.nordicnode.org`, `mc.nordicnode.org`, `fivem.nordicnode.org` og `rust.nordicnode.org`. Ret listen, og gem.
+
+Kunden vælger selv navnet (panelet foreslår et ud fra serverens navn) og hvilket af domænerne det skal ligge på.
+
+**Eget domæne:** kunden kan også bruge sit eget domæne, fx `play.mitdomæne.dk`. Panelet viser de DNS-poster, kunden skal lave hos sin egen domæneudbyder (A eller CNAME, og SRV til Minecraft), og knappen **Tjek** viser, når de virker. Det kræver ikke Cloudflare. Et eget domæne tæller med i antallet pr. server.
+
 Når en server slettes, slettes dens DNS-poster også.
 
 ## Versioner (Minecraft og Rust)

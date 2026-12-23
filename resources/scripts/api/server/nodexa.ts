@@ -11,6 +11,9 @@ export interface Subdomain {
     address: string;
     port: number | null;
     srv: boolean;
+    custom: boolean;
+    verified: boolean;
+    records: { type: string; name: string; value: string }[];
 }
 
 export interface SubdomainOverview {
@@ -20,6 +23,8 @@ export interface SubdomainOverview {
     subdomains: Subdomain[];
     minecraft: boolean;
     port: number | null;
+    suggestion: string;
+    custom_allowed: boolean;
 }
 
 export const getSubdomains = async (server: string): Promise<SubdomainOverview> =>
@@ -27,6 +32,15 @@ export const getSubdomains = async (server: string): Promise<SubdomainOverview> 
 
 export const createSubdomain = async (server: string, name: string, domain: string): Promise<SubdomainOverview> =>
     (await http.post(`${base(server)}/subdomains`, { name, domain })).data;
+
+export const addCustomDomain = async (server: string, host: string): Promise<SubdomainOverview> =>
+    (await http.post(`${base(server)}/subdomains/custom`, { host })).data;
+
+export const verifyCustomDomain = async (
+    server: string,
+    id: number
+): Promise<SubdomainOverview & { problem: string | null }> =>
+    (await http.post(`${base(server)}/subdomains/${id}/verify`)).data;
 
 export const deleteSubdomain = async (server: string, id: number): Promise<SubdomainOverview> =>
     (await http.delete(`${base(server)}/subdomains/${id}`)).data;

@@ -1377,4 +1377,50 @@ class BillingTest extends TestCase
         $service->delete($server);
         $this->assertNull($service->get($server));
     }
+
+    public function test_subdomain_defaults_suggestion_and_own_domains(): void
+    {
+        config()->set('app.url', 'https://nordicnode.org');
+        $service = app(\Pterodactyl\Services\Nodexa\Addons\SubdomainService::class);
+        $this->assertSame(['nordicnode.org', 'play.nordicnode.org', 'mc.nordicnode.org', 'fivem.nordicnode.org', 'rust.nordicnode.org'], array_column($service->settings()['domains'], 'domain'));
+        config()->set('app.url', 'https://panel.example.co.uk');
+        $this->assertSame('example.co.uk', \Pterodactyl\Services\Nodexa\Addons\SubdomainService::defaultDomains()[0]);
+        config()->set('app.url', 'https://nordicnode.org');
+
+        $paper = $this->addonEgg('Minecraft', 'Paper');
+        DB::table('servers')->where('id', $this->serverId)->update(['egg_id' => $paper, 'name' => 'Survival SMP!']);
+        DB::table('allocations')->insert(['id' => 1, 'node_id' => 1, 'ip' => '0.0.0.0', 'ip_alias' => '185.10.20.30', 'port' => 25570, 'server_id' => $this->serverId, 'created_at' => now(), 'updated_at' => now()]);
+        $server = fn () => \Pterodactyl\Models\Server::find($this->serverId);
+        $this->assertSame('survival-smp', $service->suggestion($server()));
+
+        // Our own domains are refused as "own domain".
+        try {
+            $service->addCustom($server(), 'x.mc.nordicnode.org');
+            $this->fail('Own domains must not be one of ours');
+        } catch (RuntimeException) {
+        }
+        $row = $service->addCustom($server(), 'https://Play.MitDomaene.dk');
+        $this->assertSame('play.mitdomaene.dk', $row->name);
+        $records = $service->overview($server())['subdomains'][0]['records'];
+        $this->assertSame([['type' => 'A', 'name' => 'play.mitdomaene.dk', 'value' => '185.10.20.30'], ['type' => 'SRV', 'name' => '_minecraft._tcp.play.mitdomaene.dk', 'value' => '0 5 25570 play.mitdomaene.dk']], $records);
+        $this->assertFalse($service->overview($server())['subdomains'][0]['verified']);
+
+        $dns = [];
+        \Pterodactyl\Services\Nodexa\Addons\SubdomainService::$resolver = function (string $host, string $type) use (&$dns) {
+            return $dns[$type . ' ' . $host] ?? [];
+        };
+        $this->assertStringContainsString('ingen A-post', $service->verify($server(), (int) $row->id));
+        $dns['A play.mitdomaene.dk'] = ['1.2.3.4'];
+        $this->assertStringContainsString('peger på 1.2.3.4', $service->verify($server(), (int) $row->id));
+        $dns['A play.mitdomaene.dk'] = ['185.10.20.30'];
+        $this->assertStringContainsString('SRV-posten mangler', $service->verify($server(), (int) $row->id));
+        $dns['SRV _minecraft._tcp.play.mitdomaene.dk'] = ['25570 play.mitdomaene.dk'];
+        $this->assertNull($service->verify($server(), (int) $row->id));
+        $this->assertTrue($service->overview($server())['subdomains'][0]['verified']);
+        \Pterodactyl\Services\Nodexa\Addons\SubdomainService::$resolver = null;
+
+        // Removing an own domain needs no Cloudflare call.
+        $service->delete($server(), (int) $row->id);
+        $this->assertSame(0, DB::table('nodexa_subdomains')->count());
+    }
 }
