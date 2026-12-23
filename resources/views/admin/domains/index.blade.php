@@ -14,7 +14,7 @@
 @endphp
 <style>
     .nx-dm-tld input[type=number] { width:110px; }
-    .nx-dm-edit { display:grid; gap:10px; grid-template-columns: 160px 170px auto minmax(0,1fr) auto; align-items:center; padding:10px 0 4px; }
+    .nx-dm-edit { display:grid; gap:10px; grid-template-columns: 160px 170px auto 140px minmax(0,1fr) auto; align-items:center; padding:10px 0 4px; }
     @media (max-width: 900px) { .nx-dm-edit { grid-template-columns: 1fr 1fr; } }
 </style>
 <div class="nx-st nx-db nx-mg">
@@ -22,7 +22,7 @@
         <div>
             <div class="nx-st-crumb"><a href="{{ route('admin.index') }}">Admin</a><i class="fa fa-angle-right"></i><span>Domæner</span></div>
             <h1>Domæner</h1>
-            <p>Domænebestillinger og fornyelser. Indtil en registrar er koblet på, registrerer du domænerne selv og markerer dem som udført her.</p>
+            <p>Domænebestillinger og fornyelser. @if($registrarOn)Openprovider registrerer, flytter og fornyer automatisk.@else Indtil Openprovider er slået til, registrerer du domænerne selv og markerer dem som udført her.@endif</p>
         </div>
     </div>
 
@@ -43,6 +43,10 @@
                         <td>{{ ['register' => 'Registrér', 'transfer' => 'Flyt', 'renew' => 'Forny 1 år'][$d->action_required] ?? $d->action_required }}@if($d->action_required === 'renew')<br><small>Ny udløbsdato {{ $d->expires_at ? \Carbon\Carbon::parse($d->expires_at)->format('d.m.Y') : '–' }}</small>@endif</td>
                         <td><small>{{ implode(', ', (array) json_decode((string) $d->nameservers, true)) ?: 'Vores' }}</small></td>
                         <td style="white-space:nowrap">
+                            @if($registrarOn)
+                                @if($d->registrar_error ?? null)<div style="white-space:normal;max-width:340px;color:#fca5a5;font-size:12px;margin-bottom:6px">{{ $d->registrar_error }}</div>@elseif(($d->registrar_status ?? null) && $d->action_required === 'transfer')<div style="font-size:12px;margin-bottom:6px">Venter på godkendelse ({{ $d->registrar_status }})</div>@endif
+                                <form method="POST" action="{{ route('admin.domains.process', $d->id) }}" style="display:inline" onsubmit="if (this.dataset.ok) return true; this.dataset.ok = 1; return true;">@csrf<button class="nx-st-btn nx-st-btn--sm"><i class="fa fa-cloud-upload"></i> {{ ($d->registrar_attempts ?? 0) || ($d->registrar_error ?? null) ? 'Prøv igen' : 'Kør nu' }}</button></form>
+                            @endif
                             @if($d->epp_code)
                                 <form method="POST" action="{{ route('admin.domains.epp', $d->id) }}" style="display:inline">@csrf<button class="nx-st-btn nx-st-btn--sm"><i class="fa fa-key"></i> EPP-kode</button></form>
                             @endif
@@ -77,6 +81,7 @@
                         <select name="status" aria-label="Status">@foreach($labels as $k => $l)<option value="{{ $k }}" @selected($d->status === $k)>{{ $l }}</option>@endforeach</select>
                         <input type="date" name="expires_at" value="{{ $d->expires_at ? \Carbon\Carbon::parse($d->expires_at)->format('Y-m-d') : '' }}" aria-label="Udløber">
                         <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="auto_renew" value="1" @checked($d->auto_renew)> Auto-forny</label>
+                        <input name="owner_handle" value="{{ $d->owner_handle ?? '' }}" maxlength="40" placeholder="Ejer-handle" title="Kundens handle hos Openprovider. Tom = jeres standard-handle." aria-label="Ejer-handle">
                         <input name="notes" value="{{ $d->notes }}" maxlength="1000" placeholder="Noter" aria-label="Noter">
                         <button class="nx-st-btn nx-st-btn--sm nx-st-btn--primary">Gem</button>
                     </form>
@@ -87,6 +92,22 @@
             <div style="margin-top:12px">{{ $domains->links() }}</div>
         </div>
     </section>
+
+    @if(Auth::user()->root_admin)
+    <form method="POST" action="{{ route('admin.domains.registrar') }}" class="nx-st-card" id="registrar">
+        @csrf
+        <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-plug"></i></span><div><h2>Registrar: Openprovider</h2><p>Slå til for at registrere, flytte og forny domæner automatisk, når de er betalt. Fejler noget, står domænet under "Skal gøres hos registraren".</p></div>@if($registrarOn)<span class="nx-mg-pill nx-mg-pill--good">Aktiv</span>@endif</div>
+        <div class="nx-st-card-body" style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">
+            <label style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input type="checkbox" name="enabled" value="1" @checked($registrar['enabled'])> Brug Openprovider automatisk</label>
+            <div><label for="rg-mode">Miljø</label><select id="rg-mode" name="mode"><option value="live" @selected($registrar['mode'] === 'live')>Live</option><option value="sandbox" @selected($registrar['mode'] === 'sandbox')>Sandbox (test)</option></select></div>
+            <div><label for="rg-user">Brugernavn</label><input id="rg-user" name="username" value="{{ $registrar['username'] }}" autocomplete="off"></div>
+            <div><label for="rg-pass">Adgangskode</label><input id="rg-pass" name="password" type="password" autocomplete="new-password" placeholder="{{ $registrar['password'] !== '' ? 'Gemt · lad stå tom for at beholde' : '' }}"></div>
+            <div><label for="rg-handle">Standard-handle</label><input id="rg-handle" name="handle" value="{{ $registrar['handle'] }}" placeholder="fx AB123456-DK" title="Bruges som admin-, teknisk og betalingskontakt, og som ejer når domænet ikke har sin egen."></div>
+            <div style="grid-column:1/-1"><label for="rg-ns">Standard-navneservere</label><input id="rg-ns" name="nameservers" value="{{ $registrar['nameservers'] }}" placeholder="ns1.openprovider.nl, ns2.openprovider.be, ns3.openprovider.eu"><small>Bruges, når kunden ikke har valgt sine egne. Mindst to, adskilt med komma.</small></div>
+            <div style="grid-column:1/-1"><button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem og test forbindelsen</button></div>
+        </div>
+    </form>
+    @endif
 
     <form method="POST" action="{{ route('admin.domains.tlds') }}" class="nx-st-card" id="tlds">
         @csrf

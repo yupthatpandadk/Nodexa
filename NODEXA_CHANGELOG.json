@@ -1,6 +1,20 @@
 {
-  "latest": "1.68.0",
+  "latest": "1.69.0",
   "releases": [
+    {
+      "version": "1.69.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Openprovider: automatisk registrering af domæner",
+      "changes": [
+        "Domæner kan registreres, flyttes og fornyes automatisk hos Openprovider, når kunden har betalt.",
+        "Indstillinger under Admin → Domæner: login, live eller sandbox, standard-handle og standard-navneservere, med test af forbindelsen.",
+        "Det er slået fra, indtil du har udfyldt og slået det til. Indtil da fungerer alt som før.",
+        "Flytninger tjekkes igen, indtil de er godkendt. Fejl vises på domænet med knappen Prøv igen.",
+        "Hvert domæne kan få sin egen ejer-handle, så kunden står som ejer.",
+        "Adgangskoden gemmes krypteret."
+      ]
+    },
     {
       "version": "1.68.0",
       "date": "2026-12-23",

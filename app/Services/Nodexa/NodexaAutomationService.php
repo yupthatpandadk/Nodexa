@@ -44,6 +44,11 @@ class NodexaAutomationService
         } catch (\Throwable $exception) {
             report($exception);
         }
+        try {
+            app(RegistrarService::class)->processPending();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
 
         return compact('health', 'backups', 'billing', 'flax', 'cancelled', 'quotes');
     }

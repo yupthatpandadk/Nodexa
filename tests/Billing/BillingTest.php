@@ -1100,4 +1100,85 @@ class BillingTest extends TestCase
         $this->assertTrue(collect($calls)->contains(fn ($c) => $c[1] === '/v1/payment_methods/pm_1/detach'));
         $this->assertSame([], \Pterodactyl\Services\Nodexa\AutoPayService::userIds());
     }
+
+    public function test_openprovider_registers_transfers_and_renews_paid_domains(): void
+    {
+        $registrar = app(\Pterodactyl\Services\Nodexa\RegistrarService::class);
+        $this->assertFalse($registrar->enabled(), 'Off until set up');
+        $this->assertSame(0, $registrar->processPending());
+
+        $calls = [];
+        $transferStatus = 'REQ';
+        $fail = false;
+        \Illuminate\Support\Facades\Http::fake(function (\Illuminate\Http\Client\Request $r) use (&$calls, &$transferStatus, &$fail) {
+            $path = substr(parse_url($r->url(), PHP_URL_PATH), strlen('/v1beta'));
+            $calls[] = [$r->method(), $path, $r->data()];
+            $ok = fn ($data) => \Illuminate\Support\Facades\Http::response(['code' => 0, 'data' => $data]);
+            return match (true) {
+                $path === '/auth/login' => $ok(['token' => 'tok']),
+                $fail && $r->method() === 'POST' && $path === '/domains' => \Illuminate\Support\Facades\Http::response(['code' => 346, 'desc' => 'Domain is already registered'], 400),
+                $path === '/customers/NN123-DK' => $ok(['handle' => 'NN123-DK']),
+                $r->method() === 'GET' && $path === '/domains' => $ok(['results' => [], 'total' => 0]),
+                $r->method() === 'POST' && $path === '/domains' => $ok(['id' => 501, 'status' => 'ACT', 'expiration_date' => '2029-04-13 12:00:00']),
+                $path === '/domains/transfer' => $ok(['id' => 502, 'status' => 'REQ']),
+                $path === '/domains/502' => $ok(['id' => 502, 'status' => $transferStatus, 'expiration_date' => '2028-01-02 00:00:00']),
+                $path === '/domains/503' => $ok(['id' => 503, 'status' => 'ACT', 'expiration_date' => count(array_filter($GLOBALS['nxRenewed'] ?? [])) ? '2028-06-01 00:00:00' : '2027-06-01 00:00:00']),
+                $path === '/domains/503/renew' => (function () use ($ok) { $GLOBALS['nxRenewed'] = [true]; return $ok(['id' => 503]); })(),
+                default => \Illuminate\Support\Facades\Http::response(['code' => 1, 'desc' => 'unexpected ' . $path], 400),
+            };
+        });
+        $GLOBALS['nxRenewed'] = [];
+
+        $registrar->saveSettings(['enabled' => true, 'mode' => 'sandbox', 'username' => 'nordic', 'password' => 'hemmelig', 'handle' => 'nn123-dk', 'nameservers' => 'ns1.openprovider.nl, ns2.openprovider.be']);
+        $this->assertNotSame('hemmelig', DB::table('settings')->where('key', 'nodexa:registrar:password')->value('value'));
+        $this->assertNull($registrar->test());
+        $this->assertTrue($registrar->enabled());
+        $this->assertStringStartsWith('http://api.sandbox.openprovider.nl:8480/v1beta', 'http://api.sandbox.openprovider.nl:8480/v1beta' . $calls[0][1]);
+
+        $domain = fn (string $name, string $type, string $action, array $extra = []) => DB::table('nodexa_domains')->insertGetId($extra + [
+            'user_id' => $this->userId, 'domain' => $name, 'tld' => explode('.', $name, 2)[1], 'type' => $type, 'status' => $action === 'renew' ? 'active' : 'pending',
+            'action_required' => $action, 'years' => 2, 'recurring_amount' => 99, 'auto_renew' => true, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $new = $domain('mitfirma.dk', 'register', 'register', ['owner_handle' => 'KUNDE1-DK', 'nameservers' => json_encode(['ns1.kunde.dk', 'ns2.kunde.dk'])]);
+        $move = $domain('flyt.com', 'transfer', 'transfer', ['epp_code' => \Illuminate\Support\Facades\Crypt::encryptString('EPP-123')]);
+        $renew = $domain('gammel.dk', 'register', 'renew', ['registrar_id' => '503', 'expires_at' => '2028-06-01 00:00:00']);
+
+        $this->assertSame(2, $registrar->processPending(), 'Register and renew finish; the transfer waits');
+
+        $create = collect($calls)->first(fn ($c) => $c[0] === 'POST' && $c[1] === '/domains');
+        $this->assertSame(['name' => 'mitfirma', 'extension' => 'dk'], $create[2]['domain']);
+        $this->assertSame([2, 'KUNDE1-DK', 'NN123-DK', 'off'], [$create[2]['period'], $create[2]['owner_handle'], $create[2]['admin_handle'], $create[2]['autorenew']]);
+        $this->assertSame([['name' => 'ns1.kunde.dk'], ['name' => 'ns2.kunde.dk']], $create[2]['name_servers']);
+        $row = DB::table('nodexa_domains')->where('id', $new)->first();
+        $this->assertSame(['active', null, '501', '2029-04-13'], [$row->status, $row->action_required, $row->registrar_id, substr((string) $row->expires_at, 0, 10)]);
+
+        $transfer = collect($calls)->first(fn ($c) => $c[1] === '/domains/transfer');
+        $this->assertSame(['EPP-123', [['name' => 'ns1.openprovider.nl'], ['name' => 'ns2.openprovider.be']]], [$transfer[2]['auth_code'], $transfer[2]['name_servers']]);
+        $this->assertSame('transfer', DB::table('nodexa_domains')->where('id', $move)->value('action_required'));
+        $this->assertSame('REQ', DB::table('nodexa_domains')->where('id', $move)->value('registrar_status'));
+
+        $this->assertSame('2028-06-01', substr((string) DB::table('nodexa_domains')->where('id', $renew)->value('expires_at'), 0, 10));
+        $this->assertNull(DB::table('nodexa_domains')->where('id', $renew)->value('action_required'));
+
+        // The approved transfer finishes on a later run, without a second transfer request.
+        $transferStatus = 'ACT';
+        Carbon::setTestNow(now()->addHour());
+        $this->assertSame(1, $registrar->processPending());
+        $this->assertSame(1, collect($calls)->where(1, '/domains/transfer')->count());
+        $this->assertSame('active', DB::table('nodexa_domains')->where('id', $move)->value('status'));
+
+        // An error is kept for the admin, and the domain stays on the to-do list.
+        $fail = true;
+        $taken = $domain('optaget.dk', 'register', 'register', ['nameservers' => json_encode(['a.ns.dk', 'b.ns.dk'])]);
+        Carbon::setTestNow(now()->addHour());
+        $this->assertSame(0, $registrar->processPending());
+        $row = DB::table('nodexa_domains')->where('id', $taken)->first();
+        $this->assertSame(['register', 'Openprovider: Domain is already registered', 1], [$row->action_required, $row->registrar_error, (int) $row->registrar_attempts]);
+        foreach ([1, 2, 3] as $i) {
+            Carbon::setTestNow(now()->addHour());
+            $registrar->processPending();
+        }
+        $this->assertSame(3, (int) DB::table('nodexa_domains')->where('id', $taken)->value('registrar_attempts'), 'Stops after 3 tries');
+        unset($GLOBALS['nxRenewed']);
+    }
 }

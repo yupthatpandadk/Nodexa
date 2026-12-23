@@ -440,6 +440,8 @@ Route::patch('/currencies/{code}', [Admin\CurrencyController::class, 'update'])-
 Route::delete('/currencies/{code}', [Admin\CurrencyController::class, 'destroy'])->where('code', '[A-Z]{3}')->name('admin.currencies.delete');
 Route::get('/domains', [Admin\DomainController::class, 'index'])->name('admin.domains');
 Route::patch('/domains/tlds', [Admin\DomainController::class, 'tlds'])->name('admin.domains.tlds');
+Route::post('/domains/registrar', [Admin\DomainController::class, 'registrar'])->name('admin.domains.registrar');
+Route::post('/domains/{domain}/process', [Admin\DomainController::class, 'process'])->whereNumber('domain')->middleware('throttle:20,1')->name('admin.domains.process');
 Route::post('/domains/{domain}/done', [Admin\DomainController::class, 'done'])->whereNumber('domain')->name('admin.domains.done');
 Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->whereNumber('domain')->name('admin.domains.epp');
 Route::patch('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('admin.domains.update');
