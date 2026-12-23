@@ -142,6 +142,7 @@ Route::post('/roles/user/{user}', [Admin\RoleController::class, 'assign'])->name
 Route::get('/addons', [Admin\AddonController::class, 'index'])->name('admin.addons');
 Route::get('/addons/{addon}', [Admin\AddonController::class, 'show'])->name('admin.addons.show');
 Route::patch('/addons/{addon}', [Admin\AddonController::class, 'update'])->name('admin.addons.update');
+Route::post('/addons/{addon}/subdomains', [Admin\AddonController::class, 'subdomains'])->name('admin.addons.subdomains');
 
 // Nodexa Mail Center (shown under Settings -> Mail; old link redirects there)
 Route::get('/mail', [Admin\MailCenterController::class, 'index'])->name('admin.mail');

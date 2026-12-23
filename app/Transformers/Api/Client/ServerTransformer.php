@@ -37,30 +37,8 @@ class ServerTransformer extends BaseClientTransformer
 
         $user = $this->request->user();
 
-        $addons = Addon::query()
-            ->whereIn('name', [
-                'minecraft-plugin-manager',
-                'minecraft-mod-manager',
-                'minecraft-player-list',
-                'minecraft-server-chat',
-            ])
-            ->get()
-            ->keyBy('name');
-
-        $addonEnabled = static function (string $name) use ($addons, $server): bool {
-            $addon = $addons->get($name);
-
-            if (!$addon?->enabled || !$addon->egg_ids) {
-                return false;
-            }
-
-            $allowedEggs = collect(explode(',', $addon->egg_ids))
-                ->map(fn ($id) => (int) trim($id))
-                ->filter()
-                ->all();
-
-            return in_array((int) $server->egg_id, $allowedEggs, true);
-        };
+        $addonFlags = \Pterodactyl\Services\Nodexa\Addons\AddonRegistry::enabledFor($server);
+        $addonEnabled = static fn (string $name): bool => $addonFlags[$name] ?? false;
 
         $pluginManagerEnabled = $addonEnabled('minecraft-plugin-manager');
         $modManagerEnabled = $addonEnabled('minecraft-mod-manager');
@@ -119,6 +97,8 @@ class ServerTransformer extends BaseClientTransformer
             'mod_manager_enabled' => $modManagerEnabled,
             'player_list_enabled' => $playerListEnabled,
             'server_chat_enabled' => $serverChatEnabled,
+            // Every Addon Manager addon: key => shown on this server.
+            'addons' => $addonFlags,
             'feature_limits' => [
                 'databases' => $server->database_limit,
                 'allocations' => $server->allocation_limit,

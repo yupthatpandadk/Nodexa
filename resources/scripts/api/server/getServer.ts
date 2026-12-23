@@ -76,6 +76,7 @@ export interface Server {
     pluginManagerEnabled: boolean;
     modManagerEnabled: boolean;
     playerListEnabled: boolean;
+    addons: Record<string, boolean>;
     serverChatEnabled: boolean;
     featureLimits: {
         databases: number;
@@ -114,6 +115,7 @@ export const rawDataToServerObject = ({ attributes: data }: FractalResponseData)
     pluginManagerEnabled: Boolean(data.plugin_manager_enabled),
     modManagerEnabled: Boolean(data.mod_manager_enabled),
     playerListEnabled: Boolean(data.player_list_enabled),
+    addons: (data.addons as Record<string, boolean>) || {},
     serverChatEnabled: Boolean(data.server_chat_enabled),
     featureLimits: { ...data.feature_limits },
     isTransferring: data.is_transferring,

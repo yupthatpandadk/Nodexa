@@ -45,6 +45,11 @@ class NodexaAutomationService
             report($exception);
         }
         try {
+            app(Addons\RestartScheduleService::class)->realign();
+        } catch (\Throwable $exception) {
+            report($exception);
+        }
+        try {
             app(RegistrarService::class)->processPending();
         } catch (\Throwable $exception) {
             report($exception);

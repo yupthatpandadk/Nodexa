@@ -56,6 +56,14 @@ class ServerDeletionService
             Log::warning($exception);
         }
 
+        // DNS records made by the Subdomæner addon point at this server's IP.
+        try {
+            app(\Pterodactyl\Services\Nodexa\Addons\SubdomainService::class)->deleteAllFor((int) $server->id);
+            \Illuminate\Support\Facades\DB::table('nodexa_fivem_resources')->where('server_id', $server->id)->delete();
+        } catch (\Throwable $exception) {
+            Log::warning($exception);
+        }
+
         $this->connection->transaction(function () use ($server) {
             foreach ($server->databases as $database) {
                 try {
