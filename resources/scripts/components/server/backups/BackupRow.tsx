@@ -34,7 +34,7 @@ export default ({ backup, className }: Props) => {
                                 ? b
                                 : {
                                       ...b,
-                                      isSuccessful: parsed.is_successful || true,
+                                      isSuccessful: parsed.is_successful !== false,
                                       checksum: (parsed.checksum_type || '') + ':' + (parsed.checksum || ''),
                                       bytes: parsed.file_size || 0,
                                       completedAt: new Date(),
@@ -43,6 +43,8 @@ export default ({ backup, className }: Props) => {
                     },
                 false
             );
+            // Fetch the stored values too (size, checksum, lock).
+            mutate();
         } catch (e) {
             console.warn(e);
         }

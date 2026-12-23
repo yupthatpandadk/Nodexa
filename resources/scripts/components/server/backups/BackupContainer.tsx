@@ -16,7 +16,18 @@ import Pagination from '@/components/elements/Pagination';
 const BackupContainer = () => {
     const { page, setPage } = useContext(ServerBackupContext);
     const { clearFlashes, clearAndAddHttpError } = useFlash();
-    const { data: backups, error, isValidating } = getServerBackups();
+    const { data: backups, error, isValidating, mutate } = getServerBackups();
+    const pending = !!backups?.items.some((b) => b.completedAt === null);
+
+    // The node also sends a websocket event when a backup is done, but that can be
+    // missed (socket reconnecting, page opened later). Check every few seconds while
+    // a backup is running, so it never stays on "Backuppen laves nu…".
+    useEffect(() => {
+        if (!pending) return;
+        const timer = window.setInterval(() => mutate(), 4000);
+
+        return () => window.clearInterval(timer);
+    }, [pending]);
 
     const backupLimit = ServerContext.useStoreState((state) => state.server.data!.featureLimits.backups);
 
