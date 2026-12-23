@@ -20,3 +20,16 @@ Under **Servers** kan du oprette, rette, suspendere, flytte og slette servere. S
 ## VPS
 
 VPS'er leveres via **Proxmox VE** eller **Flax VPS Reseller**. Kunden får en mail med loginoplysninger og styrer VPS'en fra kundeområdet under **Services → VPS'er**.
+
+## Interne IP'er (BungeeCord og Velocity)
+
+Kunder med en proxy (BungeeCord, Waterfall eller Velocity) skal bruge den interne adresse på deres andre servere på samme node. Den vises i kundeområdet på serverens side, med en færdig `[servers]`-blok til velocity.toml, og under **Netværk** i serverpanelet.
+
+Panelet finder adressen sådan:
+
+- Har allokeringen en privat IP (10.x, 172.16–31.x eller 192.168.x), bruges den.
+- Har du skrevet en intern IP for noden under **Servere & drift → Interne IP'er**, bruges den.
+- Lytter allokeringen på 0.0.0.0, bruges Docker-gatewayen 172.18.0.1.
+- Ellers vises ingen intern adresse.
+
+Under **Interne IP'er** kan du skjule de interne adresser for alle kunder eller for enkelte nodes. Siden viser, hvad kunderne ser for hver node.

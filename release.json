@@ -1,9 +1,9 @@
 {
     "name": "Nodexa",
-    "panel": "1.69.1",
+    "panel": "1.70.0",
     "engine": "1.1.0",
     "released_at": "2026-12-23",
-    "release_url": "https://github.com/yupthatpandadk/Nodexa/releases/tag/v1.69.1",
+    "release_url": "https://github.com/yupthatpandadk/Nodexa/releases/tag/v1.70.0",
     "support": "https://github.com/yupthatpandadk/Nodexa/issues",
     "upstream": {
         "panel": "Pterodactyl Panel 1.11.x",

@@ -3,6 +3,7 @@
 namespace Pterodactyl\Transformers\Api\Client;
 
 use Pterodactyl\Models\Allocation;
+use Pterodactyl\Services\Nodexa\InternalNetwork;
 
 class AllocationTransformer extends BaseClientTransformer
 {
@@ -23,6 +24,8 @@ class AllocationTransformer extends BaseClientTransformer
             'port' => $model->port,
             'notes' => $model->notes,
             'is_default' => $model->server->allocation_id === $model->id,
+            // For BungeeCord/Velocity on the same node; null when hidden by an admin.
+            'internal_address' => InternalNetwork::addressFor($model, (int) $model->node_id),
         ];
     }
 }

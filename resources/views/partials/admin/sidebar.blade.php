@@ -35,6 +35,7 @@
             ['Servere', 'server', route('admin.servers'), 'admin.servers', true],
             ['Operations Center', 'heartbeat', route('admin.operations'), 'admin.operations', $can('operations.view')],
             ['Nodes', 'sitemap', route('admin.nodes'), 'admin.nodes', true],
+            ['Interne IP\'er', 'random', route('admin.network'), 'admin.network', $u->root_admin || $can('nodes.view')],
             ['Locations', 'map-marker', route('admin.locations'), 'admin.locations', true],
             ['Databaser', 'database', route('admin.databases'), 'admin.databases', true],
             ['Nests', 'th-large', route('admin.nests'), 'admin.nests', true],

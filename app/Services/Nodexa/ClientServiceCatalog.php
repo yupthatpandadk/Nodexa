@@ -160,6 +160,8 @@ class ClientServiceCatalog
                 'raw_status' => $server->status ?? 'active',
                 'owned' => $owned,
                 'address' => $address,
+                'internal_address' => InternalNetwork::addressFor($server->allocation, (int) $server->node_id),
+                'node_id' => (int) $server->node_id,
                 'node' => $server->node?->name,
                 'registered_at' => $this->date($order?->created_at ?? $server->created_at),
                 'subscription' => $subscription,
@@ -285,6 +287,8 @@ class ClientServiceCatalog
 
         return (object) array_merge([
             'address' => null,
+            'internal_address' => null,
+            'node_id' => null,
             'node' => null,
             'limits' => [],
             'payment_method' => null,

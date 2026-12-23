@@ -10,6 +10,7 @@ export interface Allocation {
     port: number;
     notes: string | null;
     isDefault: boolean;
+    internalAddress: string | null;
 }
 
 export interface TxAdminConnection {

@@ -71,7 +71,13 @@ class ClientServicesController extends Controller
             ? app(\Pterodactyl\Services\Nodexa\SelfUpgradeService::class)->options((int) $request->user()->id, (int) $service->id)
             : null;
 
+        // The customer's other servers on the same node, for a BungeeCord/Velocity config.
+        $proxyPeers = $service->type === 'server' && $service->internal_address
+            ? $this->catalog->forUser($request->user())->filter(fn ($s) => $s->type === 'server' && $s->id !== $service->id && $s->node_id === $service->node_id && $s->internal_address)->values()
+            : collect();
+
         return view('store.client.services.show', [
+            'proxyPeers' => $proxyPeers,
             'upgrade' => $upgrade,
             'service' => $service,
             'invoices' => $service->owned ? $this->catalog->invoices($service, (int) $request->user()->id) : collect(),

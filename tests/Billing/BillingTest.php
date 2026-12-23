@@ -1181,4 +1181,38 @@ class BillingTest extends TestCase
         $this->assertSame(3, (int) DB::table('nodexa_domains')->where('id', $taken)->value('registrar_attempts'), 'Stops after 3 tries');
         unset($GLOBALS['nxRenewed']);
     }
+
+    public function test_customers_see_internal_addresses_unless_an_admin_hides_them(): void
+    {
+        $net = \Pterodactyl\Services\Nodexa\InternalNetwork::class;
+        $net::flush();
+        $alloc = fn (string $ip, int $port = 25565) => (object) ['ip' => $ip, 'port' => $port];
+
+        // Private IPs are used as they are; 0.0.0.0 means the Docker gateway; a public IP has none.
+        $this->assertSame('10.0.0.5:25565', $net::addressFor($alloc('10.0.0.5'), 1));
+        $this->assertSame('192.168.1.20:25566', $net::addressFor($alloc('192.168.1.20', 25566), 1));
+        $this->assertSame('172.18.0.1:25565', $net::addressFor($alloc('0.0.0.0'), 1));
+        $this->assertNull($net::addressFor($alloc('185.0.0.10'), 1));
+        $this->assertNull($net::addressFor(null, 1));
+
+        // A node's internal IP wins over the gateway and a public IP.
+        $net::save(true, [1 => ['ip' => '10.10.0.2', 'show' => true], 2 => ['ip' => '', 'show' => false]]);
+        $this->assertSame('10.10.0.2:25565', $net::addressFor($alloc('0.0.0.0'), 1));
+        $this->assertSame('10.10.0.2:25565', $net::addressFor($alloc('185.0.0.10'), 1));
+        $this->assertSame('10.0.0.5:25565', $net::addressFor($alloc('10.0.0.5'), 1));
+
+        // Hidden on one node, or for everyone.
+        $this->assertNull($net::addressFor($alloc('10.0.0.5'), 2));
+        $this->assertSame('172.18.0.1:25565', $net::addressFor($alloc('0.0.0.0'), 3), 'Nodes without settings show it');
+        $net::save(false, [1 => ['ip' => '10.10.0.2', 'show' => true]]);
+        $this->assertNull($net::addressFor($alloc('10.0.0.5'), 1));
+        $this->assertSame('10.10.0.2', $net::ipFor('0.0.0.0', 1), 'Admins still see what customers would get');
+
+        try {
+            $net::save(true, [1 => ['ip' => 'not-an-ip']]);
+            $this->fail('Invalid IPs are refused');
+        } catch (\InvalidArgumentException) {
+        }
+        $net::save(true, []);
+    }
 }
