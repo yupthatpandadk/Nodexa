@@ -1,6 +1,15 @@
 {
-  "latest": "1.74.5",
+  "latest": "1.74.6",
   "releases": [
+    {
+      "version": "1.74.6",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Intern adresse vises altid",
+      "changes": [
+        "Feltet Intern adresse på konsolsiden vises nu for alle servere. Er porten bundet direkte til en offentlig IP, står den offentlige adresse med teksten \"samme som offentlig\", fordi andre servere på noden skal bruge den."
+      ]
+    },
     {
       "version": "1.74.5",
       "date": "2026-12-23",

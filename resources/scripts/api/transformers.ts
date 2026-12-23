@@ -11,6 +11,7 @@ export const rawDataToServerAllocation = (data: FractalResponseData): Allocation
     notes: data.attributes.notes,
     isDefault: data.attributes.is_default,
     internalAddress: data.attributes.internal_address ?? null,
+    internalVisible: data.attributes.internal_visible ?? false,
 });
 
 export const rawDataToFileObject = (data: FractalResponseData): FileObject => ({
