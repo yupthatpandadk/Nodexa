@@ -175,6 +175,9 @@
                                 <i class="fa fa-cubes"></i> <span>Proxmox VE</span>
                             </a>
                         </li>
+                        <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.backups') ?: 'active' }}">
+                            <a href="{{ route('admin.backups') }}"><i class="fa fa-database"></i> <span>Panel-backups</span></a>
+                        </li>
                         @endif
                         <li class="{{ ! starts_with(Route::currentRouteName(), 'admin.servers') ?: 'active' }}">
                             <a href="{{ route('admin.servers') }}">

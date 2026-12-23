@@ -1,6 +1,21 @@
 {
-  "latest": "1.64.0",
+  "latest": "1.65.0",
   "releases": [
+    {
+      "version": "1.65.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Automatiske backups af panelet",
+      "changes": [
+        "Ny side Admin → Panel-backups med backups af panelets database: kunder, fakturaer, abonnementer og indstillinger.",
+        "Der laves automatisk en backup hver nat på det tidspunkt, du vælger, og før hver opdatering.",
+        "Gamle backups slettes efter et antal dage, men de nyeste beholdes altid.",
+        "Offsite: upload hver backup til en S3-kompatibel bucket (Backblaze B2, Cloudflare R2, Hetzner, AWS) med knap til at teste forbindelsen.",
+        "Hent eller slet backups fra siden. Kun ejeren kan se den.",
+        "Kommandoen php artisan nodexa:panel-backup laver en backup med det samme.",
+        "Nye afhængigheder: opdateret Guzzle, Predis, AWS SDK og frontend-pakker. Dependabot foreslår ikke længere major-versioner automatisk."
+      ]
+    },
     {
       "version": "1.64.0",
       "date": "2026-12-22",

@@ -441,6 +441,11 @@ Route::patch('/domains/tlds', [Admin\DomainController::class, 'tlds'])->name('ad
 Route::post('/domains/{domain}/done', [Admin\DomainController::class, 'done'])->whereNumber('domain')->name('admin.domains.done');
 Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->whereNumber('domain')->name('admin.domains.epp');
 Route::patch('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('admin.domains.update');
+Route::get('/backups', [Admin\PanelBackupController::class, 'index'])->name('admin.backups');
+Route::post('/backups', [Admin\PanelBackupController::class, 'create'])->middleware('throttle:6,1')->name('admin.backups.create');
+Route::post('/backups/settings', [Admin\PanelBackupController::class, 'settings'])->name('admin.backups.settings');
+Route::get('/backups/{name}', [Admin\PanelBackupController::class, 'download'])->where('name', '[A-Za-z0-9._-]+')->name('admin.backups.download');
+Route::delete('/backups/{name}', [Admin\PanelBackupController::class, 'delete'])->where('name', '[A-Za-z0-9._-]+')->name('admin.backups.delete');
 Route::get('/docs/{page?}', [Admin\DocsController::class, 'show'])->where('page', '[0-9a-z-]+')->name('admin.docs');
 Route::post('/docs/install-customer', [Admin\DocsController::class, 'installCustomer'])->name('admin.docs.install-customer');
 Route::get('/accounting', [Admin\AccountingReportController::class, 'index'])->name('admin.accounting');
