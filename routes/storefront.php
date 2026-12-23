@@ -47,6 +47,10 @@ Route::post('/currency', function (\Illuminate\Http\Request $request) {
 })->middleware('throttle:30,1')->name('store.currency');
 Route::get('/status', [StatusController::class, 'index'])->name('store.status');
 Route::get('/status.json', [StatusController::class, 'json'])->middleware('throttle:60,1')->name('store.status.json');
+Route::post('/status/subscribe', [StatusController::class, 'subscribe'])->middleware('throttle:5,10')->name('store.status.subscribe');
+Route::get('/status/confirm/{token}', [StatusController::class, 'confirm'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1')->name('store.status.confirm');
+Route::get('/status/unsubscribe/{token}', [StatusController::class, 'unsubscribePage'])->where('token', '[A-Za-z0-9]{48}')->name('store.status.unsubscribe');
+Route::post('/status/unsubscribe/{token}', [StatusController::class, 'unsubscribe'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1')->name('store.status.unsubscribe.confirm');
 Route::get('/r/{code}', [ClientHubController::class, 'referral'])->name('store.referral');
 Route::get('/hosting', [StorefrontController::class, 'hosting'])->name('store.hosting');
 Route::get('/vps', [FlaxVpsController::class, 'index'])->name('store.vps');

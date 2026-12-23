@@ -219,8 +219,16 @@ class OperationsController extends Controller
             'status' => $data['status'],
         ]);
         $this->events->audit($request->user()->id, 'status', 'incident.created', $data['title'], 'incident', $id, [], $request);
+        \Pterodactyl\Services\Nodexa\StatusSubscriptions::dispatch($id, $data['status'], trim($data['message']));
 
         return back()->with('success', 'Incident er oprettet.');
+    }
+
+    public function deleteSubscriber(int $subscriber): RedirectResponse
+    {
+        DB::table('nodexa_status_subscribers')->where('id', $subscriber)->delete();
+
+        return back()->with('success', 'Abonnenten er fjernet.');
     }
 
     public function updateIncident(Request $request, int $incident): RedirectResponse
@@ -255,6 +263,7 @@ class OperationsController extends Controller
             'message' => trim($data['message']),
         ]);
         $this->events->audit($request->user()->id, 'status', 'incident.updated', $row->title, 'incident', $incident, $data, $request);
+        \Pterodactyl\Services\Nodexa\StatusSubscriptions::dispatch($incident, $data['status'], trim($data['message']));
 
         return back()->with('success', 'Incident er opdateret.');
     }

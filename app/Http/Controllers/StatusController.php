@@ -6,7 +6,10 @@ use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Pterodactyl\Services\Nodexa\StatusMonitor;
+use Pterodactyl\Services\Nodexa\StatusSubscriptions;
 
 class StatusController extends Controller
 {
@@ -16,6 +19,50 @@ class StatusController extends Controller
     public function index(): View
     {
         return view('store.status', $this->data());
+    }
+
+    /** Subscribe to updates by e-mail or Discord webhook. */
+    public function subscribe(Request $request, StatusSubscriptions $subscriptions): RedirectResponse
+    {
+        $data = $request->validate([
+            'type' => 'required|in:email,discord',
+            'email' => 'required_if:type,email|nullable|email:rfc|max:190',
+            'webhook' => 'required_if:type,discord|nullable|string|max:300',
+            'website' => 'nullable|max:0', // honeypot
+        ]);
+        try {
+            if ($data['type'] === 'email') {
+                $subscriptions->subscribeEmail((string) $data['email']);
+                $message = 'Tjek din indbakke, og klik på linket for at bekræfte.';
+            } else {
+                $subscriptions->subscribeDiscord((string) $data['webhook']);
+                $message = 'Discord-kanalen får nu besked om driftsforstyrrelser.';
+            }
+        } catch (\RuntimeException $e) {
+            return redirect()->to(route('store.status') . '#subscribe')->withInput()->with('status_error', $e->getMessage());
+        }
+
+        return redirect()->to(route('store.status') . '#subscribe')->with('status_ok', $message);
+    }
+
+    public function confirm(string $token, StatusSubscriptions $subscriptions): RedirectResponse
+    {
+        return redirect()->to(route('store.status') . '#subscribe')->with(
+            ...($subscriptions->confirm($token) ? ['status_ok', 'Tak! Du får nu en mail, når der er driftsforstyrrelser.'] : ['status_error', 'Linket er ugyldigt eller udløbet.'])
+        );
+    }
+
+    /** Mail scanners open links, so unsubscribing takes a click on the page. */
+    public function unsubscribePage(string $token): RedirectResponse
+    {
+        return redirect()->to(route('store.status') . '?afmeld=' . $token . '#subscribe');
+    }
+
+    public function unsubscribe(string $token, StatusSubscriptions $subscriptions): RedirectResponse
+    {
+        $subscriptions->unsubscribe($token);
+
+        return redirect()->to(route('store.status') . '#subscribe')->with('status_ok', 'Du er afmeldt og får ikke flere driftsbeskeder.');
     }
 
     /** Machine-readable status, e.g. for a Discord bot or monitoring. */
