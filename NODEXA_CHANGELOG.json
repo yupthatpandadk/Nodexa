@@ -1,6 +1,17 @@
 {
-  "latest": "1.74.6",
+  "latest": "1.75.0",
   "releases": [
+    {
+      "version": "1.75.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Intern adresse til servere på offentlig IP",
+      "changes": [
+        "Ny knap under Admin → Interne IP'er: Flyt til 0.0.0.0. Den flytter en nodes porte fra den offentlige IP til 0.0.0.0 og beholder den offentlige IP som alias.",
+        "Kunder og spillere bruger samme adresse som før, og hver server får sin egen interne adresse (172.18.0.1:port) fra næste start.",
+        "Knappen stopper uden at ændre noget, hvis samme port findes på flere IP'er, og viser hvilke servere der skal genstartes."
+      ]
+    },
     {
       "version": "1.74.6",
       "date": "2026-12-23",

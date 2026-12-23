@@ -46,5 +46,22 @@
         </section>
         <button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-check"></i> Gem</button>
     </form>
+
+    @php($publicNodes = collect($nodes)->filter(fn ($n) => $n->public > 0))
+    @if($publicNodes->isNotEmpty())
+        <section class="nx-st-card" style="margin-top:16px">
+            <div class="nx-st-card-head"><span class="nx-st-card-icon"><i class="fa fa-random"></i></span><div><h2>Porte på en offentlig IP</h2><p>Disse porte er bundet direkte til en offentlig IP, så serverne har ingen intern adresse, og andre servere på noden skal bruge den offentlige. Flyt dem til 0.0.0.0, så får hver server en intern adresse ({{ \Pterodactyl\Services\Nodexa\InternalNetwork::DOCKER_GATEWAY }}:port). Den offentlige IP bliver alias, så kunder og spillere bruger samme adresse som før. Hver server skifter, næste gang den starter.</p></div></div>
+            <div class="nx-st-card-body">
+                @foreach($publicNodes as $node)
+                    <form method="POST" action="{{ route('admin.network.convert', $node->id) }}" class="nx-net-row" onsubmit="return confirm('Flyt {{ $node->public }} porte på {{ e($node->name) }} til 0.0.0.0? Serverne skal genstartes bagefter.')">
+                        @csrf
+                        <div><strong>{{ $node->name }}</strong><br><small>{{ $node->public }} porte på {{ implode(', ', array_filter($node->ips, fn ($ip) => !\Pterodactyl\Services\Nodexa\InternalNetwork::isPrivate($ip) && $ip !== '0.0.0.0')) }}</small></div>
+                        <div></div><div></div>
+                        <button class="nx-st-btn nx-st-btn--primary"><i class="fa fa-random"></i> Flyt til 0.0.0.0</button>
+                    </form>
+                @endforeach
+            </div>
+        </section>
+    @endif
 </div>
 @endsection

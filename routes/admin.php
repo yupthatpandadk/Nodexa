@@ -453,6 +453,7 @@ Route::post('/domains/{domain}/epp', [Admin\DomainController::class, 'epp'])->wh
 Route::patch('/domains/{domain}', [Admin\DomainController::class, 'update'])->whereNumber('domain')->name('admin.domains.update');
 Route::get('/network', [Admin\InternalNetworkController::class, 'index'])->name('admin.network');
 Route::post('/network', [Admin\InternalNetworkController::class, 'save'])->name('admin.network.save');
+Route::post('/network/{node}/convert', [Admin\InternalNetworkController::class, 'convert'])->whereNumber('node')->name('admin.network.convert');
 Route::get('/backups', [Admin\PanelBackupController::class, 'index'])->name('admin.backups');
 Route::post('/backups', [Admin\PanelBackupController::class, 'create'])->middleware('throttle:6,1')->name('admin.backups.create');
 Route::post('/backups/settings', [Admin\PanelBackupController::class, 'settings'])->name('admin.backups.settings');
