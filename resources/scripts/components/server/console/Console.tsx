@@ -75,8 +75,11 @@ export default () => {
         z-index: 10;
     }`;
 
+    // When someone types "list" themselves, show the answer for a few seconds.
+    const manualListUntil = useRef(0);
+
     const isPlayerListNoise = (line: string): boolean => {
-        if (!playerListEnabled) {
+        if (!playerListEnabled || Date.now() < manualListUntil.current) {
             return false;
         }
 
@@ -88,6 +91,8 @@ export default () => {
 
         return (
             /CONSOLE issued server command:\s*\/?list\s*$/i.test(clean) ||
+            // The server echoes the command it read from the console ("list" or "> list").
+            /^(?:>\s*)?\/?list$/i.test(clean) ||
             /There are\s+\d+\s+of a max of\s+\d+\s+players online(?:\s*:\s*.*)?[.!]?$/i.test(clean) ||
             /There are\s+\d+\s+out of\s+(?:a\s+)?maximum(?:\s+of)?\s+\d+\s+players online(?:[.!])?(?:\s*:\s*.*)?$/i.test(
                 clean
@@ -148,6 +153,9 @@ export default () => {
             setHistory((prevHistory) => [command, ...prevHistory!].slice(0, 32));
             setHistoryIndex(-1);
 
+            if (/^\/?list\b/i.test(command.trim())) {
+                manualListUntil.current = Date.now() + 5000;
+            }
             instance && instance.send('send command', command);
             e.currentTarget.value = '';
         }

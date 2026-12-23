@@ -1,6 +1,16 @@
 {
-  "latest": "1.72.0",
+  "latest": "1.72.1",
   "releases": [
+    {
+      "version": "1.72.1",
+      "date": "2026-12-23",
+      "type": "patch",
+      "title": "Ingen \"list\" i konsollen",
+      "changes": [
+        "Rettet: konsollen viste \"list\" hver gang Player List hentede online spillere.",
+        "Skriver du selv list i konsollen, vises svaret stadig."
+      ]
+    },
     {
       "version": "1.72.0",
       "date": "2026-12-23",
