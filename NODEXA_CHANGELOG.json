@@ -1,6 +1,19 @@
 {
-  "latest": "1.72.1",
+  "latest": "1.73.0",
   "releases": [
+    {
+      "version": "1.73.0",
+      "date": "2026-12-23",
+      "type": "minor",
+      "title": "Nye spillerværktøjer",
+      "changes": [
+        "Spillerværktøjer er lavet om til én spillerliste: spillere online, spillere der har været på serveren, og alle på whitelist, OP- og banlisten.",
+        "Hver spiller har knapper til whitelist, OP, smid ud og ban, og ban og kick kan få en grund.",
+        "Søg efter en spiller, eller skriv et nyt navn for at tilføje det til whitelisten eller banne det.",
+        "Filtrér på Online, Whitelist, Operatører og Bans, med antal.",
+        "Whitelisten slås til og fra med en kontakt."
+      ]
+    },
     {
       "version": "1.72.1",
       "date": "2026-12-23",
