@@ -7,6 +7,7 @@ import {
     faMemory,
     faMicrochip,
     faWifi,
+    faNetworkWired,
 } from '@fortawesome/free-solid-svg-icons';
 import { bytesToString, ip, mbToBytes } from '@/lib/formatters';
 import { ServerContext } from '@/state/server';
@@ -84,6 +85,12 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
         return !match ? 'n/a' : `${match.alias || ip(match.ip)}:${match.port}`;
     });
 
+    // For BungeeCord/Velocity and other servers on the same node. Null when the
+    // admin has hidden internal IPs.
+    const internal = ServerContext.useStoreState(
+        (state) => state.server.data!.allocations.find((allocation) => allocation.isDefault)?.internalAddress || null
+    );
+
     useEffect(() => {
         if (!connected || !instance) {
             return;
@@ -128,6 +135,11 @@ const ServerDetailsBlock = ({ className }: { className?: string }) => {
             <StatBlock icon={faWifi} title={'Adresse'} copyOnClick={allocation}>
                 {allocation}
             </StatBlock>
+            {internal && (
+                <StatBlock icon={faNetworkWired} title={'Intern adresse'} copyOnClick={internal}>
+                    {internal}
+                </StatBlock>
+            )}
             <StatBlock
                 icon={faClock}
                 title={'Oppetid'}
