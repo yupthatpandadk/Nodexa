@@ -55,11 +55,30 @@ class LoginController extends AbstractLoginController
      * @throws \Pterodactyl\Exceptions\DisplayException
      * @throws \Illuminate\Validation\ValidationException
      */
+    /** Failed logins on one account (from any IP) before it is locked for a while. */
+    public const ACCOUNT_MAX_FAILURES = 10;
+    public const ACCOUNT_LOCK_SECONDS = 900;
+    private const DUMMY_HASH = '$2y$10$usesomesillystringfore7hnbRJHxXVLeakoG8K30oukPsA.ztMG';
+
+    public static function accountLockKey(string $user): string
+    {
+        return 'login-account:' . sha1(mb_strtolower(trim($user)));
+    }
+
     public function login(Request $request): JsonResponse
     {
         if ($this->hasTooManyLoginAttempts($request)) {
             $this->fireLockoutEvent($request);
             $this->sendLockoutResponse($request);
+        }
+
+        // Per account, from any IP: stops password guessing spread over many addresses.
+        $accountKey = self::accountLockKey((string) $request->input('user'));
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($accountKey, self::ACCOUNT_MAX_FAILURES)) {
+            throw new \Pterodactyl\Exceptions\DisplayException(sprintf(
+                'For mange forkerte forsøg på denne konto. Prøv igen om %d minutter, eller nulstil din adgangskode.',
+                (int) ceil(\Illuminate\Support\Facades\RateLimiter::availableIn($accountKey) / 60)
+            ));
         }
 
         try {
@@ -68,6 +87,9 @@ class LoginController extends AbstractLoginController
             /** @var User $user */
             $user = User::query()->where($this->getField($username), $username)->firstOrFail();
         } catch (ModelNotFoundException) {
+            // Same work as a real check, so the response time doesn't reveal which accounts exist.
+            password_verify((string) $request->input('password'), self::DUMMY_HASH);
+            \Illuminate\Support\Facades\RateLimiter::hit($accountKey, self::ACCOUNT_LOCK_SECONDS);
             $this->sendFailedLoginResponse($request);
         }
 
@@ -76,8 +98,10 @@ class LoginController extends AbstractLoginController
         // a flaw in which you can discover if an account exists simply by seeing if you
         // can proceed to the next step in the login process.
         if (!password_verify($request->input('password'), $user->password)) {
+            \Illuminate\Support\Facades\RateLimiter::hit($accountKey, self::ACCOUNT_LOCK_SECONDS);
             $this->sendFailedLoginResponse($request, $user);
         }
+        \Illuminate\Support\Facades\RateLimiter::clear($accountKey);
 
         if (!$user->use_totp) {
             return $this->sendLoginResponse($user, $request);

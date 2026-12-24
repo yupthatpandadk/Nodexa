@@ -18,7 +18,14 @@ class SetSecurityHeaders
         'X-Frame-Options' => 'DENY',
         'X-Content-Type-Options' => 'nosniff',
         'X-XSS-Protection' => '1; mode=block',
-        'Referrer-Policy' => 'no-referrer-when-downgrade',
+        // Send only the origin to other sites, never full panel URLs (they can hold IDs and tokens).
+        'Referrer-Policy' => 'strict-origin-when-cross-origin',
+        'Permissions-Policy' => 'camera=(), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()',
+        'Cross-Origin-Opener-Policy' => 'same-origin-allow-popups',
+        'X-Permitted-Cross-Domain-Policies' => 'none',
+        // A baseline policy that blocks clickjacking, <base> hijacking and plugins
+        // without restricting scripts (reCAPTCHA, Stripe and themes load their own).
+        'Content-Security-Policy' => "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
     ];
 
     /**
@@ -38,6 +45,15 @@ class SetSecurityHeaders
         if ($this->isFramablePreview($request)) {
             $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
             $response->headers->set('Content-Security-Policy', "frame-ancestors 'self'");
+        }
+
+        // Browsers only use HSTS over HTTPS. No includeSubDomains: customer subdomains
+        // (play., mc., BlueMap and the like) can point at plain-HTTP game servers.
+        if ($request->isSecure() && !$response->headers->has('Strict-Transport-Security')) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
+            if (!$response->headers->has('Content-Security-Policy')) {
+                $response->headers->set('Content-Security-Policy', static::$headers['Content-Security-Policy'] . '; upgrade-insecure-requests');
+            }
         }
 
         foreach (static::$headers as $key => $value) {
