@@ -48,14 +48,22 @@ class AuthController extends Controller
             return $this->error('For mange forsøg. Prøv igen om ' . RateLimiter::availableIn($limiter) . ' sekunder.', 429);
         }
 
+        // Shared with the website login: one lock per account, from any IP.
+        $accountKey = \Pterodactyl\Http\Controllers\Auth\LoginController::accountLockKey($data['login']);
+        if (RateLimiter::tooManyAttempts($accountKey, \Pterodactyl\Http\Controllers\Auth\LoginController::ACCOUNT_MAX_FAILURES)) {
+            return $this->error('For mange forkerte forsøg på denne konto. Prøv igen om ' . (int) ceil(RateLimiter::availableIn($accountKey) / 60) . ' minutter.', 429);
+        }
+
         $field = str_contains($data['login'], '@') ? 'email' : 'username';
         $user = User::query()->where($field, $data['login'])->first();
         if (!$user || !Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($limiter, 60);
+            RateLimiter::hit($accountKey, \Pterodactyl\Http\Controllers\Auth\LoginController::ACCOUNT_LOCK_SECONDS);
 
             return $this->error('Forkert e-mail, brugernavn eller adgangskode.', 422);
         }
         RateLimiter::clear($limiter);
+        RateLimiter::clear($accountKey);
 
         if ($user->use_totp) {
             $ticket = Str::random(64);

@@ -1,6 +1,19 @@
 {
-  "latest": "1.75.1",
+  "latest": "1.75.2",
   "releases": [
+    {
+      "version": "1.75.2",
+      "date": "2026-12-24",
+      "type": "patch",
+      "title": "Sikkerhed",
+      "changes": [
+        "En konto låses i 15 minutter efter 10 forkerte adgangskoder, også når forsøgene kommer fra mange forskellige IP'er. Gælder både hjemmesiden og appen.",
+        "Login svarer lige hurtigt, uanset om kontoen findes, så man ikke kan gætte brugernavne.",
+        "Nye sikkerheds-headers: HSTS (HTTPS), en grundlæggende Content-Security-Policy mod clickjacking, Permissions-Policy og en strammere Referrer-Policy.",
+        "Nulstilling af adgangskode har nu en grænse på 10 forsøg i minuttet.",
+        "Ny side i admin-dokumentationen: Sikkerhed."
+      ]
+    },
     {
       "version": "1.75.1",
       "date": "2026-12-23",

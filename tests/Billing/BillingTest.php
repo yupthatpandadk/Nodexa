@@ -1747,4 +1747,46 @@ class BillingTest extends TestCase
         $this->assertSame('172.18.0.1:2345', $net::addressFor($a, 1));
         $this->assertCount(0, $net::publicAllocations(1));
     }
+
+    public function test_security_headers(): void
+    {
+        $middleware = new \Pterodactyl\Http\Middleware\SetSecurityHeaders();
+        $plain = $middleware->handle(\Illuminate\Http\Request::create('http://panel.test/'), fn () => new \Illuminate\Http\Response('ok'));
+        $this->assertSame("frame-ancestors 'none'; base-uri 'self'; object-src 'none'", $plain->headers->get('Content-Security-Policy'));
+        $this->assertSame('strict-origin-when-cross-origin', $plain->headers->get('Referrer-Policy'));
+        $this->assertNotNull($plain->headers->get('Permissions-Policy'));
+        $this->assertNull($plain->headers->get('Strict-Transport-Security'), 'No HSTS over plain HTTP');
+
+        $secure = $middleware->handle(\Illuminate\Http\Request::create('https://panel.test/'), fn () => new \Illuminate\Http\Response('ok'));
+        $this->assertSame('max-age=31536000', $secure->headers->get('Strict-Transport-Security'));
+        $this->assertStringEndsWith('upgrade-insecure-requests', $secure->headers->get('Content-Security-Policy'));
+
+        // A response with its own policy (mail bodies in an iframe) keeps it.
+        $own = $middleware->handle(\Illuminate\Http\Request::create('https://panel.test/'), fn () => new \Illuminate\Http\Response('ok', 200, ['Content-Security-Policy' => "frame-ancestors 'self'"]));
+        $this->assertSame("frame-ancestors 'self'", $own->headers->get('Content-Security-Policy'));
+    }
+
+    public function test_login_locks_an_account_after_many_failures_from_any_ip(): void
+    {
+        $email = DB::table('users')->where('id', $this->userId)->value('email');
+        DB::table('users')->where('id', $this->userId)->update(['password' => password_hash('Rigtig123!', PASSWORD_BCRYPT)]);
+        $attempt = function (string $password, string $ip) use ($email) {
+            $request = \Illuminate\Http\Request::create('/auth/login', 'POST', ['user' => $email, 'password' => $password], [], [], ['REMOTE_ADDR' => $ip]);
+            $request->setLaravelSession($this->app['session.store']);
+            $request->setRouteResolver(fn () => (new \Illuminate\Routing\Route('POST', 'auth/login', []))->name('auth.login'));
+            try {
+                app(\Pterodactyl\Http\Controllers\Auth\LoginController::class)->login($request);
+
+                return 'ok';
+            } catch (\Pterodactyl\Exceptions\DisplayException $e) {
+                return $e->getMessage();
+            }
+        };
+        for ($i = 0; $i < 10; $i++) {
+            $attempt('forkert', '10.0.' . $i . '.1'); // a new IP every time
+        }
+        $this->assertStringContainsString('For mange forkerte forsøg på denne konto', $attempt('Rigtig123!', '10.9.9.9'));
+        \Illuminate\Support\Facades\RateLimiter::clear(\Pterodactyl\Http\Controllers\Auth\LoginController::accountLockKey($email));
+        $this->assertSame('ok', $attempt('Rigtig123!', '10.9.9.9'));
+    }
 }
