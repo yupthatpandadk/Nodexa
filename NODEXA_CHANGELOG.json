@@ -1,6 +1,17 @@
 {
-  "latest": "1.75.2",
+  "latest": "1.75.3",
   "releases": [
+    {
+      "version": "1.75.3",
+      "date": "2026-12-28",
+      "type": "patch",
+      "title": "Sikkerhedsopdatering af biblioteker",
+      "changes": [
+        "phpseclib 3.0.60 (SFTP og SSH-nøgler), league/commonmark 2.12.0 og Carbon 3.17.0 lukker alle kendte sikkerhedshuller i PHP-delen.",
+        "Frontend-biblioteker opdateret (bl.a. i18next 26, codemirror, lodash-es, deepmerge-ts 8). Koden, der sendes til browseren, har ingen kendte sikkerhedshuller.",
+        "Sikkerhedstjekket på GitHub blokerer nu kun for problemer i den kode, der kører på siden. Værktøjer, der kun bruges til at bygge panelet, rapporteres for sig."
+      ]
+    },
     {
       "version": "1.75.2",
       "date": "2026-12-24",

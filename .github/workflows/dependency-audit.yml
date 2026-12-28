@@ -25,8 +25,20 @@ jobs:
       - run: composer audit --locked
   yarn:
     runs-on: ubuntu-latest
-    # The frontend build toolchain (webpack 4 era) has many known advisories that need
-    # major upgrades. Report them without blocking until that migration is done.
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm install --global yarn@1.22.22
+      # Code that ships to browsers must be clean.
+      - run: yarn audit --groups dependencies --level low
+  yarn-dev:
+    runs-on: ubuntu-latest
+    # Build and test tools (webpack-dev-server, twin.macro, jest-dom) never reach the
+    # live site. Their remaining advisories need major upgrades; report without blocking.
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
@@ -36,4 +48,4 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --global yarn@1.22.22
-      - run: yarn audit --level low
+      - run: yarn audit --groups devDependencies --level low
