@@ -65,5 +65,5 @@
         <footer class="nxai-popup-footer"><span>AI kan tage fejl.</span><a href="{{ route('store.client.tickets.create', [], false) }}">Kontakt support</a></footer>
     </section>
 </div>
-<script src="{{ asset('js/nodexa-ai.js') }}?v=6" defer></script>
+<script src="{{ asset('js/nodexa-ai.js') }}?v=7" defer></script>
 @endif

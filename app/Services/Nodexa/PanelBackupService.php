@@ -100,7 +100,7 @@ final class PanelBackupService
         $out = [];
         foreach (glob($this->directory() . '/nodexa-db-*.gz') ?: [] as $file) {
             $name = basename($file);
-            if (!preg_match(self::NAME, $name, $m)) {
+            if (is_link($file) || !is_file($file) || !preg_match(self::NAME, $name, $m)) {
                 continue;
             }
             $out[] = [
@@ -123,7 +123,7 @@ final class PanelBackupService
         }
         $path = $this->directory() . '/' . $name;
 
-        return is_file($path) ? $path : null;
+        return !is_link($path) && is_file($path) ? $path : null;
     }
 
     public function delete(string $name): bool
@@ -148,14 +148,47 @@ final class PanelBackupService
         $name = sprintf('nodexa-db-%s-%s.%s.gz', now()->format('Ymd-His'), $reason, $ext);
         $path = $this->directory() . '/' . $name;
 
-        if (in_array($driver, ['mysql', 'mariadb'], true)) {
-            $this->dumpMysql($config, $path);
-        } elseif ($driver === 'sqlite') {
-            $this->gzipFile((string) $config['database'], $path);
-        } else {
-            throw new RuntimeException('Databasetypen "' . $driver . '" understøttes ikke.');
+        // Write privately and publish only a complete, validated archive.
+        $temp = tempnam($this->directory(), '.nodexa-backup-');
+        if ($temp === false || dirname($temp) !== $this->directory()) {
+            if (is_string($temp)) {
+                @unlink($temp);
+            }
+            throw new RuntimeException('Kunne ikke oprette midlertidig backupfil.');
         }
-        @chmod($path, 0600);
+        try {
+            if (!chmod($temp, 0600)) {
+                throw new RuntimeException('Kunne ikke beskytte backupfilen.');
+            }
+            if (in_array($driver, ['mysql', 'mariadb'], true)) {
+                $this->dumpMysql($config, $temp);
+            } elseif ($driver === 'sqlite') {
+                $snapshot = tempnam($this->directory(), '.nodexa-sqlite-');
+                if ($snapshot === false || dirname($snapshot) !== $this->directory()) {
+                    if (is_string($snapshot)) {
+                        @unlink($snapshot);
+                    }
+                    throw new RuntimeException('Kunne ikke oprette SQLite-snapshot.');
+                }
+                try {
+                    // VACUUM INTO includes committed WAL data, unlike copying the live DB file.
+                    $pdo = DB::connection($connection)->getPdo();
+                    $pdo->exec('VACUUM INTO ' . $pdo->quote($snapshot));
+                    $this->gzipFile($snapshot, $temp);
+                } finally {
+                    @unlink($snapshot);
+                }
+            } else {
+                throw new RuntimeException('Databasetypen "' . $driver . '" understøttes ikke.');
+            }
+            $verify = new Process(['gzip', '-t', '--', $temp], null, null, null, 1800);
+            $verify->mustRun();
+            if (filesize($temp) <= 0 || !link($temp, $path)) {
+                throw new RuntimeException('Kunne ikke publicere backup; prøv igen.');
+            }
+        } finally {
+            @unlink($temp);
+        }
 
         $settings = $this->settings();
         $offsite = null;
@@ -315,10 +348,23 @@ final class PanelBackupService
         }
         $in = fopen($source, 'rb');
         $out = gzopen($target, 'wb6');
-        while (!feof($in)) {
-            gzwrite($out, (string) fread($in, 1 << 20));
+        try {
+            if (!$in || !$out) {
+                throw new RuntimeException('Kunne ikke åbne backupfilen.');
+            }
+            while (!feof($in)) {
+                $chunk = fread($in, 1 << 20);
+                if ($chunk === false || gzwrite($out, $chunk) !== strlen($chunk)) {
+                    throw new RuntimeException('Backupfilen kunne ikke skrives.');
+                }
+            }
+        } finally {
+            if (is_resource($in)) {
+                fclose($in);
+            }
+            if (is_resource($out)) {
+                gzclose($out);
+            }
         }
-        fclose($in);
-        gzclose($out);
     }
 }

@@ -14,12 +14,14 @@ class RedirectLegacyPanelDomain
         $canonicalHost = strtolower((string) parse_url($canonicalUrl, PHP_URL_HOST));
         $requestHost = strtolower($request->getHost());
 
-        // Once Nodexa uses nordicnode.org as its canonical URL, keep the old
-        // panel.nordicnode.org hostname only as a compatibility alias. Browser
-        // navigation is redirected to the same path on the primary domain.
+        // Only explicitly configured legacy hosts may redirect to APP_URL.
+        $aliases = array_map('strtolower', (array) config('nodexa.legacy_panel_hosts', []));
+        if ($canonicalHost === 'nordicnode.org') {
+            $aliases[] = 'panel.nordicnode.org';
+        }
         if (
-            $canonicalHost === 'nordicnode.org'
-            && $requestHost === 'panel.nordicnode.org'
+            $canonicalHost !== '' && $requestHost !== $canonicalHost
+            && in_array($requestHost, $aliases, true)
             && in_array($request->getMethod(), ['GET', 'HEAD'], true)
         ) {
             return redirect()->away($canonicalUrl . $request->getRequestUri(), 301);

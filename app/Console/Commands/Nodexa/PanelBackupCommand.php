@@ -12,7 +12,7 @@ use Pterodactyl\Services\Nodexa\PanelBackupService;
  */
 class PanelBackupCommand extends Command
 {
-    protected $signature = 'nodexa:panel-backup {--nightly : Run only when the nightly backup is due} {--reason=manual : manual, nightly or update}';
+    protected $signature = 'nodexa:panel-backup {--nightly : Run only when the nightly backup is due} {--reason=manual : manual, nightly or update} {--name-only : Print only the completed backup filename}';
 
     protected $description = 'Back up the panel database to storage/app/panel-backups (and offsite when set up).';
 
@@ -32,6 +32,11 @@ class PanelBackupCommand extends Command
             return self::FAILURE;
         }
 
+        if ($this->option('name-only')) {
+            $this->line($result['name']);
+
+            return self::SUCCESS;
+        }
         $this->info(sprintf('Backup %s (%s KB)', $result['name'], number_format($result['size'] / 1024, 0, ',', '.')));
         if ($result['offsite'] !== null) {
             $result['offsite'] === 'ok' ? $this->info('Uploaded offsite.') : $this->warn('Offsite upload failed: ' . $result['offsite']);

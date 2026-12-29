@@ -163,10 +163,10 @@ export default () => {
                 </div>
                 <RightNavigation className={'flex h-full items-center justify-end flex-nowrap gap-0.5 sm:gap-1'}>
                     <SearchContainer />
-                    <Tooltip placement={'bottom'} content={'Dashboard'}>
-                        <NavLink to={'/'} exact>
+                    <Tooltip placement={'bottom'} content={'Nodexa Workspace'}>
+                        <a href={'/client/platform'} aria-label={'Nodexa Workspace'}>
                             <FontAwesomeIcon icon={faLayerGroup} />
-                        </NavLink>
+                        </a>
                     </Tooltip>
                     {rootAdmin && (
                         <Tooltip placement={'bottom'} content={'Admin'}>

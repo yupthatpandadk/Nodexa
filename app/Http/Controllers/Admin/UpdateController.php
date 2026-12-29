@@ -24,7 +24,7 @@ class UpdateController extends Controller
         }
         $error = $latest === null ? 'Kunne ikke bekræfte versionen fra GitHub. Kontrollér forbindelsen og læse-tokenen i /etc/nodexa/github-token, hvis repositoryet er privat.' : null;
 
-        $log = storage_path('logs/nodexa-update.log');
+        $log = is_readable('/var/log/nodexa-update.log') ? '/var/log/nodexa-update.log' : storage_path('logs/nodexa-update.log');
         $lock = storage_path('app/nodexa-update.lock');
         $pidFile = storage_path('app/nodexa-update.pid');
         $running = $this->isUpdaterRunning($lock, $pidFile);

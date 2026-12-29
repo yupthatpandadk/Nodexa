@@ -899,6 +899,16 @@ class BillingTest extends TestCase
         $this->assertNotNull($path);
         $this->assertSame('SQLite format 3', substr((string) gzdecode((string) file_get_contents($path)), 0, 15));
         $this->assertSame($result['name'], $backups->last()['name']);
+        // Verify a real restore into a separate database, not just gzip headers.
+        $restored = tempnam(sys_get_temp_dir(), 'nodexa-restore-');
+        try {
+            file_put_contents($restored, gzdecode(file_get_contents($path)));
+            $pdo = new \PDO('sqlite:' . $restored);
+            $this->assertSame((int) DB::table('users')->count(), (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn());
+            unset($pdo);
+        } finally {
+            unlink($restored);
+        }
 
         // Only real backup names resolve, so nothing else can be downloaded.
         $this->assertNull($backups->path('../../.env'));
@@ -925,6 +935,24 @@ class BillingTest extends TestCase
         $this->assertTrue($backups->delete('nodexa-db-20270414-030700-nightly.sql.gz'));
         $this->assertFalse($backups->delete('../NODEXA_VERSION'));
         array_map('unlink', glob($backups->directory() . '/*') ?: []);
+    }
+
+    public function test_platform_routes_use_existing_session_and_authorization_boundaries(): void
+    {
+        $routes = app('router')->getRoutes();
+        $customer = $routes->getByName('store.client.platform');
+        $admin = $routes->getByName('admin.platform');
+        $enrollment = $routes->getByName('nodexa.nodes.enroll');
+        $this->assertNotNull($customer);
+        $this->assertNotNull($admin);
+        $this->assertNotNull($enrollment);
+        $this->assertContains('auth', $customer->gatherMiddleware());
+        $this->assertContains(\Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class, $customer->gatherMiddleware());
+        $this->assertContains(\Pterodactyl\Http\Middleware\AdminAuthenticate::class, $admin->gatherMiddleware());
+        $this->assertContains(\Pterodactyl\Http\Middleware\AdminPermission::class, $admin->gatherMiddleware());
+        $this->assertContains(\Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class, $routes->getByName('store.client.invoices.pay.wallet')->gatherMiddleware());
+        $this->assertNotContains('api', $enrollment->gatherMiddleware(), 'Enrollment uses a one-time credential, not Sanctum');
+        $this->assertContains('POST', $enrollment->methods());
     }
 
     public function test_admins_can_be_required_to_use_2fa(): void

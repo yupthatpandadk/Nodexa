@@ -3,29 +3,41 @@ set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_DIR="$ROOT/storage/app"
-LOG="$ROOT/storage/logs/nodexa-update.log"
+LOG="/var/log/nodexa-update.log"
 PROGRESS="$STATE_DIR/nodexa-update-progress.json"
 PUBLIC_PROGRESS="$ROOT/public/nodexa-update-status.json"
 ATTEMPT_ID=""
 LOCK="$STATE_DIR/nodexa-update.lock"
 PIDFILE="$STATE_DIR/nodexa-update.pid"
-BACKUP="$STATE_DIR/nodexa-update-backup-$(date +%Y%m%d-%H%M%S)"
+BACKUP=""
+BACKUP_ROOT="/var/lib/nodexa-panel-recovery"
+CURRENT=""
+SOURCE_CHANGED=0
+MIGRATIONS_STARTED=0
+MAINTENANCE_ENABLED=0
+WAS_DOWN=0
 REMOTE="https://github.com/yupthatpandadk/Nodexa.git"
 
-mkdir -p "$STATE_DIR" "$(dirname "$LOG")"
-touch "$LOG"
-
-# Systemd starts the updater without a shell redirection. Capture the actual
-# privileged process output in the file displayed by Admin → Update Center,
-# rather than leaving stale errors from an older www-data attempt.
-# www-data only needs group read access to display it.
-if [ "$(id -u)" -eq 0 ]; then
-    chown root:www-data "$LOG"
-    chmod 0640 "$LOG"
-fi
+# Privileged log lives outside web-writable storage. Never follow a log symlink.
+[[ "$(id -u)" -eq 0 ]] || { echo "Use the privileged Nodexa updater." >&2; exit 1; }
+[[ ! -L "$LOG" ]] || { echo "Unsafe updater log path." >&2; exit 1; }
+if [ ! -e "$LOG" ]; then install -o root -g www-data -m 0640 /dev/null "$LOG"; fi
+[[ -f "$LOG" && "$(stat -c %u "$LOG")" == 0 ]] || { echo "Updater log must be owned by root." >&2; exit 1; }
+chgrp www-data "$LOG"
+chmod 0640 "$LOG"
+mkdir -p "$STATE_DIR"
 exec >> "$LOG" 2>&1
 printf '\n========== Nodexa update %s | user=%s | uid=%s | pid=%s ==========\n' \
     "$(date -Is)" "$(id -un)" "$(id -u)" "$"
+
+# Serialize SSH and systemd invocations. Never let a second invocation clear
+# progress files belonging to a running update. This lock is root-owned.
+if [ "$(id -u)" -ne 0 ]; then
+    echo "ERROR: use the privileged nodexa-update.service or root SSH updater."
+    exit 1
+fi
+exec 9>/run/nodexa-update.flock
+flock -n 9 || { echo "ERROR: another Nodexa updater is running."; exit 1; }
 
 json_escape() {
     php -r 'echo json_encode($argv[1], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);' "$1"
@@ -115,13 +127,47 @@ fail() {
     else
         progress "$LAST_PERCENT" "Fejl under trinnet: $LAST_STEP Se aktivitetsloggen." failed
     fi
-    php artisan up >/dev/null 2>&1 || true
+    if [ "$MAINTENANCE_ENABLED" -eq 1 ]; then
+        if [ "$MIGRATIONS_STARTED" -eq 1 ]; then
+            # A migration may already have modified data. Never reset schema or
+            # bring incompatible code online blindly. Require operator recovery.
+            php artisan down --retry=15 >/dev/null 2>&1 || log "WARNING: could not enforce maintenance; restrict web access before recovery."
+            log "RECOVERY REQUIRED: migrations may have modified the database. Verify maintenance mode. Snapshot: $BACKUP"
+        elif [ "$SOURCE_CHANGED" -eq 1 ]; then
+            log "Rolling back code and frontend to $CURRENT (no migration started)."
+            if rollback_code; then
+                log "Previous code, dependencies and frontend restored."
+                if [ "$WAS_DOWN" -eq 0 ]; then
+                    php artisan up || log "WARNING: panel remains in maintenance; run artisan up after verification."
+                fi
+                progress "$LAST_PERCENT" "Opdateringen fejlede; tidligere kode er gendannet." failed
+            else
+                log "RECOVERY REQUIRED: code rollback failed. Panel remains in maintenance. Snapshot: $BACKUP"
+            fi
+        elif [ "$WAS_DOWN" -eq 0 ]; then
+            php artisan up || log "WARNING: panel remains in maintenance; run artisan up after verification."
+        fi
+    fi
+}
+
+rollback_code() {
+    [ -n "$CURRENT" ] && [ -n "$BACKUP" ] && [ -s "$BACKUP/assets/manifest.json" ] || return 1
+    git reset --hard "$CURRENT" || return 1
+    composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist || return 1
+    rm -rf -- public/assets || return 1
+    cp -a -- "$BACKUP/assets" public/assets || return 1
+    chown -R www-data:www-data storage bootstrap/cache public/assets || return 1
+    php artisan optimize:clear || return 1
+    [ -s public/assets/manifest.json ]
 }
 
 cleanup() {
     local code=$?
+    trap - EXIT
+    set +e
     if [ "$code" -ne 0 ]; then fail "${BASH_LINENO[0]:-?}" "$code"; fi
     rm -f "$LOCK" "$PIDFILE"
+    exit "$code"
 }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
@@ -169,11 +215,18 @@ if ! github_git ls-remote --exit-code "$REMOTE" refs/heads/main >/dev/null; then
     exit 1
 fi
 
-progress 12 "Creating rollback backup…"
-mkdir -p "$BACKUP"
-cp -a .env "$BACKUP/.env" 2>/dev/null || true
+progress 12 "Creating private rollback backup…"
+# Refuse to silently destroy tracked local customizations.
+git diff --quiet && git diff --cached --quiet || { log "ERROR: tracked local changes detected. Commit or save them before updating."; exit 1; }
+[[ ! -L "$BACKUP_ROOT" ]] || { log "ERROR: unsafe backup directory."; exit 1; }
+install -d -o root -g root -m 0700 "$BACKUP_ROOT"
+BACKUP="$(mktemp -d "$BACKUP_ROOT/attempt-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+chmod 0700 "$BACKUP"
+[ -f .env ] && [ ! -L .env ] || { log "ERROR: .env is missing or is a symlink."; exit 1; }
+install -m 0600 -- .env "$BACKUP/.env"
 git rev-parse HEAD > "$BACKUP/previous-commit"
-cp -a public/assets "$BACKUP/assets" 2>/dev/null || true
+if [ -d public/assets ]; then cp -a -- public/assets "$BACKUP/assets"; fi
+log "Private rollback snapshot: $BACKUP"
 
 progress 18 "Downloading Nodexa update…"
 github_git fetch --prune "$REMOTE" main
@@ -233,9 +286,23 @@ if [ -e vendor/composer/installed.php ] && [ ! -w vendor/composer/installed.php 
 fi
 
 progress 25 "Enabling maintenance mode…"
-php artisan down --retry=15 || true
+if [ -f storage/framework/down ]; then WAS_DOWN=1; fi
+php artisan down --retry=15
+MAINTENANCE_ENABLED=1
+
+# Backup using the previous release before changing application code or schema.
+# Run the panel backup as the web user; read the resulting archive through that
+# user's permissions into the root-only recovery directory.
+progress 28 "Backing up the panel database…"
+BACKUP_NAME="$(runuser -u www-data -- php artisan nodexa:panel-backup --reason=update --name-only --no-ansi)"
+[[ "$BACKUP_NAME" =~ ^nodexa-db-[0-9]{8}-[0-9]{6}-update\.(sql|sqlite)\.gz$ ]] || { log "ERROR: database backup did not return a valid filename."; exit 1; }
+runuser -u www-data -- cat -- "$STATE_DIR/panel-backups/$BACKUP_NAME" > "$BACKUP/$BACKUP_NAME"
+chmod 0600 "$BACKUP/$BACKUP_NAME"
+gzip -t -- "$BACKUP/$BACKUP_NAME"
+[ -s "$BACKUP/$BACKUP_NAME" ] || { log "ERROR: database backup is empty."; exit 1; }
 
 progress 32 "Installing update files…"
+SOURCE_CHANGED=1
 git reset --hard "$TARGET"
 
 progress 43 "Installing PHP dependencies…"
@@ -265,10 +332,8 @@ progress 68 "Building Nodexa interface…"
 if command -v yarn >/dev/null 2>&1; then yarn build:production; else npm run build:production; fi
 [ -s public/assets/manifest.json ] || { log "ERROR: frontend build did not create public/assets/manifest.json."; exit 1; }
 
-progress 78 "Backing up the panel database…"
-php artisan nodexa:panel-backup --reason=update || log "WARNING: the panel database backup failed. Continuing the update."
-
 progress 79 "Running database migrations…"
+MIGRATIONS_STARTED=1
 php artisan migrate --force
 
 # The web Update Center normally runs as www-data and cannot safely edit the
@@ -296,8 +361,12 @@ progress 93 "Finalizing permissions…"
 chown -R www-data:www-data storage bootstrap/cache public/assets 2>/dev/null || true
 chmod -R ug+rwX storage bootstrap/cache 2>/dev/null || true
 
-progress 97 "Bringing Nodexa online…"
-php artisan up
+progress 97 "Finalizing maintenance state…"
+if [ "$WAS_DOWN" -eq 0 ]; then
+    php artisan up
+else
+    log "Panel was already in maintenance before this update; verify and run php artisan up when ready."
+fi
 
 # PHP-FPM can retain the previous controller in OPcache. Reload only known
 # active service versions, never arbitrary shell commands from the web.

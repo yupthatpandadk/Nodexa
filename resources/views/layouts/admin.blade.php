@@ -70,7 +70,7 @@
                                 </a>
                             </li>
                             <li>
-                                <li><a href="{{ route('index') }}" data-toggle="tooltip" data-placement="bottom" title="Exit Admin Control"><i class="fa fa-server"></i></a></li>
+                                <a href="{{ route('store.client.platform') }}" data-toggle="tooltip" data-placement="bottom" title="Nodexa Workspace" aria-label="Nodexa Workspace"><i class="fa fa-th-large"></i></a>
                             </li>
                             <li>
                                 <li><a href="{{ route('auth.logout') }}" id="logoutButton" data-toggle="tooltip" data-placement="bottom" title="Logout"><i class="fa fa-sign-out"></i></a></li>

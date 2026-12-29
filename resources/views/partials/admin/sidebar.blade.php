@@ -9,10 +9,11 @@
     $groups = [
         'start' => ['', [
             ['Overblik', 'home', route('admin.index'), '=admin.index', true],
+            ['Nodexa Workspace', 'th-large', route('admin.platform'), '=admin.platform', true],
             ['Dokumentation', 'book', route('admin.docs'), 'admin.docs', true],
         ]],
         'customers' => ['Kunder & support', [
-            ['Brugere', 'users', route('admin.users'), 'admin.users', true],
+            ['Brugere', 'users', route('admin.users'), 'admin.users', $can('users.view')],
             ['Support Tickets', 'life-ring', route('admin.tickets'), 'admin.tickets', $can('tickets.view')],
             ['Vidensbase', 'book', route('admin.knowledgebase'), 'admin.knowledgebase', $can('knowledgebase.view')],
             ['Meddelelser', 'bullhorn', route('admin.announcements'), 'admin.announcements', $can('announcements.view')],
@@ -32,14 +33,14 @@
             ['Flax VPS Reseller', 'cloud', route('admin.flax-reseller'), 'admin.flax', $can('flax_reseller.view')],
         ]],
         'infra' => ['Servere & drift', [
-            ['Servere', 'server', route('admin.servers'), 'admin.servers', true],
+            ['Servere', 'server', route('admin.servers'), 'admin.servers', $can('servers.view')],
             ['Operations Center', 'heartbeat', route('admin.operations'), 'admin.operations', $can('operations.view')],
-            ['Nodes', 'sitemap', route('admin.nodes'), 'admin.nodes', true],
+            ['Nodes', 'sitemap', route('admin.nodes'), 'admin.nodes', $can('nodes.view')],
             ['Interne IP\'er', 'random', route('admin.network'), 'admin.network', $u->root_admin || $can('nodes.view')],
-            ['Locations', 'map-marker', route('admin.locations'), 'admin.locations', true],
-            ['Databaser', 'database', route('admin.databases'), 'admin.databases', true],
-            ['Nests', 'th-large', route('admin.nests'), 'admin.nests', true],
-            ['Mounts', 'magic', route('admin.mounts'), 'admin.mounts', true],
+            ['Locations', 'map-marker', route('admin.locations'), 'admin.locations', $can('locations.view')],
+            ['Databaser', 'database', route('admin.databases'), 'admin.databases', $can('databases.view')],
+            ['Nests', 'th-large', route('admin.nests'), 'admin.nests', $can('nests.view')],
+            ['Mounts', 'magic', route('admin.mounts'), 'admin.mounts', $can('mounts.view')],
             ['Proxmox VE', 'cubes', route('admin.proxmox'), 'admin.proxmox', $u->root_admin],
             ['Addon Manager', 'puzzle-piece', route('admin.addons'), 'admin.addons', $can('addons.view')],
         ]],

@@ -29,13 +29,15 @@
                         </div>
                         <div class="nx-ember-drawer-grid">
                             <a href="{{ route('store.client') }}">Kundeområde</a>
+                            <a href="{{ route('store.client.platform') }}">Nodexa Workspace</a>
+                            @if(auth()->user()->hasAdminAccess())<a href="{{ route('admin.platform') }}">Administration</a>@endif
                             <a href="{{ route('store.client.servers') }}">Mine servere</a>
                             <a href="{{ route('store.orders') }}">Ordrer</a>
                             <a href="{{ route('store.client.billing') }}">Fakturaer</a>
                             <a href="/cart">Kurv @if($nodexaCartCount > 0)<b>{{ $nodexaCartCount }}</b>@endif</a>
                             <a href="{{ route('store.client.tickets') }}">Tickets</a>
                         </div>
-                        <a class="nx-ember-drawer-primary" href="{{ rtrim(config('app.url'), '/') }}/panel">Åbn serverpanel ↗</a>
+                        <a class="nx-ember-drawer-primary" href="{{ route('store.client.platform') }}">Åbn Workspace ↗</a>
                         <form method="POST" action="{{ route('auth.logout') }}">@csrf<button type="submit" class="nx-ember-drawer-logout">Log ud</button></form>
                     @else
                         <div class="nx-ember-drawer-grid">
