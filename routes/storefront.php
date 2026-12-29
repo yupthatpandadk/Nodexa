@@ -25,11 +25,15 @@ Route::get('/csrf/refresh', function () {
     // Older Nodexa installs may still have a host-only session cookie on a
     // subdomain. Once the shared .nordicnode.org cookie is active, expire the
     // old host-only cookie so the browser cannot send two competing sessions.
-    $sessionDomain = ltrim((string) config('session.domain'), '.');
+    $sessionDomain = strtolower(ltrim((string) config('session.domain'), '.'));
     $host = strtolower(request()->getHost());
 
-    if ($sessionDomain === 'nordicnode.org' && $host !== 'nordicnode.org') {
-        $response->withCookie(cookie()->forget((string) config('session.cookie'), '/', null));
+    if ($sessionDomain !== '' && $host !== $sessionDomain && str_ends_with($host, '.' . $sessionDomain)) {
+        // Construct an explicitly host-only expired cookie; CookieJar's default
+        // domain fallback would otherwise expire the shared session cookie.
+        $response->withCookie(new \Symfony\Component\HttpFoundation\Cookie(
+            (string) config('session.cookie'), '', 1, '/', null, request()->isSecure(), true
+        ));
     }
 
     return $response;
@@ -68,7 +72,8 @@ Route::get('/knowledgebase/article/{article:slug}', [KnowledgebaseController::cl
 Route::post('/knowledgebase/article/{article:slug}/feedback', [KnowledgebaseController::class, 'feedback'])->name('knowledgebase.feedback');
 Route::get('/store', [StorefrontController::class, 'hosting'])->name('store.index');
 Route::get('/store/{product:slug}', [StorefrontController::class, 'show'])->name('store.product');
-Route::middleware('auth.session')->group(function () {
+Route::middleware(['auth.session', \Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class])->group(function () {
+    Route::get('/client/platform', [\Pterodactyl\Http\Controllers\PlatformController::class, 'customer'])->middleware('auth')->name('store.client.platform');
     // Nodexa AI uses the authenticated customer session and the same required 2FA policy as the panel.
     Route::middleware(['auth', \Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class])->group(function () {
         Route::get('/client/ai', [\Pterodactyl\Http\Controllers\AiChatController::class, 'index'])->name('store.client.ai');
@@ -176,7 +181,7 @@ Route::middleware('auth.session')->group(function () {
     Route::post('/client/tickets/{ticket}/reply', [SupportTicketController::class, 'reply'])->middleware('auth')->name('store.client.tickets.reply');
     Route::post('/client/tickets/{ticket}/close', [SupportTicketController::class, 'close'])->middleware('auth')->name('store.client.tickets.close');
     Route::get('/client/tickets/{ticket}/attachments/{attachment}', [SupportTicketController::class, 'attachment'])->middleware('auth')->name('store.client.tickets.attachment');
-    Route::get('/account', [StorefrontController::class, 'dashboard'])->middleware('auth')->name('store.dashboard');
+    Route::get('/account', [StorefrontController::class, 'dashboard'])->middleware('auth')->withoutMiddleware(\Pterodactyl\Http\Middleware\RequireTwoFactorAuthentication::class)->name('store.dashboard');
     Route::post('/store/{product:slug}/order', [StorefrontController::class, 'order'])->name('store.order');
     Route::get('/billing/orders', [StorefrontController::class, 'orders'])->name('store.orders');
     Route::get('/billing/orders/{order}/checkout', [StorefrontController::class, 'checkout'])->name('store.checkout');

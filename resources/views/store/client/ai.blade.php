@@ -54,7 +54,7 @@
             </form>
             <p class="nxai-note">AI kan tage fejl. Samtalen gemmes ikke af Nodexa ved genindlæsning; AI-udbyderen kan have sin egen logning. Serverhandlinger kræver særskilt bekræftelse. Filfiltrering kan ikke garantere, at alle følsomme oplysninger fjernes.</p>
         </section>
-        <script src="{{ asset('js/nodexa-ai.js') }}?v=6" defer></script>
+        <script src="{{ asset('js/nodexa-ai.js') }}?v=7" defer></script>
     @endif
 </div>
 @endsection

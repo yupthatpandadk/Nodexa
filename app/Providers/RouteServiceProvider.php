@@ -76,6 +76,11 @@ class RouteServiceProvider extends ServiceProvider
                 ->prefix('/api/nodexa')
                 ->group(base_path('routes/api-nodexa.php'));
 
+            // Node enrollment: one-time bearer credential, not an application API key.
+            Route::middleware('throttle:10,1')
+                ->post('/api/nodexa/nodes/{node}/enroll', \Pterodactyl\Http\Controllers\Nodexa\NodeEnrollmentController::class)
+                ->whereNumber('node')->name('nodexa.nodes.enroll');
+
             // NordicNode Android app. Login issues a normal, revocable account API key
             // (shown under Account -> API) which also works against /api/client.
             // Public: sign-in, plus theme colours and version so the app can match the website.

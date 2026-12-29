@@ -12,6 +12,7 @@ use Pterodactyl\Services\Nodexa\Ai\AiGlobalTools;
 use Pterodactyl\Services\Nodexa\Ai\AiAssistant;
 use Pterodactyl\Services\Nodexa\Ai\AiProviderException;
 use Pterodactyl\Services\Nodexa\Ai\AiSettings;
+use Pterodactyl\Services\Nodexa\Ai\AiPlatformContext;
 use Pterodactyl\Services\Nodexa\NodexaEventService;
 
 class AiChatController extends Controller
@@ -90,6 +91,7 @@ class AiChatController extends Controller
             'server' => 'nullable|uuid',
             'consent' => 'accepted',
             'stream' => 'sometimes|boolean',
+            'module' => 'nullable|in:storefront,services,billing,support,game-panel,admin-billing,admin-nodes,admin-database,admin-updates',
             'history' => 'sometimes|array|max:6',
             'history.*' => 'required|array:role,content',
             'history.*.role' => 'required|in:user,assistant',
@@ -127,7 +129,8 @@ class AiChatController extends Controller
             }
             $articles = $inspection !== null ? [] : $this->assistant->articles($data['message']);
             $history = array_map(fn ($entry) => ['role' => $entry['role'], 'content' => mb_substr($entry['content'], 0, 1000)], array_slice($data['history'] ?? [], -4));
-            $messages = AiAssistant::messages($data['message'], $history, $server, $articles, $inspection, $this->settings->instructions());
+            $guidance = AiPlatformContext::guidance($request->user(), $data['module'] ?? null);
+            $messages = AiAssistant::messages($data['message'], $history, $server, $articles, $inspection, $this->settings->instructions(), $guidance);
             $sources = array_map(fn ($article) => ['title' => $article['title'], 'url' => $article['url']], $articles);
             $audit = function () use ($request, $uuid) {
                 $this->events->audit($request->user()->id, 'ai', 'ai.reply', 'AI response generated', $uuid ? 'server' : null, $uuid, [

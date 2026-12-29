@@ -6,7 +6,7 @@
 
 A modern, self-hosted platform for managing game servers, customers, billing, support and infrastructure from one unified interface.
 
-![Version](https://img.shields.io/badge/version-1.7.2-7657ff?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-2.0.0-7657ff?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/platform-Linux-20232a?style=for-the-badge&logo=linux&logoColor=white)
 ![PHP](https://img.shields.io/badge/PHP-8.2%2B-777bb4?style=for-the-badge&logo=php&logoColor=white)
 ![Docker](https://img.shields.io/badge/containers-Docker-2496ed?style=for-the-badge&logo=docker&logoColor=white)
@@ -22,6 +22,8 @@ Nodexa is an all-in-one game server hosting and infrastructure platform designed
 It combines server management, customer self-service, billing, support, automation and infrastructure monitoring in one branded platform.
 
 The goal is simple: give administrators and customers everything they need without having to jump between multiple systems.
+
+Nodexa Workspace brings the existing modules together at `/client/platform` and `/admin/platform` with role-aware links and owner-only installation checks. Run `php artisan nodexa:platform-check` for local readiness. See [Nodexa 2.0 integration and rollout](docs/nodexa-2-platform-integration.md) for node enrollment, update recovery and the staging acceptance checklist.
 
 ## Highlights
 
@@ -398,7 +400,7 @@ public/                 Public web assets
 
 ## Version
 
-Current release: **Nodexa 1.7.2**
+Version in this checkout: **Nodexa 2.0.0**
 
 The installed version can be checked with:
 

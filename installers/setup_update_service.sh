@@ -35,7 +35,8 @@ chown -R root:root "$PANEL_DIR/.git"
 chmod -R go-w "$PANEL_DIR/.git"
 
 install -d -o www-data -g www-data -m 0775 "$PANEL_DIR/storage/app" "$PANEL_DIR/storage/logs"
-for file in "$PANEL_DIR/storage/app/nodexa-update-progress.json" "$PANEL_DIR/storage/logs/nodexa-update.log"; do
+# Legacy log remains readable for old releases, but root no longer writes there.
+for file in "$PANEL_DIR/storage/app/nodexa-update-progress.json"; do
     if [[ -f "$file" && ! -L "$file" ]]; then
         chown www-data:www-data "$file"
         chmod u+rw,g+rw "$file"

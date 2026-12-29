@@ -51,7 +51,7 @@ class AdminPermission
             throw new AccessDeniedHttpException();
         }
 
-        if ($user->root_admin || $request->route()?->getName() === 'admin.index') {
+        if ($user->root_admin || ($user->hasAdminAccess() && in_array($request->route()?->getName(), ['admin.index', 'admin.platform'], true))) {
             return $next($request);
         }
 
@@ -68,7 +68,7 @@ class AdminPermission
         if (!$user || !$user->hasAdminAccess()) {
             return false;
         }
-        if ($user->root_admin) {
+        if ($user->root_admin || in_array($request->route()?->getName(), ['admin.index', 'admin.platform'], true)) {
             return true;
         }
         $route = $request->route();

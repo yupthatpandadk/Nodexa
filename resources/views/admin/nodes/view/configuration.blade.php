@@ -40,14 +40,16 @@
             </div>
             <div class="nx-st-card-body">
                 <ol class="nx-nv-steps">
-                    <li>Installér Nodexa Engine på noden (install.sh → <em>Install Nodexa Engine</em>).</li>
-                    <li>Lav en kommando herunder. Den virker kun i kort tid.</li>
-                    <li>Kør den som root på noden, og start Engine med <code>systemctl restart nodexa-engine</code>.</li>
+                    <li>Brug en ny Debian/Ubuntu-node uden eksisterende Wings/Nodexa-konfiguration.</li>
+                    <li>Generér en installation, og kør kommandoen på noden med sudo.</li>
+                    <li>Indsæt engangskoden, når installeren spørger. Engine installeres og startes automatisk.</li>
                 </ol>
                 <button type="button" id="configTokenBtn" class="nx-st-btn nx-st-btn--primary" style="width:100%;margin-top:14px"><i class="fa fa-magic"></i> Lav deploy-kommando</button>
                 <div id="nx-deploy" hidden style="margin-top:14px">
                     <div class="nx-nv-cmd"><code id="deployCommand"></code><button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-deploy-copy" aria-label="Kopiér kommando"><i class="fa fa-clone"></i></button></div>
-                    <p class="nx-st-hint"><i class="fa fa-exclamation-triangle" style="color:var(--st-warn)"></i> Del ikke kommandoen. Den giver adgang til at konfigurere noden.</p>
+                    <p>Engangskode (gyldig i 15 minutter):</p>
+                    <div class="nx-nv-cmd"><code id="deployToken"></code><button type="button" class="nx-st-btn nx-st-btn--sm" id="nx-token-copy" aria-label="Kopiér engangskode"><i class="fa fa-clone"></i></button></div>
+                    <p class="nx-st-hint"><i class="fa fa-exclamation-triangle" style="color:var(--st-warn)"></i> Hold koden hemmelig. Den kan kun hente konfiguration til denne node én gang. Eksisterende noder kan fortsat bruge den manuelle config.yml.</p>
                 </div>
             </div>
         </section>
@@ -82,13 +84,19 @@
 
         $('#configTokenBtn').on('click', function () {
             var btn = $(this).prop('disabled', true).html('<i class="fa fa-refresh fa-spin"></i> Laver kommando…');
+            $('#nx-deploy').prop('hidden', true);
+            $('#deployToken, #deployCommand').text('');
             $.ajax({
                 method: 'POST',
                 url: @json(route('admin.nodes.view.configuration.token', $node->id)),
                 headers: { 'X-CSRF-TOKEN': @json(csrf_token()) },
             }).done(function (data) {
-                var cmd = 'sudo nodexa-engine configure --panel-url ' + @json(config('app.url')) + ' --token ' + data.token + ' --node ' + data.node + @json(config('app.debug') ? ' --allow-insecure' : '');
+                // Quote the endpoint for a POSIX shell; the token is entered separately,
+                // never put in the command, URL, shell history or application API key table.
+                var quote = function (v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; };
+                var cmd = 'tmp=$(mktemp) && curl -fsSL https://raw.githubusercontent.com/yupthatpandadk/Nodexa/main/installers/enroll-node.sh -o "$tmp" && sudo bash "$tmp" ' + quote(data.endpoint) + '; status=$?; rm -f "$tmp"; (exit "$status")';
                 $('#deployCommand').text(cmd);
+                $('#deployToken').text(data.token);
                 $('#nx-deploy').prop('hidden', false);
                 btn.html('<i class="fa fa-refresh"></i> Lav ny kommando');
             }).fail(function () {
@@ -97,6 +105,7 @@
             }).always(function () { btn.prop('disabled', false); });
         });
         document.getElementById('nx-deploy-copy').addEventListener('click', function () { copy(document.getElementById('deployCommand').textContent, this); });
+        document.getElementById('nx-token-copy').addEventListener('click', function () { copy(document.getElementById('deployToken').textContent, this); });
     })();
     </script>
 @endsection

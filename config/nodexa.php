@@ -36,6 +36,10 @@ return [
         'vat_rate' => (float) env('NODEXA_VAT_RATE', 0),
     ],
 
+    // Optional old panel hostname(s) redirected to APP_URL for browser navigation.
+    // The historical NordicNode alias remains supported without per-site changes.
+    'legacy_panel_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('NODEXA_LEGACY_PANEL_HOSTS', ''))))),
+
     'links' => [
         'project' => env('NODEXA_PROJECT_URL', 'https://github.com/yupthatpandadk/Nodexa'),
         'support' => env('NODEXA_SUPPORT_URL', 'https://github.com/yupthatpandadk/Nodexa/issues'),

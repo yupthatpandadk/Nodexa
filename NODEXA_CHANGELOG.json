@@ -1,6 +1,21 @@
 {
-  "latest": "1.75.3",
+  "latest": "2.0.0",
   "releases": [
+    {
+      "version": "2.0.0",
+      "date": "2026-12-29",
+      "type": "major",
+      "title": "Samlet Nodexa Workspace og sikkerere drift",
+      "changes": [
+        "Fælles Workspace i kundeområdet, adminpanelet og game panelet med rettighedsstyrede links.",
+        "Installationskontrol for ejer og ny kommando nodexa:platform-check.",
+        "Nodexa AI giver modulrelevant vejledning uden at sende sideindhold eller udvide adgangen til data.",
+        "Fælles tofaktorkrav på storefront og konfigurerbare legacy-panel-domæner.",
+        "Engangsbaseret installation af nye nodes via HTTPS uden bred vedvarende Application API-nøgle.",
+        "Backup før opdatering, verifikation af arkiver, automatisk forsøg på kode-rollback før migration og vedligeholdelsestilstand ved migrationsfejl.",
+        "Dokumentation og regressionstests for platform, node-enrollment og updater."
+      ]
+    },
     {
       "version": "1.75.3",
       "date": "2026-12-28",

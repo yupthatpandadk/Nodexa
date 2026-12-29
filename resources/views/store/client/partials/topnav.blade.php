@@ -6,6 +6,10 @@
     $nwSection = $section ?? 'home';
     $nwPanel = rtrim(config('app.url'), '/') . '/panel';
     $nwHas = fn (string $name) => \Illuminate\Support\Facades\Route::has($name);
+    $nwAiAvailable = false;
+    try {
+        $nwAiAvailable = app(\Pterodactyl\Services\Nodexa\Ai\AiSettings::class)->availableFor(auth()->user());
+    } catch (\Throwable) {}
     $nwMenus = [
         'services' => ['server', 'Services', [
             ['server', 'Mine services', route('store.client.services')],
@@ -25,7 +29,7 @@
             ['wallet', 'Kredit', route('store.client.billing') . '#kredit'],
         ], fn ($item) => $item !== false))],
         'support' => ['support', 'Support', array_values(array_filter([
-            ['chat', 'Nodexa AI', route('store.client.ai')],
+            $nwAiAvailable ? ['chat', 'Nodexa AI', route('store.client.ai')] : false,
             ['chat', 'Mine tickets', route('store.client.tickets')],
             ['plus', 'Opret ticket', route('store.client.tickets.create')],
             null,
@@ -37,7 +41,9 @@
             ['profile', 'Profil og sikkerhed', route('store.client.profile')],
             $nwHas('store.client.contacts') ? ['contacts', 'Kontakter', route('store.client.contacts')] : false,
             $nwHas('store.client.emails') ? ['mail', 'E-mailhistorik', route('store.client.emails')] : false,
+            ['hub', 'Nodexa Workspace', route('store.client.platform')],
             ['hub', 'Services Hub', route('store.client.hub')],
+            auth()->user()?->hasAdminAccess() ? ['panel', 'Administration', route('admin.platform')] : false,
             auth()->user()?->root_admin ? ['panel', 'Serverpanel', $nwPanel] : false,
         ], fn ($item) => $item !== false))],
     ];

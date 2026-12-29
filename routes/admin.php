@@ -5,6 +5,7 @@ use Pterodactyl\Http\Controllers\Admin;
 use Pterodactyl\Http\Middleware\Admin\Servers\ServerInstalled;
 
 Route::get('/', [Admin\BaseController::class, 'index'])->name('admin.index');
+Route::get('/platform', [\Pterodactyl\Http\Controllers\PlatformController::class, 'admin'])->name('admin.platform');
 
 // Owner-only AI configuration. AdminPermission also denies delegated roles for this area.
 Route::get('/ai', [Admin\AiSettingsController::class, 'index'])->name('admin.ai');
@@ -343,7 +344,7 @@ Route::group(['prefix' => 'nodes'], function () {
     Route::post('/view/{node:id}/allocation', [Admin\NodesController::class, 'createAllocation']);
     Route::post('/view/{node:id}/allocation/remove', [Admin\NodesController::class, 'allocationRemoveBlock'])->name('admin.nodes.view.allocation.removeBlock');
     Route::post('/view/{node:id}/allocation/alias', [Admin\NodesController::class, 'allocationSetAlias'])->name('admin.nodes.view.allocation.setAlias');
-    Route::post('/view/{node:id}/settings/token', Admin\NodeAutoDeployController::class)->name('admin.nodes.view.configuration.token');
+    Route::post('/view/{node:id}/settings/token', Admin\NodeAutoDeployController::class)->middleware('throttle:5,1')->name('admin.nodes.view.configuration.token');
 
     Route::patch('/view/{node:id}/settings', [Admin\NodesController::class, 'updateSettings']);
 

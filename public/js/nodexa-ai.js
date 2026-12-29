@@ -1,5 +1,19 @@
 (() => {
     'use strict';
+    // Send only a coarse topic, never the URL, page HTML, customer records or IDs.
+    function platformModule() {
+        const path = window.location.pathname;
+        if (/^\/admin\/(store|invoice-settings|operations|wallet|accounting)(\/|$)/.test(path)) return 'admin-billing';
+        if (/^\/admin\/(nodes|network|proxmox)(\/|$)/.test(path)) return 'admin-nodes';
+        if (/^\/admin\/databases(\/|$)/.test(path)) return 'admin-database';
+        if (/^\/admin\/(updates|backups)(\/|$)/.test(path)) return 'admin-updates';
+        if (/^\/server(\/|$)/.test(path)) return 'game-panel';
+        if (/^\/(client\/(billing|invoices|wallet|quotes)|billing|cart)(\/|$)/.test(path)) return 'billing';
+        if (/^\/(client\/tickets|support|knowledgebase)(\/|$)/.test(path)) return 'support';
+        if (/^\/client(\/|$)/.test(path)) return 'services';
+        return 'storefront';
+    }
+
     function init(root) {
         if (root.dataset.nxaiInitialized) return;
         const form = root.querySelector('[data-nxai-form]');
@@ -362,7 +376,7 @@
                 const response = await fetch(root.dataset.endpoint, {
                     method: 'POST', credentials: 'same-origin',
                     headers: headers(),
-                    body: JSON.stringify({ message: question, server: server.value || null, consent: true, history, stream: root.dataset.nxaiStreaming === '1' })
+                    body: JSON.stringify({ message: question, server: server.value || null, consent: true, history, stream: root.dataset.nxaiStreaming === '1', module: platformModule() })
                 });
                 if (response.ok && response.headers.get('content-type')?.includes('application/x-ndjson')) {
                     await consumeStream(response, question);
