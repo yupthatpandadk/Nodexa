@@ -2,7 +2,7 @@
     'use strict';
     // Send only a coarse topic, never the URL, page HTML, customer records or IDs.
     function platformModule() {
-        const path = window.location.pathname;
+        const path = location.pathname || '/';
         if (/^\/admin\/(store|invoice-settings|operations|wallet|accounting)(\/|$)/.test(path)) return 'admin-billing';
         if (/^\/admin\/(nodes|network|proxmox)(\/|$)/.test(path)) return 'admin-nodes';
         if (/^\/admin\/databases(\/|$)/.test(path)) return 'admin-database';

@@ -131,7 +131,8 @@ fail() {
         if [ "$MIGRATIONS_STARTED" -eq 1 ]; then
             # A migration may already have modified data. Never reset schema or
             # bring incompatible code online blindly. Require operator recovery.
-            log "RECOVERY REQUIRED: migrations may have modified the database. Panel remains in maintenance. Snapshot: $BACKUP"
+            php artisan down --retry=15 >/dev/null 2>&1 || log "WARNING: could not enforce maintenance; restrict web access before recovery."
+            log "RECOVERY REQUIRED: migrations may have modified the database. Verify maintenance mode. Snapshot: $BACKUP"
         elif [ "$SOURCE_CHANGED" -eq 1 ]; then
             log "Rolling back code and frontend to $CURRENT (no migration started)."
             if rollback_code; then

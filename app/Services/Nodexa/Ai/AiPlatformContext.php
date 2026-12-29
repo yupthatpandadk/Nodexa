@@ -24,6 +24,9 @@ final class AiPlatformContext
 
     public static function guidance(User $user, ?string $topic): ?string
     {
+        if ($topic === null) {
+            return null;
+        }
         if (isset(self::CUSTOMER[$topic])) {
             return self::CUSTOMER[$topic];
         }

@@ -22,7 +22,7 @@ thread.scrollHeight=300;thread.clientHeight=300;thread.scrollTop=0;
 const encoder=new TextEncoder();
 const requests=[];
 let fail=false;
-const context={document:{querySelectorAll:()=>[root],querySelector:()=>({content:'csrf'}),createElement:tag=>new El(tag)},TextDecoder,URL,location:{href:'https://example.test'},console,
+const context={document:{querySelectorAll:()=>[root],querySelector:()=>({content:'csrf'}),createElement:tag=>new El(tag)},TextDecoder,URL,location:{href:'https://example.test',pathname:'/client/invoices/123'},console,
 fetch:async(url,opt)=>{
  requests.push(JSON.parse(opt.body));let i=0;
  return {ok:true,headers:{get:()=> 'application/x-ndjson'},body:{getReader:()=>({
@@ -39,6 +39,8 @@ vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname, '../../p
  consent.checked=true;input.value='Hej';
  await form.listeners.submit({preventDefault(){}});
  assert.equal(requests[0].stream,true);
+ assert.equal(requests[0].module,'billing');
+ assert.ok(!JSON.stringify(requests[0]).includes('/client/invoices/123'));
  assert.equal(thread.children.at(-1).children[1].textContent,'Hej med dig');
  assert.equal(input.value,'');
  fail=true;input.value='Igen';
